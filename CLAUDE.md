@@ -391,8 +391,9 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   ios_rigcheat` (wanted, applied, in the game; the soar), `cmd
   ios_rigwater_duke [n]` (Duke / Redneck: into the n-th underwater
   sector, to try swimming by the view; E1L4 has one).
-- **LEVEL** (tray, any single-player level): the game's levels; a tap goes
-  there.
+- **LEVEL** (tray, any single-player level, and the host's in a network
+  game): the game's levels; a tap goes there (in a network game a new game
+  of that level for everyone, `Net_StartGame`, as the menu's New Game).
 - **CAMERA** (top row): tap = photo, hold 0.5 s = selfie, slide sideways =
   burst, down = Action Freeze, up = the cinematic burst; the tray's CAMERA
   shows/hides it, held its options. `source/core/ioscamera.cpp` and each
