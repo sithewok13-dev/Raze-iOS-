@@ -102,7 +102,8 @@ Exact positions shift a little to fit your screen and the camera cutout. A touch
 - **SENS:** how far the view turns for a tilt of the phone (1.0x, 1.5x, 2.0x, 3.0x; 1.5x to start).
 - **GYRO:** tilt aiming, see below.
 - **FPS:** tap to show or hide the frame rate; hold to switch between 60 and 120 frames a second.
-- **HUD:** opens a panel to pick the HUD's look and size, and how see-through the HUD and the buttons are. Tap a row's name to put that row back; hold HUD to put everything back.
+- **HUD:** opens a panel to pick the HUD's look and size, and how see-through the HUD is. Tap a row's name to put that row back; hold HUD to put everything back.
+- **BUTTONS:** opens a panel: **OPACITY** (how see-through the buttons are), **MOVE & SIZE** (see *Moving and sizing the buttons*) and **ICON**, the app's home screen icon: Duke, PowerSlave, Blood, Redneck or Shadow Warrior (tap the word ICON for Duke again; the phone may need a restart before the new icon shows). Hold BUTTONS to put every button back where it was, at full strength (your icon stays).
 - **GRAPHICS:** opens a panel: PIXELS (SMOOTH or SHARP) and DETAIL (ORIGINAL, or smoother textures at 2X or 4X).
 - **The camera symbol:** shows or hides CAMERA; hold it for the camera's options.
 - **CHEAT:** see *The cheat*.
@@ -111,6 +112,10 @@ Exact positions shift a little to fit your screen and the camera cutout. A touch
 - **The keyboard:** opens the game's console with the iOS keyboard.
 
 A touch anywhere else closes the tray. The app remembers these settings. The build number shows under the tray.
+
+#### Moving and sizing the buttons
+
+In the tray, tap **BUTTONS**, then **MOVE & SIZE**. The game waits while you do this. **Drag** any button to where you want it; it stays on the screen and clear of the other buttons. **Tap** a button, then move the **SIZE** slider to make just that one smaller or bigger (70% to 150%); tap an empty spot or **ALL** and the slider sizes every button. **Double tap** a button to put it back. **Hold RESET** to put every button back. Tap **DONE** when you're finished. The item buttons are moved by their place in the row, so each place keeps its spot as items come and go. Your layout is kept for this screen size.
 
 #### Tilt aiming (gyro)
 

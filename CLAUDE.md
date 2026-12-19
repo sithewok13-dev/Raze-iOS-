@@ -163,14 +163,14 @@ classic bars always show their face. Remembered (`iosTouchHud`,
   40%, up to 560 pt wide inside the safe area, 40 pt rows, the row's name
   at the left (78 pt): LOOK (six chips), SIZE (not for CLASSIC or NONE),
   FACE (ON / OFF: the pills, in Redneck), HUD (the HUD's opacity;
-  not for CLASSIC, always at full, the owner's call, nor NONE) and
-  BUTTONS (the controls', always shown), each a slider, 20-100% in 5%
-  steps, live, kept on lift, the value at its right. Hidden rows close up. Chips: radius 15,
+  not for CLASSIC, always at full, the owner's call, nor NONE), a slider,
+  20-100% in 5% steps, live, kept on lift, the value at its right (the
+  controls' opacity is in BUTTONS' panel now). Hidden rows close up. Chips: radius 15,
   the chosen gold (fill 1, 0.75, 0.24 at 45%, a solid gold border), the
   others white 10% with a 45% white border; a tap applies at once (a light
   haptic, the buttons laid out again). A row's name tapped = that row back
   to its default (toast, haptic); HUD held 0.45 s (ring) = everything back
-  (split, medium, face on, both 100%: a toast) and the panel closes. The
+  (split, medium, face on, 100% opacity: a toast) and the panel closes. The
   tray and the wheel stay at full. Core: `IOSTouch_HudPick`,
   `IOSTouch_HudRowReset`, `IOSTouch_HudResetAll`, `IOSTouch_HudRowShown`,
   `IOSTouch_OpacityPanel`; view: `layoutHudPanel`, `hudChipTapped:`,
@@ -246,6 +246,71 @@ classic bars always show their face. Remembered (`iosTouchHud`,
   start at NEXT WPN's left edge (`IOSGame_MessagePlace`), the centred ones
   stay centred.
 
+### BUTTONS: OPACITY, MOVE & SIZE, ICON (MENU's tray)
+
+The owner's shared standard (`jk-files` `docs/move-buttons/README.md`;
+as the DOOM 3, Half-Life and Jedi Knight ports).
+
+- The tray's BUTTONS (right of HUD; one line, "BUTTONS" whole; lit while
+  its panel is open): tap = a panel under the tray in HUD's look
+  (`IOSTouch_ButtonsPanel`, 420 pt wide inside the safe area, 40 pt rows):
+  OPACITY (the controls' strength, `iosTouchOpacity`, 20-100% in 5% steps,
+  live, kept on lift, the value at the right); MOVE & SIZE (closes the
+  panel and the tray, opens the editor); ICON, only with two or more app
+  icons (`SWIconChoices` in Info.plist): a small picture of each, the one
+  in use ringed gold, a tap = `setAlternateIconName` (iOS shows its own
+  notice; what iOS answers is logged, "icon: ..." in raze-log.txt), the pick
+  iOS said OK to kept (`iosTouchIconChoice`, "" the default) and ringed
+  (iOS may keep reporting the old icon until a restart) with "Icon change
+  may need a phone restart to show"; "The icon couldn't be changed" on an
+  error; a tap on ICON's name = the first, the default. A touch off the
+  panel closes it (the tray closes). Opening it closes HUD's and
+  GRAPHICS' panels and they close it. BUTTONS held 0.45 s (ring) = 100%
+  opacity and every button back to its place and size, the toast "Buttons
+  back to normal: 100% opacity, every button in its place and size", a
+  success haptic, the panel closed; the icon left alone. Messages fit their
+  words and, while the panel is open, sit just under it in front of
+  everything (`placeMessage`).
+- MOVE & SIZE (the editor, `startMoving` / `stopMoving` in the view): the
+  game holds still (`_bMoving` in `IOSTouch_HoldsGame`); every button in
+  play shows with a dashed ring (FIRE, SECONDARY, CROUCH, USE, JUMP, NEXT
+  WPN, PREV WPN, SAVE, LOAD, MENU, CAMERA and CHEAT as switched, and the
+  item buttons the player has); a bar under the top row: "Drag to move /
+  Tap one to size", the size, SIZE, ALL, RESET, DONE. Drag a button: each
+  on its own; let go, it is kept in the safe area, clear of the corners,
+  the cutout's band and the others (`IOSTouchLayout_Settle`). Tap one =
+  picked (gold ring), SIZE sizes it alone ("FIRE 120%"); empty screen or
+  ALL = SIZE sets every button ("ALL 100%", "ALL MIXED"), 70-150% in 5%
+  steps. Double tap = that one back. RESET held 0.5 s (gold ring) = all
+  back ("Buttons back where they started, at their normal size"); a tap
+  only says "Hold RESET to put every button back". DONE closes it. A
+  change of mode closes it too. Words stay whole on a line (`fitLabel:`).
+- How it works: the moves are offsets from the layout's places plus a
+  size, kept per screen size (NSUserDefaults `iosTouchButtonOffsets_<w>x<h>`,
+  text `#:2;NAME:dx,dy[,size]`, names `_astrMoveNames`: FIRE, SECONDARY,
+  CROUCH, USE, JUMP, NEXTWPN, PREVWPN, SAVE, LOAD, MENU, CAMERA, CHEAT,
+  ITEM0..ITEM5). The core applies them after the layout
+  (`IOSTouch_ApplyMoves`, from the end of `IOSTouch_LayoutButtons` and
+  from `IOSTouch_PlaceItems` when the items come and go): each button from
+  its normal place (`_afNormX/Y/R`), radius times its size, then those moved
+  or sized resolved clear of the rest (`IOSTouchLayout_Resolve`). So FIRE's
+  lift above the pills or bar still works with a move on top, the items
+  still close up and each item place has its own move. The layout runs on
+  the buttons' own radii (`_afBaseR`). The view draws a moved button scaled
+  (a transform; the items at their radius); MENU's tray, the messages and
+  FPS stay where the normal layout puts them. Plain C core:
+  `ios/IOSTouchLayout.c/.h` (the shared kit, unchanged); its test
+  `ios/rig/IOSTouchLayoutTest.c` (`cc -std=c99 -Wall -Wextra -Werror -O2 -I
+  ios ios/IOSTouchLayout.c ios/rig/IOSTouchLayoutTest.c -lm`).
+- Icons: PNGs in `ios/icons`, in the row's order (`1-duke.png`,
+  `2-powerslave.png`, `3-blood.png`, `4-redneck.png`,
+  `5-shadowwarrior.png`; the first is the app's icon). `ios/icon_choices.sh`
+  (the kit's, run after the build by `source/CMakeLists.txt`) makes them an
+  asset catalog in the phone and iPad sizes (no 1024 px App Store icon),
+  compiles it into the app, puts the icon keys in Info.plist and writes
+  `SWIconChoices` and `IconChoice-<name>.png`. Adding an icon is adding a
+  PNG. Original art only (no game art in the icons).
+
 ### The cheat, LEVEL, CAMERA
 
 - **CHEAT** (`sithewok`): the tray's CHEAT shows the button and switches
@@ -298,8 +363,11 @@ classic bars always show their face. Remembered (`iosTouchHud`,
   move / up <id> <x|@BUTTON> <y|@BUTTON>` (`@QUICKSAVE`, `@MENU`,
   `@TRAYHUD`, `@ITEM0`...), `log`, `buttons`, `items`, `hud <split|strip|
   csplit|cstrip|classic|none> [face]`, `hudsize <small|medium|large|normal>`,
-  `hudpick <row> <choice>` and `hudreset <row>` (HUD's panel), `hudopacity`,
-  `opacity`, `frames`, `lookstats`, `dump <name>`, `xshot <png>`, `cmd <console
+  `hudpick <row> <choice>` and `hudreset <row>` (HUD's panel: rows 0 LOOK,
+  1 SIZE, 2 FACE, 3 HUD), `hudopacity`, `opacity`, `buttonspanel`,
+  `moveset <NAME> <dx> <dy>`, `movesize <NAME> <0.7-1.5>`, `moves`,
+  `movesreset` (MOVE BUTTONS' moves, applied as the app does; the editor's
+  touches are the view's, not in the rig), `frames`, `lookstats`, `dump <name>`, `xshot <png>`, `cmd <console
   command>` (`give all`, `ios_rigpos`, `ios_riginv_duke`, `ios_rigset_duke
   health|ammo <n>`), `picklevel`, `quit`.
 - The rig draws no overlay: `dump` writes its state (buttons, items, HUD)
@@ -327,7 +395,8 @@ AltStore / SideStore source `ios/altstore-source.json`
 (`ios/update_altstore_source.py`, committed to `ios` by GITHUB_TOKEN, which
 starts no run). Every run fails if game files end up in the app. The README's
 top section, `docs/ios/screenshots/` and the source's icon
-(`docs/ios/icon-1024.png`) are for people finding the port.
+(`ios/icons/1-duke.png`; `docs/ios/icon-1024.png` is a copy) are for
+people finding the port.
 
 ## Rules
 
@@ -355,22 +424,24 @@ top section, `docs/ios/screenshots/` and the source's icon
     tie (LOAD's tap does nothing while SAVE is held); only a finished hold
     saves or loads, a tap never does.
   - MENU: tap = game menu; hold 0.45 s = tray with LOOK, SENS, GYRO, FPS,
-    HUD, GRAPHICS, CAMERA, CHEAT, LEVEL, GAMES, keyboard, and the build
-    stamp under it.
+    HUD, BUTTONS, GRAPHICS, CAMERA, CHEAT, LEVEL, GAMES, keyboard, and the
+    build stamp under it.
+  - BUTTONS: tap = its panel (OPACITY, MOVE & SIZE, ICON, see "BUTTONS");
+    held 0.45 s = 100% opacity and every button back in its place and
+    size (the icon left alone).
   - GRAPHICS: tap = its panel under the tray (as HUD's: dark, rounded,
     chips): PIXELS (SMOOTH, the default / SHARP: `gl_texture_filter` 4 / 5)
     and DETAIL (ORIGINAL / 2X / 4X / 6X: xBRZ, `gl_texture_hqresizemode`
     4 and `gl_texture_hqresizemult`; 6X is for the owner's test, to go
     once tried), each with a line saying what the chosen one does; a
     row's name = its default; held 0.45 s = both defaults. Kept
-    (`iosTouchGraphics`: bit 0 sharp, bits 1-2 the detail). Opening it closes HUD's panel and back.
+    (`iosTouchGraphics`: bit 0 sharp, bits 1-2 the detail). Opening it closes HUD's and BUTTONS' panels and back.
   - LOOK: the drag's look speed ("LOOK 1x"); a tap steps 0.5, 0.75, 1,
     1.25, 1.5, 2, 2.5, 3x; held 0.45 s (ring) back to 1x. Remembered.
   - GYRO: OFF (default) / TOUCH (aims while either thumb is down) / ALWAYS.
     SENS 1.0/1.5/2.0/3.0, default 1.5. Remembered.
-  - HUD: tap = its panel (LOOK, SIZE, FACE, HUD and BUTTONS opacity, see
-    "The HUD"); a row's name = that row's default; held 0.45 s = all the
-    defaults.
+  - HUD: tap = its panel (LOOK, SIZE, FACE, HUD opacity, see "The HUD");
+    a row's name = that row's default; held 0.45 s = all the defaults.
   - FPS: tap = show/hide the readout; held 0.45 s (ring) = 60 <-> 120.
     Remembered.
   - NEXT WPN / PREV WPN: tap = next/previous; a 10 pt slide opens the
