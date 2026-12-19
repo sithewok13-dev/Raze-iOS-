@@ -1514,7 +1514,8 @@ if( RAZE_TOUCH )
 		../ios/IOSGame.cpp
 		../ios/IOSIconLook.cpp
 		../ios/IOSNet.c
-		../ios/IOSPad.cpp )
+		../ios/IOSPad.cpp
+		../ios/IOSTouchLayout.c )
 	if( RAZE_IOS )
 		list( APPEND TOUCH_SOURCES ../ios/IOSTouch.m )
 		# (built as Objective-C by the C compiler, clang)
@@ -1544,15 +1545,17 @@ if( RAZE_IOS )
 		MACOSX_BUNDLE_SHORT_VERSION_STRING "${RAZE_IOS_VERSION}"
 		MACOSX_BUNDLE_BUNDLE_VERSION "${RAZE_IOS_VERSION}"
 		XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "" )
-	# The home-screen icon (ios/AppIcon-1024.png, drawn by ios/make_icon.py),
-	# scaled to the sizes Info.plist's CFBundleIcons names: iPhone 60 pt at
-	# 2x and 3x, iPad 76 and 83.5 pt at 2x
-	set( IOS_ICON "${CMAKE_SOURCE_DIR}/ios/AppIcon-1024.png" )
+	# The home-screen icons: the PNGs in ios/icons, in the order BUTTONS >
+	# ICON shows them (1-duke.png, 2-...; the first is the app's icon), made
+	# into an asset catalog in the sizes phones and iPads show, compiled into
+	# the app, the icon keys put into its Info.plist, and with two or more the
+	# list the game reads (SWIconChoices) and a small picture of each
+	# (IconChoice-<name>.png): ios/icon_choices.sh. Adding an icon is adding
+	# a PNG there.
 	add_custom_command( TARGET ${PROJECT_NAME} POST_BUILD
-		COMMAND sips -z 120 120 ${IOS_ICON} --out $<TARGET_BUNDLE_DIR:${PROJECT_NAME}>/AppIcon60x60@2x.png
-		COMMAND sips -z 180 180 ${IOS_ICON} --out $<TARGET_BUNDLE_DIR:${PROJECT_NAME}>/AppIcon60x60@3x.png
-		COMMAND sips -z 152 152 ${IOS_ICON} --out $<TARGET_BUNDLE_DIR:${PROJECT_NAME}>/AppIcon76x76@2x~ipad.png
-		COMMAND sips -z 167 167 ${IOS_ICON} --out $<TARGET_BUNDLE_DIR:${PROJECT_NAME}>/AppIcon83.5x83.5@2x~ipad.png
+		COMMAND sh "${CMAKE_SOURCE_DIR}/ios/icon_choices.sh" "${CMAKE_SOURCE_DIR}/ios/icons"
+			$<TARGET_BUNDLE_DIR:${PROJECT_NAME}> "${CMAKE_CURRENT_BINARY_DIR}/icons" ${CMAKE_OSX_DEPLOYMENT_TARGET}
+		COMMENT "Compiling the app's icons into the app (ios/icon_choices.sh)"
 		VERBATIM )
 elseif( APPLE )
 	set( LINK_FRAMEWORKS "-framework Cocoa -framework IOKit -framework OpenGL")

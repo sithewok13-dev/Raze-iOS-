@@ -19,7 +19,14 @@
                        CLASSIC SPLIT or STRIP
      hudopacity <0.2-1>, opacity <0.2-1>          HUD's panel's sliders
      hudpick <row 0-2> <choice>   a choice in HUD's panel (LOOK, SIZE, FACE)
-     hudreset <row 0-4>           a row's name tapped in HUD's panel (back to its default)
+     hudreset <row 0-3>           a row's name tapped in HUD's panel (back to its default:
+                                  0 LOOK, 1 SIZE, 2 FACE, 3 HUD)
+     buttonspanel      BUTTONS' panel: open, where (the tray's BUTTONS tapped)
+     moveset <BTN> <dx> <dy>   MOVE BUTTONS: a button's move (BTN as the editor
+                       keeps it: FIRE, SECONDARY, ..., ITEM0-5), applied
+     movesize <BTN> <0.7-1.5>  ...and its size
+     moves             MOVE BUTTONS: every button's move, size and place
+     movesreset        MOVE BUTTONS: every button back (RESET)
      items             the item buttons (useitem, kind, charge, count, on, dim, place)
      dump <name>       the overlay's state (buttons shown, places, the
                        items) appended to TOUCHRIG_DUMP as one JSON line
@@ -101,7 +108,7 @@ static void RigLog(const char *fmt, ...)
 
 static const char *const _rigNames[BTN_COUNT] = {
   "FIRE", "SECONDARY", "CROUCH", "USE", "JUMP", "NEXTWPN", "PREVWPN", "QUICKSAVE", "QUICKLOAD", "MENU",
-  "CAMERA", "CHEAT", "ITEM0", "ITEM1", "ITEM2", "ITEM3", "ITEM4", "ITEM5", "RESUME", "TRAYLOOK", "TRAYSENS", "TRAYGYRO", "TRAYFPS", "TRAYHUD", "TRAYGFX", "TRAYCAM", "TRAYCHEAT",
+  "CAMERA", "CHEAT", "ITEM0", "ITEM1", "ITEM2", "ITEM3", "ITEM4", "ITEM5", "RESUME", "TRAYLOOK", "TRAYSENS", "TRAYGYRO", "TRAYFPS", "TRAYHUD", "TRAYBUTTONS", "TRAYGFX", "TRAYCAM", "TRAYCHEAT",
   "TRAYLEVEL", "TRAYGAMES", "TRAYKEYS",
 };
 
@@ -304,8 +311,8 @@ static void RigRun(double t)
       // a choice in HUD's panel (as the view's chips): row (0 LOOK, 1 SIZE,
       // 2 FACE), choice
       IOSTouch_HudPick(atoi(a), atoi(b));
-      RigLog("hud panel: style %d size %d bars %d face %d; rows %d%d%d%d%d", _iHudStyle, _iHudSize, _iHudBarSize, _bHudFace,
-             IOSTouch_HudRowShown(0), IOSTouch_HudRowShown(1), IOSTouch_HudRowShown(2), IOSTouch_HudRowShown(3), IOSTouch_HudRowShown(4));
+      RigLog("hud panel: style %d size %d bars %d face %d; rows %d%d%d%d", _iHudStyle, _iHudSize, _iHudBarSize, _bHudFace,
+             IOSTouch_HudRowShown(0), IOSTouch_HudRowShown(1), IOSTouch_HudRowShown(2), IOSTouch_HudRowShown(3));
     }
     else if (!strcmp(cmd, "gfxpick")) {
       // a choice in GRAPHICS' panel (as the view's chips): row (0 PIXELS, 1 DETAIL), choice
@@ -321,10 +328,45 @@ static void RigRun(double t)
       RigLog("gfx panel: open %d hud open %d rect %.0f %.0f %.0f %.0f tex %d", _bGfxOpen && _bTrayOpen, _bOpacityOpen, r.x0, r.y0, r.x1, r.y1, _iTexMode);
     }
     else if (!strcmp(cmd, "hudreset")) {
-      // a row's name tapped in HUD's panel (0 LOOK .. 4 BUTTONS)
+      // a row's name tapped in HUD's panel (0 LOOK .. 3 HUD)
       IOSTouch_HudRowReset(atoi(a));
       RigLog("hud panel reset %s: style %d size %d bars %d face %d hud %.2f buttons %.2f", a, _iHudStyle, _iHudSize, _iHudBarSize,
              _bHudFace, (double)_fHudOpacity, (double)_fOpacity);
+    }
+    else if (!strcmp(cmd, "buttonspanel")) {
+      const IOSTouchRect r = IOSTouch_ButtonsPanel(2);
+      RigLog("buttons panel: open %d hud open %d gfx open %d rect %.0f %.0f %.0f %.0f opacity %.2f", _bButtonsOpen && _bTrayOpen,
+             _bOpacityOpen, _bGfxOpen, r.x0, r.y0, r.x1, r.y1, (double)_fOpacity);
+    }
+    else if (!strcmp(cmd, "moveset")) {
+      int bi = -1;
+      for (int i = 0; i < BTN_MOVE_COUNT; i++) if (!strcmp(a, _astrMoveNames[i])) bi = i;
+      if (bi >= 0) {
+        _afMoveX[bi] = (float)atof(b);
+        _afMoveY[bi] = (float)atof(c);
+        RigLayout();
+      }
+      RigLog("moveset %s (%d): at %.1f %.1f r %.1f", a, bi, bi >= 0 ? _aButtons[bi].x : 0.0, bi >= 0 ? _aButtons[bi].y : 0.0,
+             bi >= 0 ? _aButtons[bi].radius : 0.0);
+    }
+    else if (!strcmp(cmd, "movesize")) {
+      int bi = -1;
+      for (int i = 0; i < BTN_MOVE_COUNT; i++) if (!strcmp(a, _astrMoveNames[i])) bi = i;
+      if (bi >= 0) {
+        IOSTouchLayout_SetSize(_afMoveSize, NULL, BTN_MOVE_COUNT, bi, (float)atof(b));
+        RigLayout();
+      }
+      RigLog("movesize %s: r %.1f (normal %.1f)", a, bi >= 0 ? _aButtons[bi].radius : 0.0, bi >= 0 ? IOSTouch_BaseRadius(bi) : 0.0);
+    }
+    else if (!strcmp(cmd, "moves")) {
+      for (int i = 0; i < BTN_MOVE_COUNT; i++)
+        RigLog("move %-9s %-8s %+6.1f %+6.1f x%.2f at %6.1f %6.1f r %4.1f (normal %6.1f %6.1f)%s", _astrMoveNames[i], _astrMoveTitles[i],
+               (double)_afMoveX[i], (double)_afMoveY[i], (double)_afMoveSize[i], _aButtons[i].x, _aButtons[i].y, _aButtons[i].radius,
+               _afNormX[i], _afNormY[i], IOSTouch_IsShown(i) ? "" : " (hidden)");
+    }
+    else if (!strcmp(cmd, "movesreset")) {
+      IOSTouch_ResetMoves();
+      RigLog("moves reset");
     }
     else if (!strcmp(cmd, "hudopacity")) {
       IOSTouch_SetHudOpacity((float)atof(a), 1);

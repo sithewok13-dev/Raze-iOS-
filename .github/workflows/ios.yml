@@ -211,14 +211,19 @@ jobs:
         cp MoltenVK/LICENSE "$APP/Frameworks/MoltenVK.framework/LICENSE"
         lipo -info "$APP/Frameworks/MoltenVK.framework/MoltenVK"
         codesign --force --sign - --timestamp=none "$APP/Frameworks/MoltenVK.framework"
-        # The home-screen icon: the PNGs Info.plist names, at their sizes
-        plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconFiles json -o - "$APP/Info.plist"
-        plutil -extract 'CFBundleIcons~ipad.CFBundlePrimaryIcon.CFBundleIconFiles' json -o - "$APP/Info.plist"
-        for f in AppIcon60x60@2x.png:120 AppIcon60x60@3x.png:180 AppIcon76x76@2x~ipad.png:152 AppIcon83.5x83.5@2x~ipad.png:167; do
-          px=$(sips -g pixelWidth "$APP/${f%%:*}" | awk '/pixelWidth/ {print $2}')
-          echo "${f%%:*}: ${px} px"
-          test "$px" = "${f##*:}" || { echo "::error::App icon ${f%%:*} missing or wrong size"; exit 1; }
-        done
+        # The home-screen icons (ios/icon_choices.sh, run by the build): the
+        # icon keys in Info.plist, the asset catalog, and with two or more
+        # icons the list BUTTONS > ICON reads and a picture of each
+        test -f "$APP/Assets.car" || { echo "::error::No Assets.car (the icons) in the app"; exit 1; }
+        plutil -extract CFBundleIcons.CFBundlePrimaryIcon json -o - "$APP/Info.plist"
+        plutil -extract CFBundleIcons.CFBundleAlternateIcons json -o - "$APP/Info.plist" | head -c 600; echo
+        n=$(ls ios/icons/*.png | wc -l | tr -d ' ')
+        if [ "$n" -ge 2 ]; then
+          plutil -extract SWIconChoices json -o - "$APP/Info.plist"
+          test "$(ls "$APP"/IconChoice-*.png | wc -l | tr -d ' ')" = "$n" || { echo "::error::IconChoice pictures missing"; exit 1; }
+        fi
+        ls -la "$APP"/IconChoice-*.png "$APP"/AppIcon*.png 2>/dev/null || true
+        du -sh "$APP/Assets.car"
         codesign --force --sign - --timestamp=none "$APP"
         mkdir -p ipa/Payload
         cp -R "$APP" ipa/Payload/
