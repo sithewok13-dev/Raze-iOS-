@@ -413,7 +413,8 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
 
 `.github/workflows/ios.yml` (macos-15, newest Xcode): deps cached, host
 tools, the iOS build, `Raze.ipa`, a check that no game data is in the app.
-Pushes to `ios` publish the public `ios-latest` prerelease (body's first
+Pushes to `ios` publish the public `ios-latest` release, marked Latest and
+put at the top of the AltStore / SideStore source (body's first
 line "Build <run> · <YYYY-MM-DD>"); a manual run on another branch (`gh
 workflow run ios.yml --ref <branch>`) builds without publishing: use one to
 compile-check Objective-C. The build stamp ("build 80 · Nov 9") shows under
@@ -446,10 +447,12 @@ people finding the port.
   - No PRs unless asked. Never stash, reset or check out over a working tree
     that another job may be editing. Push with `git push -u origin ios`
     (pull first); never force-push, never push tags.
-- **Releases:** none numbered yet (`ios-v0.1` is next); each push to `ios` updates the
-  public `ios-latest` prerelease (the owner's go). Before any other public
-  release or public text, build a preview and wait for the owner's explicit
-  go.
+- **Releases:** each push to `ios` updates the public `ios-latest` release,
+  the repository's Latest release and the top of the AltStore / SideStore
+  source: every build goes to everyone (the owner's call, Dec 2026).
+  Numbered releases are optional (one is Latest until the next push). Before
+  a numbered release or other public text (README, website wording, release
+  notes), build a preview and wait for the owner's explicit go.
 - **Touch controls standard** (shared with the owner's other ports; keep it
   the same):
   - Move stick where the left thumb lands; drag elsewhere to look.
