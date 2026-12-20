@@ -368,7 +368,9 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   (`bSlipMode`), Full map (+ `bShowTowers`), Snake cam (`bSnakeCam`),
   Lights (lobolite: `bDoFlashes` off, `g_visibility` 512; off 1024).
   Rig: `cheatrow <i>`, `cheatrows`, the dump's `cheatrows`, `cmd
-  ios_rigcheat` (wanted, applied, in the game; the soar).
+  ios_rigcheat` (wanted, applied, in the game; the soar), `cmd
+  ios_rigwater_duke [n]` (Duke / Redneck: into the n-th underwater
+  sector, to try swimming by the view; E1L4 has one).
 - **LEVEL** (tray, any single-player level): the game's levels; a tap goes
   there.
 - **CAMERA** (top row): tap = photo, hold 0.5 s = selfie, slide sideways =

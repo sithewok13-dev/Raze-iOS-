@@ -95,8 +95,8 @@ void IOSGame_Input(float* joyAxes, bool bTic);
 // game's own way round): what IOSGame_Input took this read (taken every
 // read, so what isn't used -- paused, a vehicle -- is dropped, not kept)
 void IOSGame_TakeGyro(double* pYaw, double* pPitch);
-// updatePauseStatus: the game holds still (the weapon wheel or the cheat's
-// list of levels is open)
+// updatePauseStatus: the game holds still (the weapon wheel, the cheat's
+// list of levels or the cheat menu is open)
 bool IOSGame_HoldsGame();
 // The status bar: where the HUD's screen edges are, in pixels of the 2D
 // drawer (x0, y0, x1, y1): the screen less its rounded corners, the home

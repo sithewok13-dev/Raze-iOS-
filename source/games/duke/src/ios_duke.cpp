@@ -292,6 +292,31 @@ static void CheatSound()
 }
 
 #ifndef RAZE_IOS
+// The Linux test rig's: the player put in the middle of the level's n-th
+// underwater sector (lotag 2), half way up, for swimming by the view
+CCMD(ios_rigwater_duke)
+{
+	auto p = getPlayer(myconnectindex);
+	auto act = p ? p->GetActor() : nullptr;
+	if (!act) return;
+	int want = argv.argc() > 1 ? atoi(argv[1]) : 0, k = 0;
+	for (auto& sect : sector)
+	{
+		if (sect.lotag != ST_2_UNDERWATER || k++ < want) continue;
+		DVector2 c(0, 0);
+		for (auto& wal : sect.walls) c += wal.pos;
+		c /= max(1, (int)sect.walls.Size());
+		const double z = (sect.floorz + sect.ceilingz) * 0.5;
+		act->spr.pos = DVector3(c, z);
+		ChangeActorSect(act, &sect);
+		p->cursector = &sect;
+		act->backuploc();
+		Printf("rigwater sector %d at %.1f %.1f %.1f\n", sectindex(&sect), c.X, c.Y, z);
+		return;
+	}
+	Printf("rigwater none\n");
+}
+
 // The Linux test rig's: health and the ammo in hand set (the HUD's warnings)
 CCMD(ios_rigset_duke)
 {
