@@ -286,7 +286,6 @@ jobs:
           The newest build of Raze for iPhone and iPad, rebuilt after every push to the `ios` branch (run ${{ github.run_number }}, commit ${{ github.sha }}). Full guide: ${{ github.server_url }}/${{ github.repository }}/blob/ios/ios/RELEASE_NOTES.md
           Raze.ipa is unsigned: sideload it, then copy your own game folders (Duke Nukem 3D, Blood, Shadow Warrior, Redneck Rampage) into Files > On My iPhone > Raze. No game data is included.
         files: out/Raze.ipa
-        files: out/Raze.ipa
 
     # The same runs: the AltStore / SideStore source gets this build at the
     # top, downloading from ios-latest (version and build number: the run's,
