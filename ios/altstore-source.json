@@ -50,6 +50,17 @@
       ],
       "versions": [
         {
+          "version": "0.1.130",
+          "buildVersion": "130",
+          "marketingVersion": "build 130",
+          "date": "2026-12-20T03:52:06Z",
+          "localizedDescription": "Build 130 · 2026-12-20: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/Raze-iOS-/blob/ios/ios/RELEASE_NOTES.md",
+          "downloadURL": "https://github.com/sithewok13-dev/Raze-iOS-/releases/download/ios-latest/Raze.ipa",
+          "size": 23572053,
+          "sha256": "5cc5929f31d2fea08abdf0f3a227b185c531d55996e6673ed0b772f0c9180548",
+          "minOSVersion": "15.0"
+        },
+        {
           "version": "0.1.125",
           "buildVersion": "125",
           "marketingVersion": "ios-v0.1",
@@ -61,11 +72,11 @@
           "minOSVersion": "15.0"
         }
       ],
-      "version": "0.1.125",
-      "versionDate": "2026-11-17T03:24:29Z",
-      "versionDescription": "The first numbered release. Everything here is new:\n- Five games in one app\n- An app icon of its own\n- Touch controls made for these games\n- A weapon wheel\n- A button for every item you carry\n- Duke's jetpack flies where you look\n- Six HUD looks\n- Quick save and quick load\n\nFull notes: https://github.com/sithewok13-dev/Raze-iOS-/releases/tag/ios-v0.1",
-      "downloadURL": "https://github.com/sithewok13-dev/Raze-iOS-/releases/download/ios-v0.1/Raze.ipa",
-      "size": 21474473,
+      "version": "0.1.130",
+      "versionDate": "2026-12-20T03:52:06Z",
+      "versionDescription": "Build 130 · 2026-12-20: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/Raze-iOS-/blob/ios/ios/RELEASE_NOTES.md",
+      "downloadURL": "https://github.com/sithewok13-dev/Raze-iOS-/releases/download/ios-latest/Raze.ipa",
+      "size": 23572053,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
