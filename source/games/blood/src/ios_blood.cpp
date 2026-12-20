@@ -13,6 +13,8 @@
 #include "bloodactor.h"
 #include "gameinput.h"
 #include "qav.h"
+#include "automap.h"
+#include "messages.h"
 #include "../../../../ios/IOSGame.h"
 
 BEGIN_BLD_NS
@@ -115,7 +117,6 @@ static void State(IOSTouchHud* pHud)
 	auto pPlayer = getPlayer(myconnectindex);
 	if (!pPlayer || !pPlayer->GetActor()) return;
 	pHud->iSecondary = IOSTOUCH_SEC_ALTFIRE;
-	pHud->bNoclip = gNoClip;
 }
 
 // (an item button: its useitem number, a charge (0..1) or a count, on, dimmed)
@@ -242,6 +243,99 @@ static void CheatSound()
 	sndStartSample(lines[rand() % countof(lines)], 255, 2, false, CHANF_UI);
 }
 
+// Swimming by the view (IOSGame_SoarBy): forward looking up rises, looking
+// down sinks
+static float Soar(float fForward)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	auto act = pPlayer ? pPlayer->GetActor() : nullptr;
+	if (!act || act->xspr.health <= 0 || pPlayer->posture != kPostureSwim) return 0.f;
+	return IOSGame_SoarBy(fForward, act->spr.Angles.Pitch.Degrees());
+}
+
+// The cheat menu's switches (ios/IOSGame.h: CheatRows): noclip, the full
+// map, and the power-ups held for as long as their switch is on (guns
+// akimbo, the jump boots, invisibility, the delirium shroom): their time
+// topped up before it runs out, and off, ended at once. The jump boots are a
+// pack item: what the player's own pair had (none, or some charge) is put
+// back as the switch goes off, so the switch gives nothing to keep.
+enum { SW_NOCLIP, SW_MAP, SW_AKIMBO, SW_BOOTS, SW_INVIS, SW_DELIRIUM, SW_COUNT };
+static const IOSTouchCheatRow bloodRows[SW_COUNT] = {
+	{ "Noclip", "Walk through walls" },
+	{ "Full map", "The map shows every area" },
+	{ "Guns akimbo", "A gun in each hand" },
+	{ "Jump boots", "Jump much higher" },
+	{ "Invisibility", "Cultists can't see you well" },
+	{ "Delirium", "The delirium shroom's trip" },
+};
+static const int switchPowers[SW_COUNT] = { -1, -1, kPwUpTwoGuns, kPwUpJumpBoots, kPwUpShadowCloak, kPwUpDeliriumShroom };
+static int bootsTime = 0, bootsAmount = 0; // (the player's own jump boots before the switch)
+
+static int CheatRows(const IOSTouchCheatRow** ppRows)
+{
+	*ppRows = bloodRows;
+	return SW_COUNT;
+}
+
+static bool CheatSwitchOn(int i)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	if (!pPlayer || !pPlayer->GetActor()) return false;
+	if (i == SW_NOCLIP) return gNoClip;
+	if (i == SW_MAP) return gFullMap;
+	if (i < 0 || i >= SW_COUNT) return false;
+	return powerupCheck(pPlayer, switchPowers[i]) > 0;
+}
+
+static void CheatSwitch(int i, int how)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	if (!pPlayer || !pPlayer->GetActor() || i < 0 || i >= SW_COUNT) return;
+	if (i == SW_NOCLIP)
+	{
+		gNoClip = how != 0;
+		if (how) bPlayerCheated = true;
+		return;
+	}
+	if (i == SW_MAP)
+	{
+		gFullMap = how != 0;
+		return;
+	}
+	const int n = switchPowers[i];
+	const int full = gPowerUpInfo[n].bonusTime;
+	const int nPack = powerupToPackItem(n);
+	if (how == 1)
+	{
+		if (nPack >= 0)
+		{
+			bootsTime = pPlayer->pwUpTime[n];
+			bootsAmount = pPlayer->packSlots[nPack].curAmount;
+			pPlayer->pwUpTime[n] = full;
+		}
+		powerupActivate(pPlayer, n);
+	}
+	else if (how == 2)
+	{
+		if (pPlayer->pwUpTime[n] < full / 2) pPlayer->pwUpTime[n] = full;
+	}
+	else
+	{
+		// (only what is on: ending it twice would undo more than it did)
+		if (powerupCheck(pPlayer, n) > 0)
+		{
+			pPlayer->pwUpTime[n] = 0;
+			powerupDeactivate(pPlayer, n);
+		}
+		if (nPack >= 0)
+		{
+			pPlayer->pwUpTime[n] = bootsTime;
+			pPlayer->packSlots[nPack].curAmount = bootsAmount;
+			if (pPlayer->packItemId == nPack && bootsAmount <= 0) pPlayer->packItemId = 0;
+		}
+	}
+}
+
 #ifndef RAZE_IOS
 // The Linux test rig's: the player's items, for its log (ITEM)
 CCMD(ios_riginv_blood)
@@ -259,4 +353,5 @@ END_BLD_NS
 const IOSGamePart iosBloodPart = { BLD_NS::Weapons, BLD_NS::Pick, BLD_NS::PickTick, BLD_NS::State, BLD_NS::FillAmmo, true,
                                    BLD_NS::Alive, BLD_NS::GodOn, BLD_NS::Reset, BLD_NS::Icon, BLD_NS::CheatIcon, BLD_NS::CheatSound,
                                    BLD_NS::Items, BLD_NS::ItemIcon, BLD_NS::ItemPictures, BLD_NS::CheatSign,
-                                   BLD_NS::CheatSignStyle };
+                                   BLD_NS::CheatSignStyle, 0.f, BLD_NS::Soar, BLD_NS::CheatRows, BLD_NS::CheatSwitchOn,
+                                   BLD_NS::CheatSwitch };

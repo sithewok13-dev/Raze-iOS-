@@ -114,6 +114,9 @@ uint8_t PlayerGravity = PLAYER_JUMP_GRAV;
 #endif
 
 bool ToggleFlyMode = false;
+#ifdef RAZE_TOUCH
+bool iosSWFlyAllowed = false; // Added (iOS): the cheat menu's Fly is on (or landing), god mode or not
+#endif
 
 extern bool DebugOperate;
 
@@ -3393,7 +3396,12 @@ bool PlayerFlyKey(void)
 
     ToggleFlyMode = false;
 
+#ifdef RAZE_TOUCH
+    // Added (iOS): the cheat menu's Fly works without god mode (ios_sw.cpp)
+    if (!GodMode && !iosSWFlyAllowed)
+#else
     if (!GodMode)
+#endif
         return false;
 
     return true;

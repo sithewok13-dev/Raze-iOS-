@@ -56,6 +56,14 @@ enum {
   IOSTOUCH_PAUSED,     /* the game is paused (the pause key): RESUME and MENU */
 };
 
+/* The cheat menu (CHEAT tapped): a row per switch of the game's own cheats,
+   at most IOSTOUCH_CHEAT_ROWS, its short name and a line saying what it does */
+#define IOSTOUCH_CHEAT_ROWS 8
+typedef struct IOSTouchCheatRow {
+  const char *strName;
+  const char *strInfo;
+} IOSTouchCheatRow;
+
 /* What the game says each frame besides the weapons */
 typedef struct IOSTouchHud {
   int bValid;
@@ -64,9 +72,9 @@ typedef struct IOSTouchHud {
   int bNoSaves;        /* no SAVE / LOAD (a network game) */
   int bCheatAllowed;   /* the cheat works here (single player, a level being played, the game's cheats allowed) */
   const char *strCheatRefusal; /* ...and if not, why (a static string, or NULL) */
-  int bCanFly;         /* the cheat's fly (Shadow Warrior's) */
-  int bNoclip;         /* the game's noclip is on now */
-  int bFlying;         /* the game's flying is on now (Shadow Warrior) */
+  int ctCheatRows;     /* the cheat menu's rows for this game (0..IOSTOUCH_CHEAT_ROWS) */
+  const struct IOSTouchCheatRow *pCheatRows; /* ...their names and what they do (static) */
+  unsigned int uCheatSwitches; /* the cheat menu's switches that are on (bit i: row i; IOSGame.cpp) */
   int ctLevels;        /* the levels the tray's LEVEL lists (0: none) */
   unsigned int uWorld; /* changes with every level started or loaded */
   float afHudFrame[4]; /* (filled by the overlay: IOSTouch_GetHudFrame) */
@@ -87,8 +95,8 @@ enum {
   IOSTOUCH_REQ_CHEATON   = 1 << 5, /* the cheat came on: god mode on, everything given */
   IOSTOUCH_REQ_CHEATOFF  = 1 << 6, /* the cheat went off: god mode off (what it gave is kept) */
   IOSTOUCH_REQ_LEVEL     = 1 << 7, /* the cheat's list of levels: go to IOSTouch_TakeLevelPick() */
-  IOSTOUCH_REQ_NOCLIP    = 1 << 8, /* the cheat: toggle the game's noclip */
-  IOSTOUCH_REQ_FLY       = 1 << 9, /* the cheat: toggle flying (Shadow Warrior) */
+  IOSTOUCH_REQ_CHEATROW  = 1 << 8, /* a row of the cheat menu tapped: switch IOSTouch_TakeCheatRows()'s */
+  IOSTOUCH_REQ_CHEATALLOFF = 1 << 9, /* CHEAT hidden: every switch of the cheat menu off */
   IOSTOUCH_REQ_USEITEM   = 1 << 10, /* an item button tapped: use IOSTouch_TakeUseItem()'s item */
   IOSTOUCH_REQ_GAMES     = 1 << 12, /* MENU's tray: GAMES, "Switch game" (ios/IOSPicker.mm) */
   IOSTOUCH_REQ_SAVEMENU  = 1 << 13, /* SAVE tapped: the game's Save Game menu */
@@ -257,8 +265,8 @@ void IOSTouch_TakeGyro(float *pfYaw, float *pfPitch);
    wheel. A wheel open while the game couldn't take a pick closes, picking
    nothing. */
 void IOSTouch_SetWeapons(const IOSTouchWeapons *pw);
-/* Whether the weapon wheel (or the cheat's list of levels) is open in a
-   level being played: the game holds still (as under the menu: game sounds
+/* Whether the weapon wheel (or the cheat's list of levels, or the cheat
+   menu) is open in a level being played: the game holds still (as under the menu: game sounds
    pause, the music plays on, no "Paused") */
 int IOSTouch_HoldsGame(void);
 /* The cheat (sithewok): the word typed in the console (it switches the
@@ -268,6 +276,17 @@ void IOSTouch_CheatTyped(void);
 int IOSTouch_CheatOn(void);
 int IOSTouch_TakeLevelPick(void);
 void IOSTouch_CheatLevelFailed(void); /* the level picked couldn't be started */
+/* The cheat menu (CHEAT tapped; the Half-Life and DOOM ports' design): the
+   game's own switches (hud.pCheatRows), one row each, independent of the
+   main cheat. Whether it's open, a row tapped (the view, the rig), and the
+   rows the game is to switch (bit i: row i) once IOSTOUCH_REQ_CHEATROW comes */
+const char *IOSTouch_CheatRowName(int iRow);
+const char *IOSTouch_CheatRowInfo(int iRow);
+int IOSTouch_CheatRowCount(void);
+int IOSTouch_CheatMenuOpen(void);
+void IOSTouch_TapCheatRow(int iRow);
+void IOSTouch_CloseCheatMenu(void);
+unsigned int IOSTouch_TakeCheatRows(void);
 /* A line of news over the game for fSeconds */
 void IOSTouch_ShowMessage(const char *str, double fSeconds);
 /* A game controller is being played (1, IOSPad.cpp): the touch controls

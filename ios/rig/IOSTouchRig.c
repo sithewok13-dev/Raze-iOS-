@@ -29,7 +29,9 @@
      movesreset        MOVE BUTTONS: every button back (RESET)
      items             the item buttons (useitem, kind, charge, count, on, dim, place)
      dump <name>       the overlay's state (buttons shown, places, the
-                       items) appended to TOUCHRIG_DUMP as one JSON line
+                       items, the cheat menu's rows) appended to TOUCHRIG_DUMP as one JSON line
+     cheatrow <i>      a row of the open cheat menu (CHEAT tapped) tapped
+     cheatrows         the cheat menu's rows and which are on
      xshot <png>       the X screen (RIGDISPLAY) as a picture
      quit              ends the run
    The HUD's settings are kept in $HOME/.iosrig-hud.
@@ -170,10 +172,10 @@ static void RigState(const char *text)
       strncat(sl, b, sizeof(sl) - strlen(sl) - 1);
     }
   }
-  RigLog("state %s: mode %d wheel %d(tap %d hot %d map %d) tray %d levels %d(open %d) cheat %d/show %d flying %d hud(noclip %d fly %d items %d sec %d nosave %d) "
+  RigLog("state %s: mode %d wheel %d(tap %d hot %d map %d) tray %d levels %d(open %d) cheat %d/show %d cheatmenu %d(rows %d on %x) hud(items %d sec %d nosave %d) "
          "inhand %d canselect %d owned[%s] stick %d move %.2f,%.2f holds %d",
          text, _iMode, _bWheelOpen, _bWheelTapMode, IOSTouch_WheelHot(), _iWheelMap, _bTrayOpen, _hud.ctLevels, _bLevelListOpen,
-         _bCheatOn, _bShowCheat, _bFlying, _hud.bNoclip, _hud.bFlying, _items.ctItems, _hud.iSecondary, _hud.bNoSaves,
+         _bCheatOn, _bShowCheat, _bCheatMenuOpen, IOSTouch_CheatRowCount(), _hud.uCheatSwitches, _items.ctItems, _hud.iSecondary, _hud.bNoSaves,
          _wpn.iWanted, _wpn.bCanSelect, sl, _bStickActive, _fMoveX, _fMoveY, IOSTouch_HoldsGame());
 }
 
@@ -212,6 +214,13 @@ static void RigDump(const char *name)
     const IOSTouchItem *it = &_items.aItems[k];
     fprintf(f, "%s{\"use\":%d,\"kind\":%d,\"charge\":%.3f,\"count\":%d,\"on\":%d,\"dim\":%d}", k ? "," : "", it->iUse, it->iKind,
             (double)it->fCharge, it->iCount, it->bOn, it->bDim);
+  }
+  fprintf(f, "]");
+  // the cheat menu: open or not, and its rows (name, what it does, on)
+  fprintf(f, ",\"cheatmenu\":%d,\"cheatrows\":[", _bCheatMenuOpen);
+  for (int k = 0; k < IOSTouch_CheatRowCount(); k++) {
+    fprintf(f, "%s{\"name\":\"%s\",\"info\":\"%s\",\"on\":%d}", k ? "," : "", IOSTouch_CheatRowName(k), IOSTouch_CheatRowInfo(k),
+            (int)((_hud.uCheatSwitches >> k) & 1));
   }
   fprintf(f, "]");
   fprintf(f, "}\n");
@@ -378,6 +387,22 @@ static void RigRun(double t)
     }
     else if (!strcmp(cmd, "dump")) {
       RigDump(a);
+    }
+    else if (!strcmp(cmd, "cheatrow")) {
+      // a row of the open cheat menu tapped (as the view's row button)
+      IOSTouch_TapCheatRow(atoi(a));
+      RigLog("cheatrow %d (open %d)", atoi(a), _bCheatMenuOpen);
+    }
+    else if (!strcmp(cmd, "cheatrows")) {
+      // the cheat menu's rows as the game gives them, and which are on
+      char sl[600] = "";
+      for (int k = 0; k < IOSTouch_CheatRowCount(); k++) {
+        char one[120];
+        snprintf(one, sizeof(one), " [%d %s: %s%s]", k, IOSTouch_CheatRowName(k), IOSTouch_CheatRowInfo(k),
+                 ((_hud.uCheatSwitches >> k) & 1) ? " ON" : "");
+        strncat(sl, one, sizeof(sl) - strlen(sl) - 1);
+      }
+      RigLog("cheatrows %d open %d:%s", IOSTouch_CheatRowCount(), _bCheatMenuOpen, sl);
     }
     else if (!strcmp(cmd, "items")) {
       // the item buttons as the game gives them: each its useitem number, kind, charge, count, on, dim

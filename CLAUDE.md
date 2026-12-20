@@ -81,9 +81,15 @@ the input bits the games read (`IOSGame_Input`), whatever keys are bound;
 the look goes in as mouse counts (so the mouse sensitivity and invert
 apply), tilt aiming straight into the view's angles.
 
-- Duke's jetpack also flies by the view: the stick pushed while looking
-  up rises, looking down sinks (`Soar` in the game part; 8 degrees each
-  way stay level; JUMP / CROUCH still work).
+- Flying and swimming by the view: the stick pushed while looking up
+  rises, looking down sinks (each part's `Soar`, the maths shared in
+  `IOSGame_SoarBy`: 8 degrees each way stay level, the sine doubled;
+  JUMP / CROUCH still work). Duke and Redneck: the jetpack, or under water
+  (`psectlotag` 2; not on Rides Again's vehicles); Blood: swimming
+  (`kPostureSwim`); Shadow Warrior: diving or flying (`PF_DIVING |
+  PF_FLYING`, not wading); PowerSlave: under water, not a mummy. 0
+  everywhere else: on land the games read a down as a crouch, PowerSlave
+  an up as a jump.
 - Bottom right: FIRE, CROUCH / USE / JUMP on an arc round it, the
   secondary button (KICK in Duke, ALT FIRE in Blood, none in the others).
   Dragging on them also looks. In the HUD SPLIT and STRIP they sit 14 pt
@@ -314,8 +320,8 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
 ### The cheat, LEVEL, CAMERA
 
 - **CHEAT** (`sithewok`): the tray's CHEAT shows the button and switches
-  the cheat on, or leaves cheat mode; CHEAT held 0.5 s = on/off; a tap does
-  nothing. Its picture is the game's own, its
+  the cheat on, or leaves cheat mode; CHEAT held 0.5 s = on/off; a tap
+  opens the cheat menu (below). Its picture is the game's own, its
   hero's line plays as it comes on. Duke's is his worn radiation sign
   (tile 3392, `CheatSign`) made into the whole button by
   `IOSIconLook_CheatSign` (cropped to its yellow circle, hq4x, a black
@@ -335,8 +341,34 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   isn't there, CheatIcon's picture is made into the button in that style
   (PowerSlave: the drawn ankh). Rig dumps: `<dump>.cheatpic.rgba` (on, off). While on (single
   player, where the game's cheats work): god mode, "give all" at each
-  level, ammo kept full; JUMP / USE holds for fly (Shadow Warrior) and
-  noclip.
+  level, ammo kept full. JUMP, USE and CROUCH have no cheat holds.
+- **The cheat menu** (CHEAT tapped; the Half-Life and DOOM ports' design):
+  a panel under CHEAT (`IOSTouchLevelPanel`, gold border), a row per
+  switch of the game's own cheats: name, what it does, ON / OFF (gold); a
+  row tap switches and the menu stays; a touch elsewhere closes it and
+  does nothing more; the game held still while open; independent of the
+  main cheat; all off at a new level / loaded save and when CHEAT is
+  hidden; only what a switch turned on is turned off again; single player,
+  where the game's cheats work. Rows from each part (`CheatRows`,
+  `CheatSwitchOn`, `CheatSwitch(i, 1 on / 0 off / 2 kept on)`, at most
+  `IOSTOUCH_CHEAT_ROWS` 8; the panel sized for them), set straight in the
+  game's variables; `CheatSwitchesFrame` in `IOSGame.cpp` keeps the wanted
+  ones on. Duke / NAM / WW2GI: Noclip (`ud.clipping`), Full map
+  (`gFullMap`), Monsters off (`actor_tog` 1, off = 2, never 0: 0 leaves
+  them hidden), Cashman (`ud.cashman`), Third-person view
+  (`over_shoulder_on`). Redneck: the same as Noclip, Full map, Critters
+  off, Cluck, Third-person view; Rides Again adds Drug mode (`DrugMode`),
+  Instadrunk (`drink_amt` 90, topped up under 80; off 0), Seasick
+  (`sea_sick_stat`). Blood: Noclip (`gNoClip`), Full map, Guns akimbo,
+  Jump boots, Invisibility, Delirium (power-ups `powerupActivate`, their
+  time topped up, off `powerupDeactivate`; the jump boots' pack slot put
+  back as it was). Shadow Warrior: Fly (`ToggleFlyMode`; without god mode
+  too: `iosSWFlyAllowed` in `PlayerFlyKey`), Noclip (`PF_CLIP_CHEAT`),
+  Full map, Bunny rockets (`sw_bunnyrockets`). PowerSlave: Noclip
+  (`bSlipMode`), Full map (+ `bShowTowers`), Snake cam (`bSnakeCam`),
+  Lights (lobolite: `bDoFlashes` off, `g_visibility` 512; off 1024).
+  Rig: `cheatrow <i>`, `cheatrows`, the dump's `cheatrows`, `cmd
+  ios_rigcheat` (wanted, applied, in the game; the soar).
 - **LEVEL** (tray, any single-player level): the game's levels; a tap goes
   there.
 - **CAMERA** (top row): tap = photo, hold 0.5 s = selfie, slide sideways =
@@ -367,7 +399,7 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   1 SIZE, 2 FACE, 3 HUD), `hudopacity`, `opacity`, `buttonspanel`,
   `moveset <NAME> <dx> <dy>`, `movesize <NAME> <0.7-1.5>`, `moves`,
   `movesreset` (MOVE BUTTONS' moves, applied as the app does; the editor's
-  touches are the view's, not in the rig), `frames`, `lookstats`, `dump <name>`, `xshot <png>`, `cmd <console
+  touches are the view's, not in the rig), `frames`, `lookstats`, `dump <name>`, `cheatrow <i>`, `cheatrows`, `xshot <png>`, `cmd <console
   command>` (`give all`, `ios_rigpos`, `ios_riginv_duke`, `ios_rigset_duke
   health|ammo <n>`), `picklevel`, `quit`.
 - The rig draws no overlay: `dump` writes its state (buttons, items, HUD)

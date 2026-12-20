@@ -48,6 +48,7 @@ SDL_Window* IOS_GetGameWindow(); // sdlglvideo.cpp: the game's window (OpenGL ES
 #include "statusbar.h"
 #include "v_draw.h"
 #include "gamecvars.h"
+#include "i_time.h"
 
 EXTERN_CVAR(Float, m_sensitivity_x)
 EXTERN_CVAR(Float, m_sensitivity_y)
@@ -518,6 +519,79 @@ static unsigned int levelStarts = 0, levelStartsSeen = 0;
 static unsigned int framesDrawn = 0;
 static double iosBarTop = 0.0; // (CLASSIC SPLIT / STRIP: IOSGame_SetBarTop)
 
+//---------------------------------------------------------------------------
+//
+// The cheat menu's switches (CHEAT tapped: IOSTouch.m's rows; the Half-Life
+// and DOOM ports' design): each game's own cheats (its part's CheatRows:
+// noclip, the full map, ...), kept on as switches, each independent of the
+// main cheat. All end at a new level or a loaded save, and when CHEAT is
+// hidden. Only what a switch itself turned on is turned off again. Single
+// player, where the game's cheats work.
+//
+//---------------------------------------------------------------------------
+
+static unsigned int cheatSwitches = 0;	// on (the rows: gold)
+static unsigned int cheatApplied = 0;	// what the switches turned on in the game
+static unsigned int cheatSwitchesWorld = 0;
+static uint64_t cheatSwitchAsked[IOSTOUCH_CHEAT_ROWS];	// (when asked, ms: not again for a moment)
+
+static int CheatRowCount(const IOSGamePart* part, const IOSTouchCheatRow** ppRows)
+{
+	const IOSTouchCheatRow* rows = nullptr;
+	int n = (part && part->CheatRows && part->CheatSwitch && part->CheatSwitchOn) ? part->CheatRows(&rows) : 0;
+	if (!rows) n = 0;
+	n = clamp(n, 0, IOSTOUCH_CHEAT_ROWS);
+	if (ppRows) *ppRows = n ? rows : nullptr;
+	return n;
+}
+
+// (what a game takes a step or two later, Shadow Warrior's flying, isn't
+// asked for again every frame)
+static bool SwitchMayAsk(int i)
+{
+	const uint64_t now = I_msTime();
+	if (cheatSwitchAsked[i] && now - cheatSwitchAsked[i] < 250) return false;
+	cheatSwitchAsked[i] = now;
+	return true;
+}
+
+static void CheatSwitchesFrame(const IOSGamePart* part)
+{
+	// all end at a new level (or a loaded save); what they turned on and is
+	// still on is turned off below
+	if (cheatSwitchesWorld != levelStarts)
+	{
+		cheatSwitchesWorld = levelStarts;
+		cheatSwitches = 0;
+	}
+	if (netgame || gamestate != GS_LEVEL || gameaction != ga_nothing || currentLevel == nullptr) return;
+	const int n = CheatRowCount(part, nullptr);
+	if (!n) return;
+	const bool alive = !part->Alive || part->Alive();
+	for (int i = 0; i < n; i++)
+	{
+		const unsigned bit = 1u << i;
+		const bool want = (cheatSwitches & bit) != 0 && alive && CheatAllowed();
+		const bool has = part->CheatSwitchOn(i);
+		if (want && !has)
+		{
+			if (SwitchMayAsk(i)) { part->CheatSwitch(i, 1); cheatApplied |= bit; }
+		}
+		else if (want)
+		{
+			if (cheatApplied & bit) part->CheatSwitch(i, 2);
+		}
+		else if (cheatApplied & bit)
+		{
+			// (off when it's off already too: what was still waiting is dropped)
+			if (!has) { part->CheatSwitch(i, 0); cheatApplied &= ~bit; }
+			else if (SwitchMayAsk(i)) part->CheatSwitch(i, 0);
+		}
+	}
+	// (rows a game no longer has: nothing of theirs is kept)
+	cheatApplied &= (1u << n) - 1;
+}
+
 void IOSGame_LevelStarted()
 {
 	levelStarts++;
@@ -607,6 +681,9 @@ void IOSGame_Frame()
 	if (levelPick && cheatLevels.Size() == 0) FindLevels();
 	hud.ctLevels = levelPick ? cheatLevels.Size() : 0;
 	hud.uWorld = levelStarts;
+	// the cheat menu's rows (single player) and the switches on
+	if (!netgame) hud.ctCheatRows = CheatRowCount(part, &hud.pCheatRows);
+	hud.uCheatSwitches = cheatSwitches;
 	// The HUD (MENU's tray's HUD): CLASSIC is the game's status bar (its
 	// top told to the overlay, which keeps FIRE and its arc above it);
 	// SPLIT, STRIP and NONE give the view the whole screen (the pills drawn
@@ -673,12 +750,20 @@ void IOSGame_Frame()
 		const int u = IOSTouch_TakeUseItem();
 		if (u >= 1 && u <= 7 && mode == IOSTOUCH_GAMEPLAY) gameInput.SendAction(ESyncBits::FromInt(SB_ITEM_BIT_1 << (u - 1)));
 	}
-	// (flying and noclip before the cheat goes off: Shadow Warrior flies only in god mode)
-	if (CheatAllowed())
+	// the cheat menu: a row switched; CHEAT hidden: all off
+	if (req & IOSTOUCH_REQ_CHEATROW)
 	{
-		if (req & IOSTOUCH_REQ_NOCLIP) C_DoCommand("noclip");
-		if (req & IOSTOUCH_REQ_FLY) C_DoCommand("fly");
+		const unsigned int rows = IOSTouch_TakeCheatRows();
+		const IOSTouchCheatRow* names = nullptr;
+		const int n = CheatRowCount(part, &names);
+		for (int i = 0; i < n; i++)
+		{
+			if (!((rows >> i) & 1) || !CheatAllowed()) continue;
+			cheatSwitches ^= 1u << i;
+			Printf(PRINT_NONOTIFY, "iOS: cheat menu: %s %s\n", names[i].strName, (cheatSwitches >> i) & 1 ? "on" : "off");
+		}
 	}
+	if (req & IOSTOUCH_REQ_CHEATALLOFF) cheatSwitches = 0;
 	if (req & IOSTOUCH_REQ_CHEATON)
 	{
 		// the game's own line for it (only when it can come on here)
@@ -714,6 +799,7 @@ void IOSGame_Frame()
 		}
 	}
 	CheatFrame();
+	CheatSwitchesFrame(part);
 }
 
 //---------------------------------------------------------------------------
@@ -971,5 +1057,19 @@ CCMD(ios_rigpos)
 	if (!act) return;
 	Printf("rigpos tic %d pauseext %d active %d menu %d gs %d %.1f %.1f %.1f yaw %.2f pitch %.2f paused %d level %s\n", gametic, (int)pauseext, (int)AppActive, (int)M_Active(), (int)gamestate, act->spr.pos.X, act->spr.pos.Y, act->spr.pos.Z,
 		act->spr.Angles.Yaw.Degrees(), act->spr.Angles.Pitch.Degrees(), paused, currentLevel ? currentLevel->labelName.GetChars() : "-");
+}
+
+// The cheat menu's rows: wanted (the menu's ON), turned on by a row, and
+// on in the game now; and what the stick would soar now (forward pushed)
+CCMD(ios_rigcheat)
+{
+	auto part = Part();
+	const IOSTouchCheatRow* rows = nullptr;
+	const int n = CheatRowCount(part, &rows);
+	FString str;
+	for (int i = 0; i < n; i++)
+		str.AppendFormat(" [%d %s want %d applied %d game %d]", i, rows[i].strName, (cheatSwitches >> i) & 1, (cheatApplied >> i) & 1,
+			(int)part->CheatSwitchOn(i));
+	Printf("rigcheat rows %d held %d soar %.2f:%s\n", n, (int)IOSTouch_HoldsGame(), part && part->Soar ? part->Soar(1.f) : 0.f, str.GetChars());
 }
 #endif

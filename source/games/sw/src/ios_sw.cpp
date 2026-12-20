@@ -1,6 +1,7 @@
 // Added: the iOS touch controls' part for Shadow Warrior (ios/IOSGame.h):
-// the player's weapons for the weapon wheel, a pick from it, ITEM, the
-// cheat's noclip and flying, and its ammo kept full.
+// the player's weapons for the weapon wheel, a pick from it, the item
+// buttons, the cheat menu's switches, the cheat's ammo kept full, and
+// flying and diving by the view.
 
 #include "ns.h"
 #include "build.h"
@@ -10,6 +11,7 @@
 #include "misc.h"
 #include "weapon.h"
 #include "gameinput.h"
+#include "automap.h"
 #include "../../../../ios/IOSGame.h"
 
 BEGIN_SW_NS
@@ -81,9 +83,6 @@ static void State(IOSTouchHud* pHud)
 	auto pp = getPlayer(myconnectindex);
 	if (!pp || !pp->GetActor()) return;
 	pHud->iSecondary = IOSTOUCH_SEC_NONE;
-	pHud->bNoclip = (pp->Flags & PF_CLIP_CHEAT) != 0;
-	pHud->bFlying = (pp->Flags & PF_FLYING) != 0;
-	pHud->bCanFly = 1;
 }
 
 // (an item button: its useitem number, a charge (0..1) or a count, on, dimmed)
@@ -157,6 +156,82 @@ static bool Alive()
 	return act && act->hasU() && !(pp->Flags & PF_DEAD) && act->user.Health > 0;
 }
 
+// Flying (the cheat menu's Fly) and diving under water by the view
+// (IOSGame_SoarBy): forward looking up rises, looking down sinks; not
+// wading (PF_SWIMMING: the surface, where a down would crawl), nor driving
+static float Soar(float fForward)
+{
+	auto pp = getPlayer(myconnectindex);
+	auto act = pp ? pp->GetActor() : nullptr;
+	if (!Alive() || pp->sop || !(pp->Flags & (PF_DIVING | PF_FLYING))) return 0.f;
+	return IOSGame_SoarBy(fForward, act->spr.Angles.Pitch.Degrees());
+}
+
+// The cheat menu's switches (ios/IOSGame.h: CheatRows): Fly (the game's own,
+// which wants god mode: here it doesn't, PlayerFlyKey in player.cpp; JUMP
+// rises, CROUCH sinks, the stick by the view), noclip, the full map, bunny
+// rockets. Flying is asked for (ToggleFlyMode) and taken by the game at its
+// next step on foot; off, it lands the same way.
+extern bool ToggleFlyMode;
+extern bool iosSWFlyAllowed;
+enum { SW_FLY, SW_NOCLIP, SW_MAP, SW_BUNNY, SW_COUNT };
+static const IOSTouchCheatRow swRows[SW_COUNT] = {
+	{ "Fly", "JUMP rises, CROUCH sinks" },
+	{ "Noclip", "Walk through walls" },
+	{ "Full map", "The map shows every area" },
+	{ "Bunny rockets", "The rocket launcher fires bunnies" },
+};
+
+static int CheatRows(const IOSTouchCheatRow** ppRows)
+{
+	*ppRows = swRows;
+	return SW_COUNT;
+}
+
+static bool CheatSwitchOn(int i)
+{
+	auto pp = getPlayer(myconnectindex);
+	if (!pp || !pp->GetActor()) return false;
+	switch (i)
+	{
+	case SW_FLY: return (pp->Flags & PF_FLYING) != 0;
+	case SW_NOCLIP: return (pp->Flags & PF_CLIP_CHEAT) != 0;
+	case SW_MAP: return gFullMap;
+	case SW_BUNNY: return sw_bunnyrockets;
+	}
+	return false;
+}
+
+static void CheatSwitch(int i, int how)
+{
+	auto pp = getPlayer(myconnectindex);
+	if (!pp || !pp->GetActor()) return;
+	const bool on = how != 0;
+	switch (i)
+	{
+	case SW_FLY:
+		if (how == 1)
+		{
+			iosSWFlyAllowed = true;
+			ToggleFlyMode = true;
+		}
+		else if (how == 0)
+		{
+			// flying: land (asked again until it does); not: nothing left waiting
+			const bool flying = (pp->Flags & PF_FLYING) != 0;
+			ToggleFlyMode = flying;
+			iosSWFlyAllowed = flying;
+		}
+		break;
+	case SW_NOCLIP:
+		if (on) pp->Flags |= PF_CLIP_CHEAT;
+		else pp->Flags &= ~PF_CLIP_CHEAT;
+		break;
+	case SW_MAP: gFullMap = on; break;
+	case SW_BUNNY: if (sw_bunnyrockets != on) sw_bunnyrockets = on; break;
+	}
+}
+
 static bool GodOn()
 {
 	return GodMode != 0;
@@ -214,4 +289,5 @@ END_SW_NS
 const IOSGamePart iosSWPart = { SW_NS::Weapons, SW_NS::Pick, nullptr, SW_NS::State, SW_NS::FillAmmo, false,
                                 SW_NS::Alive, SW_NS::GodOn, nullptr, SW_NS::Icon, SW_NS::CheatIcon, SW_NS::CheatSound,
                                 SW_NS::Items, SW_NS::ItemIcon, SW_NS::ItemPictures, SW_NS::CheatIcon,
-                                SW_NS::CheatSignStyle };
+                                SW_NS::CheatSignStyle, 0.f, SW_NS::Soar, SW_NS::CheatRows, SW_NS::CheatSwitchOn,
+                                SW_NS::CheatSwitch };

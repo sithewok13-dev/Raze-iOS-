@@ -155,20 +155,13 @@ static const float _afLookSteps[] = { 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 2.5f
 // IOSTOUCH_CAMERA_MESSAGE_TIME.
 #define IOSTOUCH_SELFIE_HOLD 0.5
 
-// The cheat (sithewok): CHEAT held IOSTOUCH_CHEAT_HOLD switches it on or off
-// (a tap does nothing). While it's on, USE held still that long goes through
-// walls (or stops: the game's noclip), and in Shadow Warrior, the one Build
-// game that can fly, JUMP held still that long flies; CROUCH only crouches.
-// The tray's LEVEL (there while the cheat is on) opens the list of the
-// game's levels, to tap one. Still: never further than IOSTOUCH_CHEAT_STILL
-// from where the finger went down. Flying, two quick still taps on JUMP
-// land: each shorter than IOSTOUCH_CHEAT_TAP, the second going down within
-// IOSTOUCH_CHEAT_DOUBLE of the first one's lift (the touches' own clock).
-// The Jedi Knight port's values.
+// The cheat (sithewok): CHEAT held IOSTOUCH_CHEAT_HOLD switches it on or off;
+// a tap opens the cheat menu (the game's own cheats as switches: noclip,
+// the full map...). Still: never further than IOSTOUCH_CHEAT_STILL from
+// where the finger went down. JUMP, USE and CROUCH only do what they always
+// do. The tray's LEVEL opens the list of the game's levels, to tap one.
 #define IOSTOUCH_CHEAT_HOLD 0.5
 #define IOSTOUCH_CHEAT_STILL 10.0
-#define IOSTOUCH_CHEAT_TAP 0.25
-#define IOSTOUCH_CHEAT_DOUBLE 0.35
 #define IOSTOUCH_FREEZE_SWIPE 36.0
 #define IOSTOUCH_FREEZE_EDGE 6.0
 #define IOSTOUCH_FREEZE_SWIPE_MIN 16.0
@@ -193,7 +186,7 @@ enum {
   KIND_WHEEL,    // NEXT WPN, PREV WPN: a tap presses its game button once as it lifts; a slide or a hold opens the weapon wheel
   KIND_CAMERA,   // CAMERA: a tap, a hold, a slide (see IOSTOUCH_SELFIE_HOLD)
   KIND_CAMSWITCH,// (MENU's tray) shows or hides CAMERA, when the touch lifts on it; held IOSTOUCH_MENU_HOLD, CAMERA's options
-  KIND_CHEAT,    // CHEAT: held IOSTOUCH_CHEAT_HOLD, the cheat on or off; a tap does nothing
+  KIND_CHEAT,    // CHEAT: held IOSTOUCH_CHEAT_HOLD, the cheat on or off; a tap: the cheat menu
   KIND_CHEATSWITCH, // (MENU's tray) shows CHEAT and switches the cheat on, or leaves cheat mode, when the touch lifts on it
   KIND_LEVELPICK,// (MENU's tray, the cheat on) opens the list of levels, when the touch lifts on it
   KIND_GFX,      // (MENU's tray: GRAPHICS) opens or closes its panel under the tray (PIXELS, DETAIL), when the touch lifts on it; held IOSTOUCH_MENU_HOLD, both back to the defaults
@@ -1493,19 +1486,16 @@ static int _ctMaxFpsChanges = 0;
 // selfie hold's ring and the tray CAMERA's (held for the options)
 static float _fCameraRing = 0.0f, _fCamSwitchRing = 0.0f;
 // The cheat (sithewok): its button showing (kept in the app's settings); on
-// (never kept: off each time the app opens); flying (Shadow Warrior). CHEAT's
-// ring, and JUMP's and USE's; the list of levels open (the game holds still)
-// and the level picked from it, for the game; when the last quick still JUMP
-// tap lifted (the touches' clock; flying, a second one soon after lands);
-// haptic ticks the view still has to give; the last level seen.
-static int _bCheatOn = 0, _bFlying = 0;
+// (never kept: off each time the app opens). CHEAT's ring; the list of
+// levels open (the game holds still) and the level picked from it, for the
+// game; the cheat menu open (the game holds still too) and its rows tapped
+// since the game last took them; haptic ticks the view still has to give.
+static int _bCheatOn = 0;
 static float _fCheatRing = 0.0f;
-static float _afCheatActRing[2] = { 0.0f, 0.0f }; // JUMP, USE
 static int _bLevelListOpen = 0, _iLevelPicked = 0;
-static double _tJumpTapLift = -1.0;
-static double _tFlyAsked = -1.0e9; // when flying was last asked for or against
+static int _bCheatMenuOpen = 0;
+static unsigned int _uCheatRowsPicked = 0;
 static int _ctCheatTicks = 0;
-static unsigned int _uWorldSeen = 0;
 // The touch controls hidden while a game controller is played (IOSTouch_SetPadHidden)
 static int _bPadHidden = 0;
 // The message line, what it says and when it came
@@ -1967,11 +1957,10 @@ static int _ctWheelTicks = 0;
 // and the player keeps what was given. CHEAT on the top row: held, on or off
 // (grey); the tray's CHEAT: shows it and switches the cheat on, or leaves
 // cheat mode (off, CHEAT gone); the word typed in the console: on (CHEAT
-// shows, if it was gone), or off (CHEAT goes). While it's on, USE held still:
-// the game's noclip on or off; JUMP held still: flying, in Shadow Warrior
-// (the one that can fly; two quick taps on JUMP land); the tray's LEVEL: the
-// list of levels, to tap one (the view's level panel). CROUCH only crouches:
-// held still behind cover, it mustn't change the level.
+// shows, if it was gone), or off (CHEAT goes). CHEAT tapped: the cheat
+// menu, the game's own switches (noclip, the full map...: each game's rows,
+// IOSGame.cpp), independent of the main cheat, all off once CHEAT goes. The
+// tray's LEVEL: the list of levels, to tap one (the view's level panel).
 
 static void IOSTouch_CheatNotAllowed(void)
 {
@@ -1984,14 +1973,17 @@ static void IOSTouch_SetCheat(int bOn)
   if (bOn == _bCheatOn) return;
   _bCheatOn = bOn;
   _iRequests |= bOn ? IOSTOUCH_REQ_CHEATON : IOSTOUCH_REQ_CHEATOFF;
-  if (!bOn) {
-    // (what it gave is kept: the game does that) flying and noclip end
-    // (asked in the same frame as god mode goes off: the game flies only in god mode)
-    if (_hud.bFlying) _iRequests |= IOSTOUCH_REQ_FLY;
-    if (_hud.bNoclip) _iRequests |= IOSTOUCH_REQ_NOCLIP;
-    _bFlying = 0;
-    _bLevelListOpen = 0;
-  }
+  _iRequests &= ~(bOn ? IOSTOUCH_REQ_CHEATOFF : IOSTOUCH_REQ_CHEATON);
+  // (what it gave is kept: the game does that; the cheat menu's switches
+  // are their own: they stay as they are while CHEAT shows)
+}
+
+// CHEAT hidden: nothing may stay on with no button to turn it off
+static void IOSTouch_CheatHidden(void)
+{
+  _bShowCheat = 0;
+  _bCheatMenuOpen = 0;
+  _iRequests |= IOSTOUCH_REQ_CHEATALLOFF;
 }
 
 // CHEAT held: on (coloured) or off (grey); CHEAT stays
@@ -2011,7 +2003,7 @@ static void IOSTouch_UseCheatSwitch(void)
 {
   if (_bShowCheat) {
     if (_bCheatOn) IOS_ShowCameraMessage("Cheat off");
-    _bShowCheat = 0;
+    IOSTouch_CheatHidden();
     IOSTouch_SetCheat(0);
     return;
   }
@@ -2030,7 +2022,7 @@ void IOSTouch_CheatTyped(void)
 {
   if (_bCheatOn) {
     IOSTouch_SetCheat(0);
-    _bShowCheat = 0;
+    IOSTouch_CheatHidden();
     IOS_ShowCameraMessage("Cheat off");
     return;
   }
@@ -2060,18 +2052,6 @@ int IOSTouch_TakeLevelPick(void)
   return i;
 }
 
-// JUMP, USE: 0, 1 (the cheat's holds on them); -1 any other
-static int IOSTouch_CheatActOf(int button)
-{
-  return button == BTN_JUMP ? 0 : button == BTN_USE ? 1 : -1;
-}
-
-// Whether the holds on JUMP and USE, and the tray's LEVEL, do the cheat's things now
-static int IOSTouch_CheatCanAct(void)
-{
-  return _bCheatOn && _hud.bCheatAllowed && _iMode == IOSTOUCH_GAMEPLAY && !_bWheelOpen;
-}
-
 // The tray's LEVEL list can open (with or without the cheat): in play, no
 // wheel open
 static int IOSTouch_LevelListCanAct(void)
@@ -2079,12 +2059,10 @@ static int IOSTouch_LevelListCanAct(void)
   return _iMode == IOSTOUCH_GAMEPLAY && !_bWheelOpen;
 }
 
-// A finger moved away from where it went down on CHEAT, JUMP or USE: no
-// hold there
+// A finger moved away from where it went down on CHEAT: no hold (nor tap) there
 static void IOSTouch_CheatMoved(IOSTouchSlot *s, double x, double y)
 {
-  if (s->role != ROLE_BUTTON || s->bCheatDone) return;
-  if (s->button != BTN_CHEAT && IOSTouch_CheatActOf(s->button) < 0) return;
+  if (s->role != ROLE_BUTTON || s->bCheatDone || s->button != BTN_CHEAT) return;
   if (hypot(x - s->xDown, y - s->yDown) < IOSTOUCH_CHEAT_STILL) return;
   s->bCheatDone = 1;
 }
@@ -2120,116 +2098,109 @@ static void IOSTouch_PickLevel(int iLevel)
   IOS_ShowCameraMessage(str);
 }
 
-// A finger lifted from CHEAT, JUMP or USE: JUMP's quick taps, two of which
-// land a flight
-static void IOSTouch_CheatLifted(IOSTouchSlot *s, double x, double y, int bCancelled, double tTouch)
+// The cheat menu: CHEAT tapped (the Half-Life and DOOM ports' design: hold
+// = the main cheat, tap = this). The game's own switches, one row each
+// (each game's rows, hud.pCheatRows; the game switches them, IOSGame.cpp;
+// on: hud.uCheatSwitches), independent of the main cheat, all off at a new
+// level and when CHEAT is hidden. The game holds still while it's open; a
+// row tapped switches and the menu stays; a touch anywhere else closes it
+// and does nothing more. Single player only.
+int IOSTouch_CheatRowCount(void)
 {
-  if (s->role != ROLE_BUTTON) return;
-  if (s->button == BTN_JUMP && _bFlying && !bCancelled && tTouch - s->tDownTouch < IOSTOUCH_CHEAT_TAP
-      && hypot(x - s->xDown, y - s->yDown) < IOSTOUCH_CHEAT_STILL) {
-    const double dt = s->tDownTouch - _tJumpTapLift;
-    if (_tJumpTapLift >= 0.0 && dt >= 0.0 && dt < IOSTOUCH_CHEAT_DOUBLE) {
-      _bFlying = 0; // (the game lands: IOSTouch_TickCheat)
-      _tJumpTapLift = -1.0;
-      _ctCheatTicks++;
-      IOS_ShowCameraMessage("Landed");
-    }
-    else {
-      _tJumpTapLift = tTouch;
-    }
-  }
+  if (!_hud.pCheatRows) return 0;
+  return _hud.ctCheatRows < 0 ? 0 : _hud.ctCheatRows > IOSTOUCH_CHEAT_ROWS ? IOSTOUCH_CHEAT_ROWS : _hud.ctCheatRows;
 }
 
-// Once a frame: the holds on CHEAT, JUMP and USE, timed as SAVE's are
-// (known: when the previous tick ran); the list of levels closing once
-// LEVEL is gone; a new level
+const char *IOSTouch_CheatRowName(int iRow)
+{
+  if (iRow < 0 || iRow >= IOSTouch_CheatRowCount() || !_hud.pCheatRows[iRow].strName) return "";
+  return _hud.pCheatRows[iRow].strName;
+}
+
+const char *IOSTouch_CheatRowInfo(int iRow)
+{
+  if (iRow < 0 || iRow >= IOSTouch_CheatRowCount() || !_hud.pCheatRows[iRow].strInfo) return "";
+  return _hud.pCheatRows[iRow].strInfo;
+}
+
+int IOSTouch_CheatMenuOpen(void)
+{
+  return _bCheatMenuOpen;
+}
+
+static void IOSTouch_OpenCheatMenu(void)
+{
+  IOSTouch_SetTrayOpen(0);
+  if (!_hud.bCheatAllowed) {
+    IOSTouch_CheatNotAllowed();
+    return;
+  }
+  if (IOSTouch_CheatRowCount() == 0 || _iMode != IOSTOUCH_GAMEPLAY || _bWheelOpen || _bMoving) return;
+  IOSTouch_DropTouches(NULL);
+  _bLevelListOpen = 0;
+  _bCheatMenuOpen = 1;
+}
+
+void IOSTouch_CloseCheatMenu(void)
+{
+  _bCheatMenuOpen = 0;
+}
+
+// A row tapped: the game switches it; the menu stays open
+void IOSTouch_TapCheatRow(int iRow)
+{
+  if (!_bCheatMenuOpen || iRow < 0 || iRow >= IOSTouch_CheatRowCount()) return;
+  _uCheatRowsPicked ^= 1u << iRow; // (tapped twice before the game saw it: no change)
+  _iRequests |= IOSTOUCH_REQ_CHEATROW;
+}
+
+unsigned int IOSTouch_TakeCheatRows(void)
+{
+  const unsigned int u = _uCheatRowsPicked;
+  _uCheatRowsPicked = 0;
+  return u;
+}
+
+// Once a frame: the hold on CHEAT, timed as SAVE's is (known: when the
+// previous tick ran); the list of levels and the cheat menu closing once
+// they can't be used
 static void IOSTouch_TickCheat(double now, double known)
 {
-  // (the cheat off, the console open...)
+  // (the console open, a wheel...)
   if (_bLevelListOpen && (!IOSTouch_LevelPickShows() || !IOSTouch_LevelListCanAct())) IOSTouch_CloseLevelList();
+  if (_bCheatMenuOpen && (!_bShowCheat || !_hud.bCheatAllowed || _iMode != IOSTOUCH_GAMEPLAY || _bWheelOpen || _bMoving
+                          || IOSTouch_CheatRowCount() == 0)) IOSTouch_CloseCheatMenu();
   // the tray with LEVEL in it while it shows, without it otherwise (the view
   // moves its buttons along as it sees this changed)
   {
     const int iShown = IOSTouch_LevelPickShows() ? IOSTOUCH_TRAY_LEVEL : 0;
     if (iShown != _bTrayLevelPlaced) IOSTouch_PlaceTray(iShown);
   }
-  // a new level (started or loaded): no flying or noclip in it to begin with
-  if (_hud.uWorld != _uWorldSeen) {
-    _uWorldSeen = _hud.uWorld;
-    if (_hud.bNoclip) _iRequests |= IOSTOUCH_REQ_NOCLIP;
-    _bFlying = 0;
-    _tJumpTapLift = -1.0;
-  }
-  // Flying as the overlay wants it, once the game has had a moment to take
-  // the last ask (the game toggles it, and takes it only in god mode, which
-  // the cheat gives a moment into a level): still flying when it shouldn't
-  // be, asked again; stopped flying on its own, so be it
-  if (_hud.bValid && _hud.bFlying != _bFlying && now - _tFlyAsked > 1.0) {
-    if (_bFlying) {
-      _bFlying = 0;
-    }
-    else if (_hud.bCheatAllowed && _bCheatOn) {
-      _iRequests |= IOSTOUCH_REQ_FLY;
-      _tFlyAsked = now;
-    }
-  }
   float fCheatRing = 0.0f;
-  float afAct[2] = { 0.0f, 0.0f };
   for (int i = 0; i < IOSTOUCH_MAX_TOUCHES; i++) {
     IOSTouchSlot *s = &_aSlots[i];
-    if (!s->touch || s->role != ROLE_BUTTON || s->bCheatDone) continue;
+    if (!s->touch || s->role != ROLE_BUTTON || s->bCheatDone || s->button != BTN_CHEAT) continue;
     const double held = known - s->tDown;
     const float fRing = (float)fmin(fmax(0.0, (now - s->tDown) / IOSTOUCH_CHEAT_HOLD), 1.0);
-    if (s->button == BTN_CHEAT) {
-      if (_iMode != IOSTOUCH_GAMEPLAY || !IOSTouch_IsOnButton(s->x, s->y, BTN_CHEAT)) {
-        s->bCheatDone = 1;
-      }
-      else if (held >= IOSTOUCH_CHEAT_HOLD) {
-        s->bCheatDone = 1;
-        IOSTouch_ToggleCheat();
-      }
-      else {
-        fCheatRing = fmaxf(fCheatRing, fRing);
-      }
-      continue;
-    }
-    const int k = IOSTouch_CheatActOf(s->button);
-    if (k < 0) continue;
-    // nothing to do: the cheat off; JUMP in a game that can't fly, while
-    // flying (holding it rises) or going through walls
-    if (!IOSTouch_CheatCanAct() || (k == 0 && (!_hud.bCanFly || _bFlying || _hud.bNoclip))) {
+    if (_iMode != IOSTOUCH_GAMEPLAY || !IOSTouch_IsOnButton(s->x, s->y, BTN_CHEAT)) {
       s->bCheatDone = 1;
-      continue;
     }
-    if (held < IOSTOUCH_CHEAT_HOLD) {
-      afAct[k] = fmaxf(afAct[k], fRing);
-      continue;
-    }
-    s->bCheatDone = 1;
-    _ctCheatTicks++;
-    if (k == 0) {
-      _bFlying = 1;
-      if (!_hud.bFlying) {
-        _iRequests |= IOSTOUCH_REQ_FLY;
-        _tFlyAsked = now;
-      }
-      _tJumpTapLift = -1.0;
-      IOS_ShowCameraMessage("Flying: JUMP rises, CROUCH sinks; tap JUMP twice to land");
+    else if (held >= IOSTOUCH_CHEAT_HOLD) {
+      s->bCheatDone = 1;
+      IOSTouch_ToggleCheat();
     }
     else {
-      _iRequests |= IOSTOUCH_REQ_NOCLIP;
-      IOS_ShowCameraMessage(!_hud.bNoclip ? "Noclip: through walls" : "Noclip off");
+      fCheatRing = fmaxf(fCheatRing, fRing);
     }
   }
   _fCheatRing = fCheatRing;
-  for (int k = 0; k < 2; k++) _afCheatActRing[k] = afAct[k];
 }
 
-// The game holds still while the weapon wheel or the cheat's list of levels
-// is open, or MOVE BUTTONS' editor
+// The game holds still while the weapon wheel, the cheat's list of levels
+// or the cheat menu is open, or MOVE BUTTONS' editor
 int IOSTouch_HoldsGame(void)
 {
-  return (_bWheelOpen || _bLevelListOpen || _bMoving) && _iMode == IOSTOUCH_GAMEPLAY;
+  return (_bWheelOpen || _bLevelListOpen || _bCheatMenuOpen || _bMoving) && _iMode == IOSTOUCH_GAMEPLAY;
 }
 
 
@@ -3429,6 +3400,13 @@ static void IOSTouch_TouchBegan(const void *touch, double x, double y, double W,
     s->button = -1;
     return;
   }
+  // (the cheat menu: the same; its rows are the view's buttons)
+  if (_bCheatMenuOpen) {
+    IOSTouch_CloseCheatMenu();
+    s->role = ROLE_IGNORED;
+    s->button = -1;
+    return;
+  }
   // The open weapon wheel takes every touch: on a slice it is a tap there,
   // anywhere else it closes the wheel as it lifts
   if (_bWheelOpen) {
@@ -3708,6 +3686,9 @@ static void IOSTouch_TouchEnded(const void *touch, double x, double y, int bCanc
       else if (b->kind == KIND_MENU && !s->bFired) {
         _iRequests |= b->ulAction; // a tap: the menu
       }
+      else if (b->kind == KIND_CHEAT && !s->bCheatDone && tTouch - s->tDownTouch < IOSTOUCH_CHEAT_HOLD && _iMode == IOSTOUCH_GAMEPLAY) {
+        IOSTouch_OpenCheatMenu(); // a tap (not held long enough, nor slid): the cheat menu
+      }
       else if (b->kind == KIND_CAMERA && !s->bFired && !IOSTouch_CameraBusy()) {
         // a tap: a photo; held long enough but lifted before a frame could
         // see it (a slow one): the selfie
@@ -3737,7 +3718,6 @@ static void IOSTouch_TouchEnded(const void *touch, double x, double y, int bCanc
     _fStickX = _fStickY = 0.0f;
     IOSTouch_SetMoveFromStick();
   }
-  IOSTouch_CheatLifted(s, x, y, bCancelled, tTouch);
   memset(s, 0, sizeof(*s));
   if (_bWheelOpen) IOSTouch_WheelUpdateHot();
   IOSTouch_SetHeld(IOSTouch_HeldButtons(), ulLifted);
@@ -4221,7 +4201,7 @@ static void IOSTouch_ResetTouches(int bReading)
   memset(_aButtonHeld, 0, sizeof(_aButtonHeld));
   _bStickActive = 0;
   _fStickX = _fStickY = 0.0f;
-  _iRequests &= IOSTOUCH_REQ_CHEATON | IOSTOUCH_REQ_CHEATOFF | IOSTOUCH_REQ_NOCLIP | IOSTOUCH_REQ_FLY; // (the cheat's own still go)
+  _iRequests &= IOSTOUCH_REQ_CHEATON | IOSTOUCH_REQ_CHEATOFF | IOSTOUCH_REQ_CHEATROW | IOSTOUCH_REQ_CHEATALLOFF; // (the cheat's own still go)
   _fSaveRing = _fLoadRing = _fMenuRing = 0.0f;
   _tLastTick = 0.0;
   _bFpsBase = 0;
@@ -4234,8 +4214,8 @@ static void IOSTouch_ResetTouches(int bReading)
   _fCameraRing = _fCamSwitchRing = 0.0f;
   // and the cheat's holds end, and its list of levels closes (picking nothing)
   _fCheatRing = 0.0f;
-  _afCheatActRing[0] = _afCheatActRing[1] = 0.0f;
   _bLevelListOpen = 0;
+  _bCheatMenuOpen = 0;
   _fLookRing = 0.0f;
   _fTexRing = 0.0f;
   _fFpsRing = 0.0f;
@@ -4609,8 +4589,14 @@ typedef struct {
   id cheatImages[2];      // ...on and off
   int iCheatEmblem;       // which drawn emblem shows: 0 the bomb, 1 Exhumed's ankh
   CAShapeLayer *cheatRing;
-  CAShapeLayer *aCheatActRings[2];
-  UILabel *aCheatActLabels[2];
+  // The cheat menu (CHEAT tapped): its panel and a row each (as many as the
+  // game has; the rows' names it was last made for, and the switches shown)
+  IOSTouchLevelPanel *cheatPanel;
+  UIButton *cheatRowButtons[IOSTOUCH_CHEAT_ROWS];
+  UILabel *cheatRowNames[IOSTOUCH_CHEAT_ROWS], *cheatRowInfos[IOSTOUCH_CHEAT_ROWS], *cheatRowStates[IOSTOUCH_CHEAT_ROWS];
+  const IOSTouchCheatRow *pCheatRowsMade;
+  int ctCheatRowsMade;
+  unsigned int uCheatRowsShown;
   // The cheat's list of levels (the tray's LEVEL): its panel, title and
   // list; the levels' names and files as the game gives them, and the one
   // being played (1.., 0: none of them)
@@ -4712,6 +4698,7 @@ typedef struct {
 - (void)tick;
 - (void)refreshPadMask;
 - (void)syncLevels;
+- (void)syncCheatMenu;
 - (void)refreshButtonLooks;
 - (void)refreshStick;
 - (void)syncWheel;
@@ -5174,24 +5161,6 @@ static UIBezierPath *IOSTouch_AnkhPath(CGFloat cx, CGFloat cy, CGFloat r)
   iCheatEmblem = 0;
   cheatRing = IOSTouch_MakeHoldRing(r);
   [aButtonViews[BTN_CHEAT].layer addSublayer:cheatRing];
-  static const char *const astrAct[2] = { "FLY", "NOCLIP" };
-  static const int aiAct[2] = { BTN_JUMP, BTN_USE };
-  for (int k = 0; k < 2; k++) {
-    const CGFloat ra = _aButtons[aiAct[k]].radius;
-    aCheatActRings[k] = IOSTouch_MakeHoldRing(ra);
-    [aButtonViews[aiAct[k]].layer addSublayer:aCheatActRings[k]];
-    // small red letters half a radius under the button's middle
-    UILabel *l = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, ra * 2, 10)];
-    l.center = CGPointMake(ra, ra * 1.5);
-    l.text = [NSString stringWithUTF8String:astrAct[k]];
-    l.textAlignment = NSTextAlignmentCenter;
-    l.font = [UIFont boldSystemFontOfSize:7.5];
-    l.textColor = [UIColor colorWithRed:1.0 green:0.58 blue:0.52 alpha:0.95];
-    l.userInteractionEnabled = NO;
-    l.hidden = YES;
-    [aButtonViews[aiAct[k]] addSubview:l];
-    aCheatActLabels[k] = l;
-  }
   cheatTick = [[UISelectionFeedbackGenerator alloc] init];
   bTrayLevelViews = _bTrayLevelPlaced;
   bCheatLookOn = -1;
@@ -5205,13 +5174,6 @@ static UIBezierPath *IOSTouch_AnkhPath(CGFloat cx, CGFloat cy, CGFloat r)
 - (void)refreshCheat
 {
   [self setRing:cheatRing progress:_fCheatRing];
-  for (int k = 0; k < 2; k++) [self setRing:aCheatActRings[k] progress:_afCheatActRing[k]];
-  // the red labels while the holds do the cheat's things
-  const int bActs = _bCheatOn && _hud.bCheatAllowed && _iMode == IOSTOUCH_GAMEPLAY;
-  for (int k = 0; k < 2; k++) {
-    const int bShow = bActs && (k == 1 || _hud.bCanFly); // (FLY only in the game that flies)
-    if (aCheatActLabels[k].hidden == bShow) aCheatActLabels[k].hidden = !bShow;
-  }
   // the tray's buttons where they now are, with LEVEL in the row or not
   // (IOSTouch_PlaceTray: CAMERA's options under the tray's CAMERA move too)
   if (bTrayLevelViews != _bTrayLevelPlaced) {
@@ -5374,6 +5336,7 @@ static UIBezierPath *IOSTouch_AnkhPath(CGFloat cx, CGFloat cy, CGFloat r)
   camMessageLabel.center = CGPointMake(_fCamMessageX, _fCamMessageY);
 
   if (!levelPanel.hidden) [self placeLevelPanel];
+  if (cheatPanel && !cheatPanel.hidden) [self placeCheatPanel];
   // the open weapon wheel round the new middle
   bWheelRebuild = 1;
   if (bWheelShown) [self refreshWheel];
@@ -5784,6 +5747,7 @@ static UIBezierPath *IOSTouch_AnkhPath(CGFloat cx, CGFloat cy, CGFloat r)
   [self refreshCamera];
   [self refreshPadMask];
   [self syncLevels];
+  [self syncCheatMenu];
 }
 
 // ------------------------------------------------------------ the items
@@ -6560,6 +6524,7 @@ static void IOSTouch_DrawWheelTheme(const IOSTouchWheelTheme *t, CGPoint c, doub
     [self refreshStick];
   }
   [self syncLevels]; // (the list of levels closes once LEVEL is gone)
+  [self syncCheatMenu];
   // LOOK held back to 1x: a thump, and its label says so
   if (ctLookResetsFelt != _ctLookResets) {
     ctLookResetsFelt = _ctLookResets;
@@ -6730,6 +6695,136 @@ static UIColor *IOSTouch_CheatGold(CGFloat alpha)
   else if (!_bLevelListOpen && !levelPanel.hidden) {
     levelPanel.hidden = YES;
   }
+}
+
+// ------------------------------------------------------------ the cheat menu
+
+// A row each: the switch's name, what it does, and ON / OFF (gold while on).
+// The rows are made once, as many as the most a game has; each game's
+// names are put on them as the panel opens (IOSTouch_CheatRowName)
+- (void)makeCheatPanel
+{
+  cheatPanel = [[IOSTouchLevelPanel alloc] initWithFrame:CGRectZero];
+  cheatPanel.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.82];
+  cheatPanel.layer.cornerRadius = 16.0;
+  cheatPanel.layer.borderWidth = 1.5;
+  cheatPanel.layer.borderColor = IOSTouch_CheatGold(0.8).CGColor;
+  cheatPanel.clipsToBounds = YES;
+  cheatPanel.hidden = YES;
+  for (int i = 0; i < IOSTOUCH_CHEAT_ROWS; i++) {
+    UIButton *row = [UIButton buttonWithType:UIButtonTypeCustom];
+    row.tag = 200 + i;
+    [row addTarget:self action:@selector(cheatRowTapped:) forControlEvents:UIControlEventTouchUpInside];
+    UILabel *name = [[UILabel alloc] initWithFrame:CGRectZero];
+    name.font = IOSTouch_TrayFont(15);
+    name.adjustsFontSizeToFitWidth = YES;
+    name.minimumScaleFactor = 0.75;
+    name.userInteractionEnabled = NO;
+    UILabel *info = [[UILabel alloc] initWithFrame:CGRectZero];
+    info.font = [UIFont systemFontOfSize:11 weight:UIFontWeightMedium];
+    info.textColor = [UIColor colorWithWhite:1.0 alpha:0.6];
+    info.adjustsFontSizeToFitWidth = YES;
+    info.minimumScaleFactor = 0.75;
+    info.userInteractionEnabled = NO;
+    UILabel *state = [[UILabel alloc] initWithFrame:CGRectZero];
+    state.font = IOSTouch_TrayFont(14);
+    state.textAlignment = NSTextAlignmentRight;
+    state.userInteractionEnabled = NO;
+    [row addSubview:name];
+    [row addSubview:info];
+    [row addSubview:state];
+    [cheatPanel addSubview:row];
+    cheatRowButtons[i] = row;
+    cheatRowNames[i] = name;
+    cheatRowInfos[i] = info;
+    cheatRowStates[i] = state;
+  }
+  [self addSubview:cheatPanel];
+  pCheatRowsMade = NULL;
+  ctCheatRowsMade = -1;
+  uCheatRowsShown = ~0u;
+}
+
+// The game's rows on the panel's (the rest hidden)
+- (void)fillCheatRows
+{
+  const int n = IOSTouch_CheatRowCount();
+  pCheatRowsMade = _hud.pCheatRows;
+  ctCheatRowsMade = n;
+  for (int i = 0; i < IOSTOUCH_CHEAT_ROWS; i++) {
+    cheatRowButtons[i].hidden = i >= n;
+    if (i >= n) continue;
+    cheatRowNames[i].text = [NSString stringWithUTF8String:IOSTouch_CheatRowName(i)];
+    cheatRowInfos[i].text = [NSString stringWithUTF8String:IOSTouch_CheatRowInfo(i)];
+  }
+  uCheatRowsShown = ~0u;
+}
+
+// Under CHEAT, inside the safe area (above the bottom if it must), as tall
+// as the game's rows; a row's height shrinks on a short screen
+- (void)placeCheatPanel
+{
+  const CGRect b = self.bounds;
+  const UIEdgeInsets in = self.safeAreaInsets;
+  const int n = ctCheatRowsMade > 0 ? ctCheatRowsMade : 1;
+  const CGFloat w = fmin(300.0, b.size.width - in.left - in.right - 24.0);
+  const CGFloat pad = 6.0;
+  const CGFloat top0 = fmax(in.top, 8.0), bottom0 = b.size.height - fmax(in.bottom, 8.0);
+  const CGFloat rowH = fmax(34.0, fmin(42.0, (bottom0 - top0 - pad * 2) / n));
+  const CGFloat h = pad * 2 + rowH * n;
+  const CGFloat lo = in.left + 12.0, hi = b.size.width - in.right - 12.0 - w;
+  const CGFloat left = fmax(lo, fmin(hi, _aButtons[BTN_CHEAT].x - w * 0.5));
+  const CGFloat top = fmin(_aButtons[BTN_CHEAT].y + _aButtons[BTN_CHEAT].radius + 10.0, bottom0 - h);
+  cheatPanel.frame = CGRectMake(left, fmax(top, top0), w, h);
+  const CGFloat nameY = (rowH - 36.0) * 0.5;
+  for (int i = 0; i < IOSTOUCH_CHEAT_ROWS; i++) {
+    cheatRowButtons[i].frame = CGRectMake(0, pad + rowH * i, w, rowH);
+    cheatRowNames[i].frame = CGRectMake(16, nameY + 2, w - 100, 20);
+    cheatRowInfos[i].frame = CGRectMake(16, nameY + 20, w - 100, 16);
+    cheatRowStates[i].frame = CGRectMake(w - 80, 0, 64, rowH);
+  }
+}
+
+// The rows as the game says (hud.uCheatSwitches): gold and ON, or OFF
+- (void)refreshCheatRows
+{
+  const unsigned int u = _hud.uCheatSwitches;
+  if (u == uCheatRowsShown) return;
+  uCheatRowsShown = u;
+  for (int i = 0; i < IOSTOUCH_CHEAT_ROWS; i++) {
+    const int bOn = (u >> i) & 1;
+    cheatRowNames[i].textColor = bOn ? IOSTouch_CheatGold(1.0) : [UIColor colorWithWhite:1.0 alpha:0.92];
+    cheatRowStates[i].text = bOn ? @"ON" : @"OFF";
+    cheatRowStates[i].textColor = bOn ? IOSTouch_CheatGold(1.0) : [UIColor colorWithWhite:1.0 alpha:0.45];
+    cheatRowButtons[i].backgroundColor = bOn ? IOSTouch_CheatGold(0.16) : [UIColor clearColor];
+  }
+}
+
+// The panel as the state says: shown while the menu is open
+- (void)syncCheatMenu
+{
+  if (IOSTouch_CheatMenuOpen()) {
+    if (!cheatPanel) [self makeCheatPanel];
+    const int bNewRows = pCheatRowsMade != _hud.pCheatRows || ctCheatRowsMade != IOSTouch_CheatRowCount();
+    if (bNewRows) [self fillCheatRows];
+    if (cheatPanel.hidden || bNewRows) {
+      [self placeCheatPanel];
+      cheatPanel.hidden = NO;
+      [self bringSubviewToFront:cheatPanel];
+      [self refreshStick];
+    }
+    [self refreshCheatRows];
+  }
+  else if (cheatPanel && !cheatPanel.hidden) {
+    cheatPanel.hidden = YES;
+  }
+}
+
+- (void)cheatRowTapped:(UIButton *)sender
+{
+  const int i = (int)sender.tag - 200;
+  IOSTouch_TapCheatRow(i);
+  [[[UISelectionFeedbackGenerator alloc] init] selectionChanged];
 }
 
 - (void)closeLevelsTapped

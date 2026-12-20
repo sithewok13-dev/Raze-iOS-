@@ -71,6 +71,7 @@ Exact positions shift a little to fit your screen and the camera cutout. A touch
 
 - **Move:** put your left thumb down anywhere in the left part of the screen and a stick appears under it. Push it the way you want to go: up the screen is forward.
 - **Look:** drag anywhere else that isn't a button. The game's own mouse settings (sensitivity, invert) apply. Dragging on FIRE and the buttons round it also looks, so you can fire and aim with one thumb.
+- **Flying and swimming:** with Duke's jetpack, Lo Wang flying (the cheat menu's Fly), or under water in every game, push the stick while looking up to rise and while looking down to sink. JUMP and CROUCH still work too.
 
 #### Buttons
 
@@ -133,7 +134,17 @@ GYRO steps through **OFF** (to start with), **TOUCH** and **ALWAYS**. With **TOU
 
 #### The cheat (sithewok)
 
-Hold MENU and tap **CHEAT** in the tray, or type `sithewok` in the console. A CHEAT button appears in the top row, with a picture from the game, and the game's hero says a line. While it's on: god mode, every weapon and item (again at each new level), ammo kept full. **Hold USE** half a second to walk through walls (noclip; hold again to stop). In *Shadow Warrior*, **hold JUMP** half a second to fly (JUMP rises, CROUCH sinks, tap JUMP twice to land). **Hold the CHEAT button** half a second to switch the cheat off or on. The cheat works in single player only.
+Hold MENU and tap **CHEAT** in the tray, or type `sithewok` in the console. A CHEAT button appears in the top row, with a picture from the game, and the game's hero says a line. While it's on: god mode, every weapon and item (again at each new level), ammo kept full. **Hold the CHEAT button** half a second to switch the cheat off or on. JUMP, USE and CROUCH do only what they always do.
+
+**Tap the CHEAT button** for the **cheat menu**: the game's own cheats, one row each, with a line saying what it does. Tap a row to switch it **ON** (gold) or **OFF**; the menu stays open, and the game waits while it's open. A touch anywhere else closes it. The switches work whether the main cheat is on or off. They all go off at a new level or a loaded game, and when you hide the CHEAT button.
+
+- ***Duke Nukem 3D*:** Noclip (walk through walls), Full map, Monsters off, Cashman, Third-person view.
+- ***Redneck Rampage*:** Noclip, Full map, Critters off, Cluck, Third-person view; *Rides Again* adds Drug mode, Instadrunk and Seasick.
+- ***Blood*:** Noclip, Full map, Guns akimbo, Jump boots, Invisibility, Delirium (each power-up lasts as long as its switch is on).
+- ***Shadow Warrior*:** Fly (JUMP rises, CROUCH sinks; switch it off to land), Noclip, Full map, Bunny rockets.
+- ***PowerSlave*:** Noclip, Full map, Snake cam, Lights.
+
+The cheat and the cheat menu work in single player only.
 
 #### Network games (LAN)
 

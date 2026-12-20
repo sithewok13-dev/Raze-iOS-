@@ -1,10 +1,13 @@
 // Added: the iOS touch controls' part for Duke Nukem 3D and Redneck Rampage
 // (ios/IOSGame.h): the player's weapons for the weapon wheel, a pick from
-// it, the item buttons, the cheat's noclip and its ammo kept full.
+// it, the item buttons, the cheat menu's switches, the cheat's ammo kept
+// full, and flying and swimming by the view.
 
 #include "ns.h"
 #include "duke3d.h"
 #include "gameinput.h"
+#include "automap.h"
+#include "gamefuncs.h"
 #include "../../../../ios/IOSGame.h"
 
 BEGIN_DUKE_NS
@@ -130,9 +133,6 @@ static void State(IOSTouchHud* pHud)
 	auto p = getPlayer(myconnectindex);
 	if (!p || !p->GetActor()) return;
 	pHud->iSecondary = isRR() ? IOSTOUCH_SEC_NONE : IOSTOUCH_SEC_KICK;
-	pHud->bNoclip = ud.clipping != 0;
-	pHud->bCanFly = 0;
-	pHud->bFlying = 0;
 }
 
 // (an item button: its useitem number, a charge (0..1) or a count, on, dimmed)
@@ -314,19 +314,107 @@ CCMD(ios_riginv_duke)
 }
 #endif
 
-// Flying the jetpack by the view: the stick's forward times the sine of the
-// view's pitch (past a few degrees either way, so level flight stays level),
-// doubled, as up/down; backward with the view up sinks
+// Flying the jetpack, and swimming under water, by the view (IOSGame_SoarBy):
+// forward looking up rises, looking down sinks; not on Rides Again's
+// motorcycle or boat
 static float Soar(float fForward)
 {
 	auto p = getPlayer(myconnectindex);
 	auto act = p ? p->GetActor() : nullptr;
-	if (!act || !p->jetpack_on || act->spr.extra <= 0 || fForward == 0.f) return 0.f;
-	double up = -act->spr.Angles.Pitch.Degrees();	// (the game's pitch is + down)
-	const double dead = 8;
-	if (fabs(up) <= dead) return 0.f;
-	up -= up > 0 ? dead : -dead;
-	return (float)clamp(fForward * sin(up * pi::pi() / 180) * 2.0, -1.0, 1.0);
+	if (!act || act->spr.extra <= 0 || p->OnMotorcycle || p->OnBoat) return 0.f;
+	if (!p->jetpack_on && p->psectlotag != ST_2_UNDERWATER) return 0.f;
+	return IOSGame_SoarBy(fForward, act->spr.Angles.Pitch.Degrees());
+}
+
+// The cheat menu's switches (ios/IOSGame.h: CheatRows). Duke (and NAM,
+// WW2GI): noclip, the full map, monsters off, cashman, the third-person
+// view; Redneck Rampage the same as its own cheats name them (critters,
+// cluck), Rides Again adding drug mode, instadrunk and seasick. Monsters
+// off is the game's actor_tog 1 (hidden and harmless); back on it is 2
+// (made solid again: 0 would leave them hidden).
+enum { SW_NOCLIP, SW_MAP, SW_MONSTERS, SW_CASHMAN, SW_VIEW, SW_DRUGS, SW_DRUNK, SW_SEASICK };
+
+static const IOSTouchCheatRow dukeRows[] = {
+	{ "Noclip", "Walk through walls" },
+	{ "Full map", "The map shows every area" },
+	{ "Monsters off", "Every monster gone (back when off)" },
+	{ "Cashman", "USE throws mail about" },
+	{ "Third-person view", "See Duke from behind" },
+};
+static const IOSTouchCheatRow rrRows[] = {
+	{ "Noclip", "Walk through walls" },
+	{ "Full map", "The map shows every area" },
+	{ "Critters off", "Every critter gone (back when off)" },
+	{ "Cluck", "USE throws feathers about" },
+	{ "Third-person view", "See Leonard from behind" },
+	{ "Drug mode", "The world goes strange" },
+	{ "Instadrunk", "Leonard stays good and drunk" },
+	{ "Seasick", "The view rocks like a boat" },
+};
+
+static int CheatRows(const IOSTouchCheatRow** ppRows)
+{
+	if (!isRR())
+	{
+		*ppRows = dukeRows;
+		return (int)countof(dukeRows);
+	}
+	*ppRows = rrRows;
+	return isRRRA() ? (int)countof(rrRows) : (int)SW_DRUGS;
+}
+
+static bool CheatSwitchOn(int i)
+{
+	auto p = getPlayer(myconnectindex);
+	if (!p || !p->GetActor()) return false;
+	switch (i)
+	{
+	case SW_NOCLIP: return ud.clipping != 0;
+	case SW_MAP: return gFullMap;
+	case SW_MONSTERS: return actor_tog == 1;
+	case SW_CASHMAN: return ud.cashman != 0;
+	case SW_VIEW: return p->over_shoulder_on != 0;
+	case SW_DRUGS: return isRRRA() && p->DrugMode != 0;
+	case SW_DRUNK: return isRRRA() && p->drink_amt >= 66;
+	case SW_SEASICK: return isRRRA() && p->sea_sick_stat != 0;
+	}
+	return false;
+}
+
+static void CheatSwitch(int i, int how)
+{
+	auto p = getPlayer(myconnectindex);
+	if (!p || !p->GetActor()) return;
+	const bool on = how != 0;
+	switch (i)
+	{
+	case SW_NOCLIP: ud.clipping = on; break;
+	case SW_MAP: gFullMap = on; break;
+	case SW_MONSTERS:
+		if (on) actor_tog = 1;
+		else if (actor_tog == 1) actor_tog = 2;
+		break;
+	case SW_CASHMAN: ud.cashman = on; break;
+	case SW_VIEW:
+		// (as third_person_view; not on Rides Again's vehicles, which have
+		// their own view)
+		if (on && !p->over_shoulder_on && !p->OnMotorcycle && !p->OnBoat)
+		{
+			p->over_shoulder_on = 1;
+			cameradist = 0;
+			cameraclock = INT_MIN;
+		}
+		else if (!on) p->over_shoulder_on = 0;
+		break;
+	case SW_DRUGS: if (isRRRA()) p->DrugMode = on; break;
+	case SW_DRUNK:
+		// (kept in the drunk range: topped up before it wears off)
+		if (!isRRRA()) break;
+		if (how == 1 || (how == 2 && p->drink_amt < 80)) p->drink_amt = 90;
+		else if (!on) p->drink_amt = 0;
+		break;
+	case SW_SEASICK: if (isRRRA()) p->sea_sick_stat = on; break;
+	}
 }
 
 END_DUKE_NS
@@ -334,4 +422,5 @@ END_DUKE_NS
 const IOSGamePart iosDukePart = { DUKE_NS::Weapons, DUKE_NS::Pick, DUKE_NS::PickTick, DUKE_NS::State, DUKE_NS::FillAmmo, false,
                                   DUKE_NS::Alive, DUKE_NS::GodOn, DUKE_NS::Reset, DUKE_NS::Icon, DUKE_NS::CheatIcon, DUKE_NS::CheatSound,
                                   DUKE_NS::Items, DUKE_NS::ItemIcon, DUKE_NS::ItemPictures, DUKE_NS::CheatSign,
-                                  DUKE_NS::CheatSignStyle, 0.f, DUKE_NS::Soar };
+                                  DUKE_NS::CheatSignStyle, 0.f, DUKE_NS::Soar, DUKE_NS::CheatRows,
+                                  DUKE_NS::CheatSwitchOn, DUKE_NS::CheatSwitch };

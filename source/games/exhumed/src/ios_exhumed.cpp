@@ -1,6 +1,6 @@
 // Added: the iOS touch controls' part for Exhumed / PowerSlave
 // (ios/IOSGame.h): the player's weapons for the weapon wheel, a pick from
-// it, the item buttons and the cheat's noclip.
+// it, the item buttons, the cheat menu's switches and swimming by the view.
 
 #include "ns.h"
 #include "build.h"
@@ -13,6 +13,7 @@
 #include "sound.h"
 #include "sequence.h"
 #include "texturemanager.h"
+#include "automap.h"
 #include "../../../../ios/IOSGame.h"
 
 BEGIN_PS_NS
@@ -51,7 +52,6 @@ static void State(IOSTouchHud* pHud)
 	auto pPlayer = getPlayer(myconnectindex);
 	if (!pPlayer || !pPlayer->GetActor()) return;
 	pHud->iSecondary = IOSTOUCH_SEC_NONE;
-	pHud->bNoclip = bSlipMode;
 }
 
 // (an item button: its useitem number, a charge (0..1) or a count, on, dimmed)
@@ -124,6 +124,63 @@ static bool Alive()
 	return pPlayer && pPlayer->GetActor() && pPlayer->nHealth > 0;
 }
 
+// Swimming by the view (IOSGame_SoarBy): forward looking up rises, looking
+// down sinks; only under water (on land an up is a jump), not as a mummy
+static float Soar(float fForward)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	if (!Alive() || !pPlayer->bUnderwater || pPlayer->bIsMummified) return 0.f;
+	return IOSGame_SoarBy(fForward, pPlayer->GetActor()->spr.Angles.Pitch.Degrees());
+}
+
+// The cheat menu's switches (ios/IOSGame.h: CheatRows): noclip (slip mode),
+// the full map (with the towers, as the sphere cheat), the snake cam, and
+// lobolite's lights: the flashes off and the levels lit (the game's
+// visibility halved; a loaded game puts it back to normal itself)
+enum { SW_NOCLIP, SW_MAP, SW_SNAKE, SW_LIGHTS, SW_COUNT };
+static const IOSTouchCheatRow psRows[SW_COUNT] = {
+	{ "Noclip", "Walk through walls" },
+	{ "Full map", "The map shows every area" },
+	{ "Snake cam", "Ride along with the cobra staff's snakes" },
+	{ "Lights", "The levels lit up, no flashes" },
+};
+
+static int CheatRows(const IOSTouchCheatRow** ppRows)
+{
+	*ppRows = psRows;
+	return SW_COUNT;
+}
+
+static bool CheatSwitchOn(int i)
+{
+	switch (i)
+	{
+	case SW_NOCLIP: return bSlipMode;
+	case SW_MAP: return gFullMap;
+	case SW_SNAKE: return bSnakeCam;
+	case SW_LIGHTS: return !bDoFlashes;
+	}
+	return false;
+}
+
+static void CheatSwitch(int i, int how)
+{
+	const bool on = how != 0;
+	switch (i)
+	{
+	case SW_NOCLIP: bSlipMode = on; break;
+	case SW_MAP:
+		gFullMap = on;
+		bShowTowers = on;
+		break;
+	case SW_SNAKE: bSnakeCam = on; break;
+	case SW_LIGHTS:
+		bDoFlashes = !on;
+		g_visibility = on ? 512 : 1024;
+		break;
+	}
+}
+
 static bool GodOn()
 {
 	auto pPlayer = getPlayer(myconnectindex);
@@ -185,4 +242,5 @@ END_PS_NS
 const IOSGamePart iosExhumedPart = { PS_NS::Weapons, PS_NS::Pick, nullptr, PS_NS::State, PS_NS::FillAmmo, true,
                                      PS_NS::Alive, PS_NS::GodOn, nullptr, PS_NS::Icon, PS_NS::CheatIcon, PS_NS::CheatSound,
                                      PS_NS::Items, PS_NS::ItemIcon, PS_NS::ItemPictures, PS_NS::CheatSign,
-                                     PS_NS::CheatSignStyle, 0.35f };
+                                     PS_NS::CheatSignStyle, 0.35f, PS_NS::Soar, PS_NS::CheatRows, PS_NS::CheatSwitchOn,
+                                     PS_NS::CheatSwitch };

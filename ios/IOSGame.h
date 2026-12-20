@@ -6,12 +6,13 @@
 
 #include "IOSTouch.h"
 #include "IOSIconLook.h"
+#include <math.h>
 
 // Each game's part: the player's weapons for the wheel; a weapon picked on
 // the wheel (sent through the game's own weapon selection, gameInput);
 // called every frame for picks that take two steps (a weapon's alternate);
-// what the HUD struct needs (the cheat's noclip and flying); the
-// cheat's ammo kept full
+// what the HUD struct needs (the secondary button); the cheat's ammo kept
+// full
 struct IOSGamePart
 {
 	void (*Weapons)(IOSTouchWeapons* pw);
@@ -48,11 +49,37 @@ struct IOSGamePart
 	// how much the item pictures are lifted (0: as Duke's, 1; PowerSlave's
 	// art is already bright and saturated)
 	float fItemEnhance;
-	// Flying by the view (nullptr: none): the stick's forward (-1..1) and the
-	// view's pitch made into up/down (-1..1), while the player flies (Duke's
-	// jetpack): forward looking up rises, looking down sinks
+	// Flying and swimming by the view (nullptr: none): the stick's forward
+	// (-1..1) and the view's pitch made into up/down (-1..1, IOSGame_SoarBy),
+	// while the player flies (Duke's jetpack, Shadow Warrior's cheat) or
+	// swims under water: forward looking up rises, looking down sinks; 0
+	// otherwise (on land the games read a down as a crouch, PowerSlave an up
+	// as a jump)
 	float (*Soar)(float fForward);
+	// The cheat menu (CHEAT tapped: the game's own cheats as switches,
+	// single player): its rows (names and what they do, static; the count,
+	// at most IOSTOUCH_CHEAT_ROWS), whether row i's switch is on in the game
+	// now, and row i switched: 1 on, 0 off, 2 kept on (every frame while it
+	// is wanted and on: what wears off is topped up). IOSGame.cpp keeps the
+	// wanted ones on and turns off only what a row turned on.
+	int (*CheatRows)(const IOSTouchCheatRow** ppRows);
+	bool (*CheatSwitchOn)(int iRow);
+	void (*CheatSwitch)(int iRow, int iHow);
 };
+
+// The view's pitch (degrees, + down: the games' way round) and the stick's
+// forward made into up/down: the sine of the pitch past 8 degrees either way
+// (level flight stays level), doubled, clamped to -1..1
+inline float IOSGame_SoarBy(float fForward, double fPitchDown)
+{
+	if (fForward == 0.f) return 0.f;
+	double up = -fPitchDown;
+	const double dead = 8;
+	if (up <= dead && up >= -dead) return 0.f;
+	up -= up > 0 ? dead : -dead;
+	double v = fForward * sin(up * 3.14159265358979323846 / 180) * 2.0;
+	return (float)(v < -1.0 ? -1.0 : v > 1.0 ? 1.0 : v);
+}
 extern const IOSGamePart iosDukePart, iosBloodPart, iosSWPart, iosExhumedPart;
 
 // The main loop, once a frame before it draws
