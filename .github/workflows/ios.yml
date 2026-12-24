@@ -7,8 +7,8 @@ name: iOS
 #
 # Every run keeps the .ipa as a workflow artifact. Where it goes:
 #   - a push to ios, or a manual run of ios with "release" left empty: the
-#     public "ios-latest" release (Raze.ipa, no game data), marked as the
-#     Latest release, and put at the top of the AltStore / SideStore source:
+#     public "ios-latest" release (Raze.ipa, no game data; its tag moved to
+#     the commit built), marked as the Latest release, and put at the top of the AltStore / SideStore source:
 #     every new build goes to everyone (the owner's call, Dec 2026).
 #   - a manual run of branch ios with "release" set to a tag such as ios-v0.1
 #     (gh workflow run ios.yml --ref ios -f release=ios-v0.1): a release for
@@ -270,6 +270,27 @@ jobs:
       with:
         name: Raze-ios
         path: out
+
+    # The same runs: the ios-latest tag moved to the commit this run built
+    # (the release step only creates a tag: an existing one stays where it
+    # was, and the release's "Source code" with it); made if it's missing.
+    # continue-on-error: the build is published all the same.
+    - name: Move the ios-latest tag to this build's commit
+      if: env.RELEASE_TAG == ''
+      continue-on-error: true
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        trap 'echo "::warning::The ios-latest tag was not moved to ${GITHUB_SHA}: its Source code is older than the build."' ERR
+        if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/ios-latest" --silent 2>/dev/null; then
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/git/refs/tags/ios-latest" \
+            -f sha="${GITHUB_SHA}" -F force=true --silent
+        else
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+            -f ref=refs/tags/ios-latest -f sha="${GITHUB_SHA}" --silent
+        fi
+        echo "ios-latest is at ${GITHUB_SHA}"
 
     # Pushes and ordinary manual runs; a release run leaves ios-latest alone.
     - name: Publish to "ios-latest" release
