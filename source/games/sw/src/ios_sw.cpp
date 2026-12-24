@@ -174,7 +174,8 @@ static float Soar(float fForward)
 // next step on foot; off, it lands the same way. Forgotten (3: a new level
 // or a loaded save), what is still asked for is dropped and the bunny
 // rockets (a setting, not the save's) go off; flying, noclip and the map
-// are the level's or the save's.
+// are the level's or the save's. Left still flying (4: the level finished,
+// a new game, the menus), he is landed at once in the level left.
 extern bool ToggleFlyMode;
 extern bool iosSWFlyAllowed;
 enum { SW_FLY, SW_NOCLIP, SW_MAP, SW_BUNNY, SW_COUNT };
@@ -209,6 +210,22 @@ static void CheatSwitch(int i, int how)
 {
 	auto pp = getPlayer(myconnectindex);
 	if (!pp || !pp->GetActor()) return;
+	if (how == 4)
+	{
+		// the level finished or left by a new game or the menus, still
+		// flying: landed here, in the level left (the next level's start
+		// keeps PF_FLYING: DoPlayerBeginRun doesn't clear it)
+		if (i == SW_FLY)
+		{
+			pp->Flags &= ~(PF_FLYING);
+			pp->pbob_amt = 0;
+			pp->bob_ndx = 0;
+			ToggleFlyMode = false;
+			iosSWFlyAllowed = false;
+			return;
+		}
+		how = 3;
+	}
 	if (how == 3)
 	{
 		if (i == SW_FLY)

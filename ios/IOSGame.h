@@ -64,7 +64,11 @@ struct IOSGamePart
 	// started or a save loaded: the game's state is the new level's or the
 	// save's now, so only what is still waiting is dropped and what the game
 	// keeps outside its levels and saves is turned off; the player's things
-	// are left as they are; also what 0 left waiting as a level is left).
+	// are left as they are; also what 0 left waiting as a save is loaded),
+	// 4 ended (the level finished or left by a new game or the menus while
+	// still on after 0: what 0 left waiting is ended now, in the level left,
+	// so it isn't carried into the next; Shadow Warrior's flying; the other
+	// parts take it as 3).
 	// IOSGame.cpp keeps the wanted ones on and turns off only what a row
 	// turned on: as the player switches it off, CHEAT is hidden, or the
 	// level is left (IOSGame_LevelLeaving).

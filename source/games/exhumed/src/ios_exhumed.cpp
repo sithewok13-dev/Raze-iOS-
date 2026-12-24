@@ -168,6 +168,7 @@ static bool CheatSwitchOn(int i)
 
 static void CheatSwitch(int i, int how)
 {
+	if (how == 4) how = 3; // (a level finished or left: as forgotten here)
 	if (how == 3)
 	{
 		if (i == SW_LIGHTS) bDoFlashes = true;

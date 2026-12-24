@@ -298,6 +298,7 @@ static void CheatSwitch(int i, int how)
 {
 	auto pPlayer = getPlayer(myconnectindex);
 	if (!pPlayer || !pPlayer->GetActor() || i < 0 || i >= SW_COUNT) return;
+	if (how == 4) how = 3; // (a level finished or left: as forgotten here)
 	if (how == 3)
 	{
 		if (i == SW_NOCLIP) gNoClip = false;

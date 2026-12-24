@@ -616,15 +616,18 @@ void IOSGame_LevelLeaving(int iGameAction)
 	auto part = Part();
 	const int n = CheatRowCount(part, nullptr);
 	if (!cheatApplied || !n || netgame || gamestate != GS_LEVEL || currentLevel == nullptr) return;
+	const bool loading = iGameAction == ga_loadgame || iGameAction == ga_loadgamehidecon || iGameAction == ga_autoloadgame;
 	for (int i = 0; i < n; i++)
 	{
 		const unsigned bit = 1u << i;
 		if (!(cheatApplied & bit)) continue;
 		part->CheatSwitch(i, 0);
 		// (what the game would take a step later, Shadow Warrior's landing,
-		// is dropped now: left waiting, the next level or the loaded save
-		// would take it, and fly)
-		if (part->CheatSwitchOn(i)) part->CheatSwitch(i, 3);
+		// can't wait: left waiting, the next level or the loaded save would
+		// take it. A save loaded brings its own state: only dropped, 3. The
+		// level finished or left otherwise: ended now in the level left, 4,
+		// or the player would come to the next one still flying)
+		if (part->CheatSwitchOn(i)) part->CheatSwitch(i, loading ? 3 : 4);
 		cheatApplied &= ~bit;
 	}
 	Printf(PRINT_NONOTIFY, "iOS: cheat menu: the level left (ga %d), the switches off\n", iGameAction);

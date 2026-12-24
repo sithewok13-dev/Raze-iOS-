@@ -355,10 +355,13 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   forgotten (3), never undoing what the new level or the loaded save has
   (Blood's boots, Leonard's drink); single player, where the game's
   cheats work. Rows from each part (`CheatRows`, `CheatSwitchOn`,
-  `CheatSwitch(i, 1 on / 0 off / 2 kept on / 3 forgotten)`: 3 drops
-  what waits and turns off what the game keeps outside levels and saves
-  (Duke's noclip, monsters off, cashman; Blood's noclip; SW's bunny
-  rockets; PowerSlave's flashes), at most
+  `CheatSwitch(i, 1 on / 0 off / 2 kept on / 3 forgotten / 4 ended)`: 3
+  drops what waits and turns off what the game keeps outside levels and
+  saves (Duke's noclip, monsters off, cashman; Blood's noclip; SW's bunny
+  rockets; PowerSlave's flashes); 4 is for a switch still on after 0 as
+  the level is left by anything but a load (finished, a new game, the
+  menus): SW lands a flying player at once in the level left (the next
+  level keeps `PF_FLYING`), the others take it as 3; at most
   `IOSTOUCH_CHEAT_ROWS` 8; the panel sized for them), set straight in the
   game's variables; `CheatSwitchesFrame` in `IOSGame.cpp` keeps the wanted
   ones on. Duke / NAM / WW2GI: Noclip (`ud.clipping`), Full map
@@ -367,7 +370,7 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   (`over_shoulder_on`). Redneck: the same as Noclip, Full map, Critters
   off, Cluck, Third-person view; Rides Again adds Drug mode (`DrugMode`),
   Instadrunk (`drink_amt` 90, topped up under 80; off: the drink he had
-  before), Seasick
+  before, kept only the first time it comes on: `drunkBySwitch`), Seasick
   (`sea_sick_stat`). Blood: Noclip (`gNoClip`), Full map, Guns akimbo,
   Jump boots, Invisibility, Delirium (power-ups `powerupActivate`, their
   time topped up, off `powerupDeactivate`; the jump boots' pack slot put

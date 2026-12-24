@@ -325,6 +325,7 @@ CCMD(ios_rigset_duke)
 	const int v = atoi(argv[2]);
 	if (!stricmp(argv[1], "health")) p->GetActor()->spr.extra = p->last_extra = v;
 	else if (!stricmp(argv[1], "ammo")) p->ammo_amount[p->curr_weapon] = v;
+	else if (!stricmp(argv[1], "drink")) p->drink_amt = v;
 }
 
 // The Linux test rig's: the player's items, for its log
@@ -411,13 +412,16 @@ static bool CheatSwitchOn(int i)
 }
 
 static int ownDrink = 0; // (Leonard's own drink before instadrunk)
+static bool drunkBySwitch = false; // (ownDrink taken: the switch has him drunk)
 
 static void CheatSwitch(int i, int how)
 {
 	auto p = getPlayer(myconnectindex);
 	if (!p || !p->GetActor()) return;
+	if (how == 4) how = 3; // (a level finished or left: as forgotten here)
 	if (how == 3)
 	{
+		if (i == SW_DRUNK) drunkBySwitch = false;
 		if (i == SW_NOCLIP || i == SW_MONSTERS || i == SW_CASHMAN) how = 0;
 		else return;
 	}
@@ -446,9 +450,15 @@ static void CheatSwitch(int i, int how)
 	case SW_DRUNK:
 		// (kept in the drunk range: topped up before it wears off)
 		if (!isRRRA()) break;
-		if (how == 1) ownDrink = p->drink_amt;
+		// (his own drink kept only the first time: asked again while on,
+		// the drink is the switch's, not his)
+		if (how == 1 && !drunkBySwitch) { ownDrink = p->drink_amt; drunkBySwitch = true; }
 		if (how == 1 || (how == 2 && p->drink_amt < 80)) p->drink_amt = 90;
-		else if (!on) p->drink_amt = ownDrink;
+		else if (!on)
+		{
+			if (drunkBySwitch) p->drink_amt = ownDrink;
+			drunkBySwitch = false;
+		}
 		break;
 	case SW_SEASICK: if (isRRRA()) p->sea_sick_stat = on; break;
 	}
