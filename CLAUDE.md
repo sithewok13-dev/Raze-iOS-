@@ -347,8 +347,12 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   switch of the game's own cheats: name, what it does, ON / OFF (gold); a
   row tap switches and the menu stays; a touch elsewhere closes it and
   does nothing more; the game held still while open; independent of the
-  main cheat; all off at a new level / loaded save and when CHEAT is
-  hidden; only what a switch turned on is turned off again, and only in
+  main cheat; all off at a new level and when CHEAT is hidden; a save
+  loaded: off too, except the rows whose state the save keeps and only a
+  cheat turns on (`uCheatSwitchesSaved`: Duke / Redneck Full map and
+  Monsters off, Blood Full map, SW Fly, Noclip, Full map, PowerSlave
+  Noclip, Full map, Snake cam): on in the save, they show ON and are the
+  switch's (off turns them off); only what a switch turned on is turned off again, and only in
   its own level: as the level is left (finished, a save loaded, a new
   game, the menus: `IOSGame_LevelLeaving`, from `GameTicker` before it
   acts), so nothing of theirs is carried over; at the start they are only
@@ -365,8 +369,11 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   `IOSTOUCH_CHEAT_ROWS` 8; the panel sized for them), set straight in the
   game's variables; `CheatSwitchesFrame` in `IOSGame.cpp` keeps the wanted
   ones on. Duke / NAM / WW2GI: Noclip (`ud.clipping`), Full map
-  (`gFullMap`), Monsters off (`actor_tog` 1, off = 2, never 0: 0 leaves
-  them hidden), Cashman (`ud.cashman`), Third-person view
+  (`gFullMap`), Monsters off (`actor_tog` 1; off: the ones it hid, cstat
+  just `CSTAT_SPRITE_INVISIBLE`, made solid as the game's 2 does in a tic,
+  and `actor_tog` 0: 2 kept went on setting every monster's cstat, new ones
+  too, until the app closed; a save keeps them hidden, not `actor_tog`, so
+  all monsters about hidden that way reads as on), Cashman (`ud.cashman`), Third-person view
   (`over_shoulder_on`). Redneck: the same as Noclip, Full map, Critters
   off, Cluck, Third-person view; Rides Again adds Drug mode (`DrugMode`),
   Instadrunk (`drink_amt` 90, topped up under 80; off: the drink he had

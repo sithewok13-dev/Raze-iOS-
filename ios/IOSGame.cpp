@@ -537,6 +537,8 @@ static double iosBarTop = 0.0; // (CLASSIC SPLIT / STRIP: IOSGame_SetBarTop)
 static unsigned int cheatSwitches = 0;	// on (the rows: gold)
 static unsigned int cheatApplied = 0;	// what the switches turned on in the game
 static unsigned int cheatSwitchesWorld = 0;
+static bool cheatSwitchesLoaded = false; // (a save is being loaded: its rows read once it plays, uCheatSwitchesSaved)
+static unsigned int cheatSwitchesLoadedFrom = 0; // (levelStarts as it was asked for)
 static uint64_t cheatSwitchAsked[IOSTOUCH_CHEAT_ROWS];	// (when asked, ms: not again for a moment)
 
 static int CheatRowCount(const IOSGamePart* part, const IOSTouchCheatRow** ppRows)
@@ -576,6 +578,22 @@ static void CheatSwitchesFrame(const IOSGamePart* part)
 	if (netgame || gamestate != GS_LEVEL || gameaction != ga_nothing || currentLevel == nullptr) return;
 	const int n = CheatRowCount(part, nullptr);
 	if (!n) return;
+	// a save just loaded: what it kept on of the cheat's own is shown ON
+	// and is the switches' (off turns it off)
+	if (cheatSwitchesLoaded && levelStarts != cheatSwitchesLoadedFrom)
+	{
+		cheatSwitchesLoaded = false;
+		for (int i = 0; i < n; i++)
+		{
+			const unsigned bit = 1u << i;
+			if ((part->uCheatSwitchesSaved & bit) && CheatAllowed() && part->CheatSwitchOn(i))
+			{
+				cheatSwitches |= bit;
+				cheatApplied |= bit;
+				Printf(PRINT_NONOTIFY, "iOS: cheat menu: row %d on in the save\n", i);
+			}
+		}
+	}
 	const bool alive = !part->Alive || part->Alive();
 	for (int i = 0; i < n; i++)
 	{
@@ -613,6 +631,8 @@ void IOSGame_LevelLeaving(int iGameAction)
 		return; // (a save, the console, a cutscene: the level goes on)
 	}
 	cheatSwitches = 0;
+	cheatSwitchesLoaded = iGameAction == ga_loadgame || iGameAction == ga_loadgamehidecon || iGameAction == ga_autoloadgame;
+	cheatSwitchesLoadedFrom = levelStarts;
 	auto part = Part();
 	const int n = CheatRowCount(part, nullptr);
 	if (!cheatApplied || !n || netgame || gamestate != GS_LEVEL || currentLevel == nullptr) return;

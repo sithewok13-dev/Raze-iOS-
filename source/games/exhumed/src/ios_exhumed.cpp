@@ -252,4 +252,4 @@ const IOSGamePart iosExhumedPart = { PS_NS::Weapons, PS_NS::Pick, nullptr, PS_NS
                                      PS_NS::Alive, PS_NS::GodOn, nullptr, PS_NS::Icon, PS_NS::CheatIcon, PS_NS::CheatSound,
                                      PS_NS::Items, PS_NS::ItemIcon, PS_NS::ItemPictures, PS_NS::CheatSign,
                                      PS_NS::CheatSignStyle, 0.35f, PS_NS::Soar, PS_NS::CheatRows, PS_NS::CheatSwitchOn,
-                                     PS_NS::CheatSwitch };
+                                     PS_NS::CheatSwitch, (1u << PS_NS::SW_NOCLIP) | (1u << PS_NS::SW_MAP) | (1u << PS_NS::SW_SNAKE) };

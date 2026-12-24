@@ -321,4 +321,5 @@ const IOSGamePart iosSWPart = { SW_NS::Weapons, SW_NS::Pick, nullptr, SW_NS::Sta
                                 SW_NS::Alive, SW_NS::GodOn, nullptr, SW_NS::Icon, SW_NS::CheatIcon, SW_NS::CheatSound,
                                 SW_NS::Items, SW_NS::ItemIcon, SW_NS::ItemPictures, SW_NS::CheatIcon,
                                 SW_NS::CheatSignStyle, 0.f, SW_NS::Soar, SW_NS::CheatRows, SW_NS::CheatSwitchOn,
-                                SW_NS::CheatSwitch };
+                                SW_NS::CheatSwitch,
+                                (1u << SW_NS::SW_FLY) | (1u << SW_NS::SW_NOCLIP) | (1u << SW_NS::SW_MAP) };

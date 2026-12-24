@@ -337,6 +337,15 @@ CCMD(ios_riginv_duke)
 		(int)p->inven_icon, (int)p->GetActor()->spr.extra, (int)p->firstaid_amount, (int)p->steroids_amount, (int)p->holoduke_amount,
 		p->holoduke_on != nullptr, (int)p->jetpack_amount, (int)p->jetpack_on, (int)p->heat_amount, (int)p->heat_on, (int)p->scuba_amount,
 		(int)p->boot_amount, (int)p->drink_amt, (int)p->over_shoulder_on);
+	int monsters = 0, hidden = 0;
+	DukeStatIterator it(STAT_ACTOR);
+	while (auto act = it.Next())
+	{
+		if (!badguy(act)) continue;
+		monsters++;
+		if (act->spr.cstat == CSTAT_SPRITE_INVISIBLE) hidden++;
+	}
+	Printf("riginv monsters %d hidden %d actor_tog %d\n", monsters, hidden, actor_tog);
 }
 #endif
 
@@ -356,8 +365,12 @@ static float Soar(float fForward)
 // WW2GI): noclip, the full map, monsters off, cashman, the third-person
 // view; Redneck Rampage the same as its own cheats name them (critters,
 // cluck), Rides Again adding drug mode, instadrunk and seasick. Monsters
-// off is the game's actor_tog 1 (hidden and harmless); back on it is 2
-// (made solid again: 0 would leave them hidden). Instadrunk off puts back
+// off is the game's actor_tog 1 (hidden and harmless); back on, the ones
+// it hid are made solid again (as the game's 2 does in a tic) and actor_tog
+// is 0 again (2 kept would go on setting every monster's cstat, the new ones
+// too, until the app closed). A save keeps the monsters hidden (not
+// actor_tog): all of them hidden as the switch hides them reads as on, so a
+// save loaded shows the row ON (uCheatSwitchesSaved). Instadrunk off puts back
 // the drink Leonard had before it. Forgotten (3: a new level or a loaded
 // save), noclip, monsters off and cashman are turned off (the game keeps
 // them across levels and loads: not the save's); the full map, the view and
@@ -393,6 +406,29 @@ static int CheatRows(const IOSTouchCheatRow** ppRows)
 	return isRRRA() ? (int)countof(rrRows) : (int)SW_DRUGS;
 }
 
+// (every monster about hidden as actor_tog 1 hides it: cstat just
+// CSTAT_SPRITE_INVISIBLE; a save keeps that, not actor_tog)
+static bool MonstersHidden()
+{
+	int n = 0;
+	DukeStatIterator it(STAT_ACTOR);
+	while (auto act = it.Next())
+	{
+		if (!badguy(act)) continue;
+		if (act->spr.cstat != CSTAT_SPRITE_INVISIBLE) return false;
+		n++;
+	}
+	return n > 0;
+}
+
+// (back on: the ones hidden made solid again, as actor_tog 2 does in a tic)
+static void MonstersBack()
+{
+	DukeStatIterator it(STAT_ACTOR);
+	while (auto act = it.Next())
+		if (badguy(act) && act->spr.cstat == CSTAT_SPRITE_INVISIBLE) act->spr.cstat = CSTAT_SPRITE_BLOCK_ALL;
+}
+
 static bool CheatSwitchOn(int i)
 {
 	auto p = getPlayer(myconnectindex);
@@ -401,7 +437,7 @@ static bool CheatSwitchOn(int i)
 	{
 	case SW_NOCLIP: return ud.clipping != 0;
 	case SW_MAP: return gFullMap;
-	case SW_MONSTERS: return actor_tog == 1;
+	case SW_MONSTERS: return actor_tog == 1 || MonstersHidden();
 	case SW_CASHMAN: return ud.cashman != 0;
 	case SW_VIEW: return p->over_shoulder_on != 0;
 	case SW_DRUGS: return isRRRA() && p->DrugMode != 0;
@@ -422,7 +458,9 @@ static void CheatSwitch(int i, int how)
 	if (how == 3)
 	{
 		if (i == SW_DRUNK) drunkBySwitch = false;
-		if (i == SW_NOCLIP || i == SW_MONSTERS || i == SW_CASHMAN) how = 0;
+		// (the monsters: the game's state is the new level's or the save's)
+		if (i == SW_MONSTERS && actor_tog == 1) actor_tog = 0;
+		if (i == SW_NOCLIP || i == SW_CASHMAN) how = 0;
 		else return;
 	}
 	const bool on = how != 0;
@@ -432,7 +470,11 @@ static void CheatSwitch(int i, int how)
 	case SW_MAP: gFullMap = on; break;
 	case SW_MONSTERS:
 		if (on) actor_tog = 1;
-		else if (actor_tog == 1) actor_tog = 2;
+		else if (actor_tog == 1 || MonstersHidden())
+		{
+			if (actor_tog == 1) actor_tog = 0;
+			MonstersBack();
+		}
 		break;
 	case SW_CASHMAN: ud.cashman = on; break;
 	case SW_VIEW:
@@ -470,4 +512,5 @@ const IOSGamePart iosDukePart = { DUKE_NS::Weapons, DUKE_NS::Pick, DUKE_NS::Pick
                                   DUKE_NS::Alive, DUKE_NS::GodOn, DUKE_NS::Reset, DUKE_NS::Icon, DUKE_NS::CheatIcon, DUKE_NS::CheatSound,
                                   DUKE_NS::Items, DUKE_NS::ItemIcon, DUKE_NS::ItemPictures, DUKE_NS::CheatSign,
                                   DUKE_NS::CheatSignStyle, 0.f, DUKE_NS::Soar, DUKE_NS::CheatRows,
-                                  DUKE_NS::CheatSwitchOn, DUKE_NS::CheatSwitch };
+                                  DUKE_NS::CheatSwitchOn, DUKE_NS::CheatSwitch,
+                                  (1u << DUKE_NS::SW_MAP) | (1u << DUKE_NS::SW_MONSTERS) };

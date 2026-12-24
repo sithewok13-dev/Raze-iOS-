@@ -370,4 +370,4 @@ const IOSGamePart iosBloodPart = { BLD_NS::Weapons, BLD_NS::Pick, BLD_NS::PickTi
                                    BLD_NS::Alive, BLD_NS::GodOn, BLD_NS::Reset, BLD_NS::Icon, BLD_NS::CheatIcon, BLD_NS::CheatSound,
                                    BLD_NS::Items, BLD_NS::ItemIcon, BLD_NS::ItemPictures, BLD_NS::CheatSign,
                                    BLD_NS::CheatSignStyle, 0.f, BLD_NS::Soar, BLD_NS::CheatRows, BLD_NS::CheatSwitchOn,
-                                   BLD_NS::CheatSwitch };
+                                   BLD_NS::CheatSwitch, 1u << BLD_NS::SW_MAP };

@@ -75,6 +75,13 @@ struct IOSGamePart
 	int (*CheatRows)(const IOSTouchCheatRow** ppRows);
 	bool (*CheatSwitchOn)(int iRow);
 	void (*CheatSwitch)(int iRow, int iHow);
+	// The rows (bit i: row i) whose state a save keeps and only a cheat
+	// turns on (the full map, Duke's monsters hidden, Shadow Warrior's fly
+	// and noclip...): on in a save just loaded, the row shows ON and is the
+	// switch's, as if switched on (not the power-ups and drink the player
+	// can have without the cheat, nor Duke's third-person view, which has
+	// its own key)
+	unsigned int uCheatSwitchesSaved;
 };
 
 // The view's pitch (degrees, + down: the games' way round) and the stick's
