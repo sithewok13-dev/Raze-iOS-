@@ -194,9 +194,9 @@ In the menus, tap as you'd click. **Leaving the app doesn't save your game**: qu
 
 **Your saves** are in the Files app, in *On My iPhone > Raze > raze > Savegames*. **Back up** that folder now and then (for example to iCloud Drive), and always before you delete or reinstall the app: deleting the app deletes its folder, games and saves included. Your settings are kept by iOS, not in the app's folder.
 
-**If something goes wrong:** `raze-log.txt`, directly in *On My iPhone > Raze*, says what the game was doing. Copy it out before you open the app again, because each start replaces it. **Found a bug?** Please report it here, not to the upstream Raze project, and say you're on **ios-v0.1** (the app shows 0.1 and a build number): https://github.com/sithewok13-dev/Raze-iOS-/issues. Attach `raze-log.txt`, and say which game, which iPhone and iOS version, and what you were doing.
+**If something goes wrong:** `raze-log.txt`, directly in *On My iPhone > Raze*, says what the game was doing. Copy it out before you open the app again, because each start replaces it. **Found a bug?** Please report it here, not to the upstream Raze project, and say which build you're on (the app shows 0.1 and a build number): https://github.com/sithewok13-dev/Raze-iOS-/issues. Attach `raze-log.txt`, and say which game, which iPhone and iOS version, and what you were doing.
 
-**Download:** `Raze.ipa`, under *Assets* below. The *iOS latest build* prerelease, also on the Releases page, is rebuilt automatically after every code change, before anyone has tried it: use this release.
+**Download:** `Raze.ipa`, under *Assets* below. The *iOS latest build*, also on the Releases page, is rebuilt automatically after every code change, so it has the newest fixes.
 
 ---
 
