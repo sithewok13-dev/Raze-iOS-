@@ -136,7 +136,10 @@ static float Soar(float fForward)
 // The cheat menu's switches (ios/IOSGame.h: CheatRows): noclip (slip mode),
 // the full map (with the towers, as the sphere cheat), the snake cam, and
 // lobolite's lights: the flashes off and the levels lit (the game's
-// visibility halved; a loaded game puts it back to normal itself)
+// visibility halved; a loaded game puts it back to normal itself).
+// Forgotten (3: a new level or a loaded save), the flashes come back (not
+// kept in a save); noclip, the map, the snake cam and the light are the
+// level's or the save's.
 enum { SW_NOCLIP, SW_MAP, SW_SNAKE, SW_LIGHTS, SW_COUNT };
 static const IOSTouchCheatRow psRows[SW_COUNT] = {
 	{ "Noclip", "Walk through walls" },
@@ -165,6 +168,11 @@ static bool CheatSwitchOn(int i)
 
 static void CheatSwitch(int i, int how)
 {
+	if (how == 3)
+	{
+		if (i == SW_LIGHTS) bDoFlashes = true;
+		return;
+	}
 	const bool on = how != 0;
 	switch (i)
 	{

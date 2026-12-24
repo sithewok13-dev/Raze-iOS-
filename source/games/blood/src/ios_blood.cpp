@@ -134,7 +134,10 @@ static void AddItem(IOSTouchItems* pi, int iUse, int iKind, double fCharge, int 
 
 // The item buttons: the doctor's bag (dimmed at full health), the crystal
 // ball, beast vision and the jump boots (switched on and off), each its
-// charge; the diving suit works by itself: no button
+// charge; the diving suit works by itself: no button. While the cheat
+// menu's Jump boots switch gives them, the boots have none (a tap would
+// only switch them off until the switch put them back on)
+static bool bootsBySwitch = false; // (set by CheatSwitch, below)
 static void Items(IOSTouchItems* pi)
 {
 	auto pPlayer = getPlayer(myconnectindex);
@@ -144,7 +147,7 @@ static void Items(IOSTouchItems* pi)
 	for (int k = 0; k < 4; k++)
 	{
 		const auto& slot = pPlayer->packSlots[packOf[k]];
-		if (slot.curAmount <= 0) continue;
+		if (slot.curAmount <= 0 || (k == 3 && bootsBySwitch)) continue;
 		AddItem(pi, k + 1, IOSTOUCH_ITEM_CHARGE, slot.curAmount / 100.0, 0, k > 0 && slot.isActive, k == 0 && full);
 	}
 }
@@ -258,7 +261,11 @@ static float Soar(float fForward)
 // akimbo, the jump boots, invisibility, the delirium shroom): their time
 // topped up before it runs out, and off, ended at once. The jump boots are a
 // pack item: what the player's own pair had (none, or some charge) is put
-// back as the switch goes off, so the switch gives nothing to keep.
+// back as the switch goes off, so the switch gives nothing to keep; while
+// the switch gives them, their item button isn't shown (Items). Forgotten
+// (3: a new level or a loaded save), noclip is turned off (the game keeps
+// it across loads); the map and the player's power-ups and boots are the
+// level's or the save's.
 enum { SW_NOCLIP, SW_MAP, SW_AKIMBO, SW_BOOTS, SW_INVIS, SW_DELIRIUM, SW_COUNT };
 static const IOSTouchCheatRow bloodRows[SW_COUNT] = {
 	{ "Noclip", "Walk through walls" },
@@ -291,6 +298,12 @@ static void CheatSwitch(int i, int how)
 {
 	auto pPlayer = getPlayer(myconnectindex);
 	if (!pPlayer || !pPlayer->GetActor() || i < 0 || i >= SW_COUNT) return;
+	if (how == 3)
+	{
+		if (i == SW_NOCLIP) gNoClip = false;
+		if (i == SW_BOOTS) bootsBySwitch = false;
+		return;
+	}
 	if (i == SW_NOCLIP)
 	{
 		gNoClip = how != 0;
@@ -312,6 +325,7 @@ static void CheatSwitch(int i, int how)
 			bootsTime = pPlayer->pwUpTime[n];
 			bootsAmount = pPlayer->packSlots[nPack].curAmount;
 			pPlayer->pwUpTime[n] = full;
+			bootsBySwitch = true;
 		}
 		powerupActivate(pPlayer, n);
 	}
@@ -329,6 +343,7 @@ static void CheatSwitch(int i, int how)
 		}
 		if (nPack >= 0)
 		{
+			bootsBySwitch = false;
 			pPlayer->pwUpTime[n] = bootsTime;
 			pPlayer->packSlots[nPack].curAmount = bootsAmount;
 			if (pPlayer->packItemId == nPack && bootsAmount <= 0) pPlayer->packItemId = 0;

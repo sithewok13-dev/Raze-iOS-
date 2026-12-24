@@ -525,8 +525,12 @@ static double iosBarTop = 0.0; // (CLASSIC SPLIT / STRIP: IOSGame_SetBarTop)
 // and DOOM ports' design): each game's own cheats (its part's CheatRows:
 // noclip, the full map, ...), kept on as switches, each independent of the
 // main cheat. All end at a new level or a loaded save, and when CHEAT is
-// hidden. Only what a switch itself turned on is turned off again. Single
-// player, where the game's cheats work.
+// hidden. Only what a switch itself turned on is turned off again, and only
+// in the level it was turned on in: as the level is left (finished, another
+// loaded, a new game, the menus: IOSGame_LevelLeaving), so nothing of
+// theirs is carried over; what the new level or the loaded save brings (the
+// boots, the drink a save had) is the game's, never undone. Single player,
+// where the game's cheats work.
 //
 //---------------------------------------------------------------------------
 
@@ -557,12 +561,17 @@ static bool SwitchMayAsk(int i)
 
 static void CheatSwitchesFrame(const IOSGamePart* part)
 {
-	// all end at a new level (or a loaded save); what they turned on and is
-	// still on is turned off below
+	// all end at a new level (or a loaded save): forgotten, not undone (what
+	// they turned on was turned off as the old level was left; the game's
+	// state is the new level's or the save's now)
 	if (cheatSwitchesWorld != levelStarts)
 	{
 		cheatSwitchesWorld = levelStarts;
 		cheatSwitches = 0;
+		const int nRows = CheatRowCount(part, nullptr);
+		for (int i = 0; i < nRows; i++)
+			if (cheatApplied & (1u << i)) part->CheatSwitch(i, 3);
+		cheatApplied = 0;
 	}
 	if (netgame || gamestate != GS_LEVEL || gameaction != ga_nothing || currentLevel == nullptr) return;
 	const int n = CheatRowCount(part, nullptr);
@@ -590,6 +599,35 @@ static void CheatSwitchesFrame(const IOSGamePart* part)
 	}
 	// (rows a game no longer has: nothing of theirs is kept)
 	cheatApplied &= (1u << n) - 1;
+}
+
+void IOSGame_LevelLeaving(int iGameAction)
+{
+	switch (iGameAction)
+	{
+	case ga_completed: case ga_nextlevel: case ga_newgame: case ga_newgamenostopsound: case ga_loadgame:
+	case ga_loadgamehidecon: case ga_autoloadgame: case ga_mainmenu: case ga_mainmenunostopsound:
+	case ga_creditsmenu: case ga_startup:
+		break;
+	default:
+		return; // (a save, the console, a cutscene: the level goes on)
+	}
+	cheatSwitches = 0;
+	auto part = Part();
+	const int n = CheatRowCount(part, nullptr);
+	if (!cheatApplied || !n || netgame || gamestate != GS_LEVEL || currentLevel == nullptr) return;
+	for (int i = 0; i < n; i++)
+	{
+		const unsigned bit = 1u << i;
+		if (!(cheatApplied & bit)) continue;
+		part->CheatSwitch(i, 0);
+		// (what the game would take a step later, Shadow Warrior's landing,
+		// is dropped now: left waiting, the next level or the loaded save
+		// would take it, and fly)
+		if (part->CheatSwitchOn(i)) part->CheatSwitch(i, 3);
+		cheatApplied &= ~bit;
+	}
+	Printf(PRINT_NONOTIFY, "iOS: cheat menu: the level left (ga %d), the switches off\n", iGameAction);
 }
 
 void IOSGame_LevelStarted()

@@ -199,6 +199,11 @@ static void GameTicker()
 	// them during a selfie): the CAMERA puts everything back first
 	if (gameaction != ga_nothing) iosCam_Abort();
 #endif
+#ifdef RAZE_TOUCH
+	// Added: the level finished, left or another loaded: the cheat menu's
+	// switches are turned off while it is still the level they changed
+	if (gameaction != ga_nothing) IOSGame_LevelLeaving(gameaction);
+#endif
 	// Todo: Migrate state changes to here instead of doing them ad-hoc
 	while (gameaction != ga_nothing)
 	{

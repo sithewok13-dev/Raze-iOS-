@@ -332,10 +332,10 @@ CCMD(ios_riginv_duke)
 {
 	auto p = getPlayer(myconnectindex);
 	if (!p || !p->GetActor()) return;
-	Printf("riginv icon %d health %d firstaid %d steroids %d holoduke %d (on %d) jetpack %d (on %d) heat %d (on %d) scuba %d boots %d\n",
+	Printf("riginv icon %d health %d firstaid %d steroids %d holoduke %d (on %d) jetpack %d (on %d) heat %d (on %d) scuba %d boots %d drink %d view %d\n",
 		(int)p->inven_icon, (int)p->GetActor()->spr.extra, (int)p->firstaid_amount, (int)p->steroids_amount, (int)p->holoduke_amount,
 		p->holoduke_on != nullptr, (int)p->jetpack_amount, (int)p->jetpack_on, (int)p->heat_amount, (int)p->heat_on, (int)p->scuba_amount,
-		(int)p->boot_amount);
+		(int)p->boot_amount, (int)p->drink_amt, (int)p->over_shoulder_on);
 }
 #endif
 
@@ -356,7 +356,11 @@ static float Soar(float fForward)
 // view; Redneck Rampage the same as its own cheats name them (critters,
 // cluck), Rides Again adding drug mode, instadrunk and seasick. Monsters
 // off is the game's actor_tog 1 (hidden and harmless); back on it is 2
-// (made solid again: 0 would leave them hidden).
+// (made solid again: 0 would leave them hidden). Instadrunk off puts back
+// the drink Leonard had before it. Forgotten (3: a new level or a loaded
+// save), noclip, monsters off and cashman are turned off (the game keeps
+// them across levels and loads: not the save's); the full map, the view and
+// Leonard's state are the level's or the save's.
 enum { SW_NOCLIP, SW_MAP, SW_MONSTERS, SW_CASHMAN, SW_VIEW, SW_DRUGS, SW_DRUNK, SW_SEASICK };
 
 static const IOSTouchCheatRow dukeRows[] = {
@@ -406,10 +410,17 @@ static bool CheatSwitchOn(int i)
 	return false;
 }
 
+static int ownDrink = 0; // (Leonard's own drink before instadrunk)
+
 static void CheatSwitch(int i, int how)
 {
 	auto p = getPlayer(myconnectindex);
 	if (!p || !p->GetActor()) return;
+	if (how == 3)
+	{
+		if (i == SW_NOCLIP || i == SW_MONSTERS || i == SW_CASHMAN) how = 0;
+		else return;
+	}
 	const bool on = how != 0;
 	switch (i)
 	{
@@ -435,8 +446,9 @@ static void CheatSwitch(int i, int how)
 	case SW_DRUNK:
 		// (kept in the drunk range: topped up before it wears off)
 		if (!isRRRA()) break;
+		if (how == 1) ownDrink = p->drink_amt;
 		if (how == 1 || (how == 2 && p->drink_amt < 80)) p->drink_amt = 90;
-		else if (!on) p->drink_amt = 0;
+		else if (!on) p->drink_amt = ownDrink;
 		break;
 	case SW_SEASICK: if (isRRRA()) p->sea_sick_stat = on; break;
 	}

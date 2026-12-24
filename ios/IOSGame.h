@@ -60,8 +60,14 @@ struct IOSGamePart
 	// single player): its rows (names and what they do, static; the count,
 	// at most IOSTOUCH_CHEAT_ROWS), whether row i's switch is on in the game
 	// now, and row i switched: 1 on, 0 off, 2 kept on (every frame while it
-	// is wanted and on: what wears off is topped up). IOSGame.cpp keeps the
-	// wanted ones on and turns off only what a row turned on.
+	// is wanted and on: what wears off is topped up), 3 forgotten (a level
+	// started or a save loaded: the game's state is the new level's or the
+	// save's now, so only what is still waiting is dropped and what the game
+	// keeps outside its levels and saves is turned off; the player's things
+	// are left as they are; also what 0 left waiting as a level is left).
+	// IOSGame.cpp keeps the wanted ones on and turns off only what a row
+	// turned on: as the player switches it off, CHEAT is hidden, or the
+	// level is left (IOSGame_LevelLeaving).
 	int (*CheatRows)(const IOSTouchCheatRow** ppRows);
 	bool (*CheatSwitchOn)(int iRow);
 	void (*CheatSwitch)(int iRow, int iHow);
@@ -86,6 +92,10 @@ extern const IOSGamePart iosDukePart, iosBloodPart, iosSWPart, iosExhumedPart;
 void IOSGame_Frame();
 // GameTicker's ga_level: a level was started, restarted or loaded
 void IOSGame_LevelStarted();
+// GameTicker, before it acts on gameaction (iGameAction): a level being
+// finished, left for another, a loaded save or the menus ends the cheat
+// menu's switches while the level is still the one they changed
+void IOSGame_LevelLeaving(int iGameAction);
 // GameInput::getInput: the stick into joyAxes, and the buttons and the
 // wheel's pick into the input bits (bTic: the read for a game tick; the
 // others, made every frame for smooth turning, only take the stick and the

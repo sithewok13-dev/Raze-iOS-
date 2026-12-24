@@ -348,9 +348,17 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   row tap switches and the menu stays; a touch elsewhere closes it and
   does nothing more; the game held still while open; independent of the
   main cheat; all off at a new level / loaded save and when CHEAT is
-  hidden; only what a switch turned on is turned off again; single player,
-  where the game's cheats work. Rows from each part (`CheatRows`,
-  `CheatSwitchOn`, `CheatSwitch(i, 1 on / 0 off / 2 kept on)`, at most
+  hidden; only what a switch turned on is turned off again, and only in
+  its own level: as the level is left (finished, a save loaded, a new
+  game, the menus: `IOSGame_LevelLeaving`, from `GameTicker` before it
+  acts), so nothing of theirs is carried over; at the start they are only
+  forgotten (3), never undoing what the new level or the loaded save has
+  (Blood's boots, Leonard's drink); single player, where the game's
+  cheats work. Rows from each part (`CheatRows`, `CheatSwitchOn`,
+  `CheatSwitch(i, 1 on / 0 off / 2 kept on / 3 forgotten)`: 3 drops
+  what waits and turns off what the game keeps outside levels and saves
+  (Duke's noclip, monsters off, cashman; Blood's noclip; SW's bunny
+  rockets; PowerSlave's flashes), at most
   `IOSTOUCH_CHEAT_ROWS` 8; the panel sized for them), set straight in the
   game's variables; `CheatSwitchesFrame` in `IOSGame.cpp` keeps the wanted
   ones on. Duke / NAM / WW2GI: Noclip (`ud.clipping`), Full map
@@ -358,11 +366,13 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   them hidden), Cashman (`ud.cashman`), Third-person view
   (`over_shoulder_on`). Redneck: the same as Noclip, Full map, Critters
   off, Cluck, Third-person view; Rides Again adds Drug mode (`DrugMode`),
-  Instadrunk (`drink_amt` 90, topped up under 80; off 0), Seasick
+  Instadrunk (`drink_amt` 90, topped up under 80; off: the drink he had
+  before), Seasick
   (`sea_sick_stat`). Blood: Noclip (`gNoClip`), Full map, Guns akimbo,
   Jump boots, Invisibility, Delirium (power-ups `powerupActivate`, their
   time topped up, off `powerupDeactivate`; the jump boots' pack slot put
-  back as it was). Shadow Warrior: Fly (`ToggleFlyMode`; without god mode
+  back as it was; while the switch gives the boots, their item button
+  is hidden: `bootsBySwitch`). Shadow Warrior: Fly (`ToggleFlyMode`; without god mode
   too: `iosSWFlyAllowed` in `PlayerFlyKey`), Noclip (`PF_CLIP_CHEAT`),
   Full map, Bunny rockets (`sw_bunnyrockets`). PowerSlave: Noclip
   (`bSlipMode`), Full map (+ `bShowTowers`), Snake cam (`bSnakeCam`),

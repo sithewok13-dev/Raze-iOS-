@@ -171,7 +171,10 @@ static float Soar(float fForward)
 // which wants god mode: here it doesn't, PlayerFlyKey in player.cpp; JUMP
 // rises, CROUCH sinks, the stick by the view), noclip, the full map, bunny
 // rockets. Flying is asked for (ToggleFlyMode) and taken by the game at its
-// next step on foot; off, it lands the same way.
+// next step on foot; off, it lands the same way. Forgotten (3: a new level
+// or a loaded save), what is still asked for is dropped and the bunny
+// rockets (a setting, not the save's) go off; flying, noclip and the map
+// are the level's or the save's.
 extern bool ToggleFlyMode;
 extern bool iosSWFlyAllowed;
 enum { SW_FLY, SW_NOCLIP, SW_MAP, SW_BUNNY, SW_COUNT };
@@ -206,6 +209,17 @@ static void CheatSwitch(int i, int how)
 {
 	auto pp = getPlayer(myconnectindex);
 	if (!pp || !pp->GetActor()) return;
+	if (how == 3)
+	{
+		if (i == SW_FLY)
+		{
+			// (a landing asked for in the level left: dropped)
+			ToggleFlyMode = false;
+			iosSWFlyAllowed = (pp->Flags & PF_FLYING) != 0;
+		}
+		if (i == SW_BUNNY) how = 0;
+		else return;
+	}
 	const bool on = how != 0;
 	switch (i)
 	{
