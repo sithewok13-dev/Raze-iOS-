@@ -751,12 +751,28 @@ void S_WorldTourMappingsForOldSounds()
 			int lump = fileSystem.FindFile(fname.GetChars()); // in this case we absolutely do not want the extended lookup that's optionally performed by S_LookupSound.
 			if (lump >= 0)
 			{
+#ifdef RAZE_TOUCH
+				// Added: AllocateSound grows the sound table (a realloc), so
+				// sfx pointed into freed memory here: it was read (the copy)
+				// and written (the mapping) after the move, every World Tour
+				// start (found by AddressSanitizer on the Linux rig). Copy it
+				// first, and look the old one up again after.
+				sfxinfo_t copy = *sfx;
+				auto newsfx = soundEngine->AllocateSound();
+				*newsfx = copy;
+				newsfx->ResourceId = -1;
+				newsfx->name = fname;
+				newsfx->lumpnum = lump;
+				sfx = soundEngine->GetSfx(FSoundID::fromInt(i));
+				sfx->UserData[kWorldTourMapping] = soundEngine->GetNumSounds() - 1;
+#else
 				auto newsfx = soundEngine->AllocateSound();
 				*newsfx = *sfx;
 				newsfx->ResourceId = -1;
 				newsfx->name = fname;
 				newsfx->lumpnum = lump;
 				sfx->UserData[kWorldTourMapping] = soundEngine->GetNumSounds() - 1;
+#endif
 			}
 		}
 	}
