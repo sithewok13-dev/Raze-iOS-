@@ -1308,6 +1308,12 @@ static void updatePlayerAction(DExhumedPlayer* const pPlayer)
     {
         pPlayerActor->nAction = nextAction;
         pPlayerActor->nFrame = 0;
+
+        // Added (fix): the mummy's staff attack (ShootStaff) and a hit after
+        // it leave the mummified player on joe's sequences; 13 and 14 are the
+        // mummy's own (in joe, 13 is empty: doPlayerActionSequence crashed)
+        if (pPlayer->bIsMummified && (nextAction == 13 || nextAction == 14))
+            pPlayerActor->nSeqFile = "mummy";
     }
 }
 
@@ -1928,6 +1934,7 @@ static void doPlayerActionSequence(DExhumedPlayer* const pPlayer)
 
     const auto playerSeq = getSequence(pPlayerActor->nSeqFile, PlayerSeq[pPlayerActor->nAction].nSeqId);
     const auto seqSize = playerSeq->frames.Size();
+    if (seqSize == 0) return; // Added (fix): an empty sequence, nothing to play
     if (pPlayerActor->nFrame >= seqSize) pPlayerActor->nFrame = seqSize - 1;
     const auto& seqFrame = playerSeq->frames[pPlayerActor->nFrame];
 
