@@ -162,3 +162,38 @@ pushes a player it hits; at E3L10 something pushed him off the exit button
 while enemies shot at him: likely this, not proven), his health put back
 each tic. The hurt sounds and flashes a hit plays: not checked. Before: ShotSpark hits got through with god
 on; after: every hit stops at the god check.
+
+## Episode 4: The Birth
+
+Toured as E3 (after the fixes above).
+
+| Level | Result | Checked | Not checked / notes |
+|---|---|---|---|
+| E4L1 It's Impossible | OK after a fix | 2/2 keys, 7/7 secrets, 64/65 kills, exit: summary | **Bug, fixed** (below): the first tour aborted the game to the menu |
+| E4L2 Duke-Burger | OK | 2 keys (1), 4/4 secrets, 52/59 kills, exit: summary | |
+| E4L3 Shop-N-Bag | OK | 3/3 keys, 7/7 secrets, 74/77 kills, exit: summary | the first tour died at a key: the tour's spot, now checked for room |
+| E4L4 Babe Land | OK | 2/2 keys, 4/4 secrets, 74/78 kills, exit: summary | |
+| E4L5 Pigsty | OK | 3/3 keys, 4/5 secrets, 46/47 kills, exit and secret exit (lotag 11) listed, exit: summary | one secret not entered by the tool |
+| E4L6 Going Postal | OK | 3 keys (2), 4/4 secrets, 67/70 kills, exit: summary | |
+| E4L7 XXX-Stacy | OK | 2/2 keys, 3/3 secrets, 38/39 kills, exit: summary | |
+| E4L8 Critical Mass | OK | 3/3 keys, 4/4 secrets, 36/36 kills, exit: summary | |
+| E4L9 Derelict | OK | 3/3 keys, 4/5 secrets, 138/141 kills, exit: summary. 812 sectors, RSS 660 MB | one secret not entered |
+| E4L10 The Queen | OK | 3/3 keys, 7/7 secrets, 72/72 kills: the Queen's death ends the level (summary) | the ending after the summary: in the chain below |
+| E4L11 Area 51 (secret) | OK | 3/3 keys, 7/7 secrets, 49/57 kills, secret exit (lotag 6): summary | |
+
+RSS 618-662 MB. (Once, after the abort below dropped the game to the
+menu, 750 MB: the error path, not a level.)
+
+Once in E4 (E4L2): the features as in E3, all OK (CAMERA the same before
+and after, 3 of 3).
+
+**Fixed (E4L1): "VM execution aborted: division by zero", the game
+dropped to the menu.** The weapons' scripts divide by the distance across
+the map between shooter and target, 0 when both stand at the same x and y
+(here the tour had put Duke exactly on a pig cop; in play: hovering right
+over an enemy, or one appearing on Duke). The original's distance adds 1.
+Each of the 18 such distances (Duke's weapons, World Tour's flamethrower,
+Redneck's ripsaw and Vixen attacks) is now at least 1/16 unit. Before:
+Duke put on each of 15 enemies in turn (`ios_rigtour_duke onto`), the
+third enemy's shot aborted the game. After: two runs, about 30 shots each
+at distance 0, no abort. Redneck's two not tried.
