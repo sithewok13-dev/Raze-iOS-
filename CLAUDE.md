@@ -172,7 +172,10 @@ classic bars always show their face. Remembered (`iosTouchHud`,
   standard, from the DOOM port): dark, rounded, a 1.5 pt white border at
   40%, up to 560 pt wide inside the safe area, 40 pt rows, the row's name
   at the left (78 pt): LOOK (six chips), SIZE (not for CLASSIC or NONE),
-  FACE (ON / OFF: the pills, in Redneck), HUD (the HUD's opacity;
+  FACE (ON / OFF: the pills, in Redneck), GUNS (ON / OFF, only in a
+  network game: the other players' guns above their heads, the games'
+  `cl_showweapon`; default OFF, the owner's call; `iosTouchHudGuns`),
+  HUD (the HUD's opacity;
   not for CLASSIC, always at full, the owner's call, nor NONE), a slider,
   20-100% in 5% steps, live, kept on lift, the value at its right (the
   controls' opacity is in BUTTONS' panel now). Hidden rows close up. Chips: radius 15,
@@ -423,7 +426,7 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   `@TRAYHUD`, `@ITEM0`...), `log`, `buttons`, `items`, `hud <split|strip|
   csplit|cstrip|classic|none> [face]`, `hudsize <small|medium|large|normal>`,
   `hudpick <row> <choice>` and `hudreset <row>` (HUD's panel: rows 0 LOOK,
-  1 SIZE, 2 FACE, 3 HUD), `hudopacity`, `opacity`, `buttonspanel`,
+  1 SIZE, 2 FACE, 3 GUNS, 4 HUD), `hudopacity`, `opacity`, `buttonspanel`,
   `moveset <NAME> <dx> <dy>`, `movesize <NAME> <0.7-1.5>`, `moves`,
   `movesreset` (MOVE BUTTONS' moves, applied as the app does; the editor's
   touches are the view's, not in the rig), `frames`, `lookstats`, `dump <name>`, `cheatrow <i>`, `cheatrows`, `xshot <png>`, `cmd <console
