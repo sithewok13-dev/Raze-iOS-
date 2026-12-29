@@ -265,3 +265,17 @@ Shadow Warrior ($bullet -> $dozer -> $bullet): levels, HUD and menus
 draw right, no errors. NOT proven: the phone's own memory (the rig's RSS
 counts Mesa's software GPU copies), and Vulkan / MoltenVK (the same calls
 as a change of DETAIL in play, which already frees every texture).
+
+## Leftovers
+
+- The expander (E1L1, on a pig cop): each hit takes health (100 -> 58 ->
+  16 -> -12), the killing one makes it grow (0.63 -> 0.69 -> 0.92) and
+  burst. OK.
+- The game's own Load Game menu from LOAD's tap: listed, RETURN loads the
+  first (an autosave, into E2L4). OK.
+- **Fixed (OpenGL ES only): the save's picture in Load Game was noise.**
+  Raze read it with `GL_RGB`, which OpenGL ES doesn't read; the picture
+  kept whatever was in memory. Now read as RGBA and kept as RGB (also the
+  `screenshot` command's read). Before / after on the rig: a new save's
+  picture noise / the spot where it was made. The phone draws with Vulkan
+  unless that fails, so this is the fallback renderer's (and the rig's).

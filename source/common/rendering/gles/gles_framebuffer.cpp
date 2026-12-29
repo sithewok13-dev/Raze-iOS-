@@ -214,6 +214,21 @@ void OpenGLFrameBuffer::Update()
 	Super::Update();
 }
 
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+// Added: glReadPixels as RGBA (all OpenGL ES guarantees), packed to RGB
+static void gles_ReadPixelsRGB(int x, int y, int w, int h, uint8_t* rgb)
+{
+	TArray<uint8_t> rgba(w * h * 4, true);
+	glPixelStorei(GL_PACK_ALIGNMENT, 4);
+	glReadPixels(x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba.Data());
+	const uint8_t* src = rgba.Data();
+	for (int i = 0; i < w * h; i++, src += 4, rgb += 3)
+	{
+		rgb[0] = src[0]; rgb[1] = src[1]; rgb[2] = src[2];
+	}
+}
+#endif
+
 void OpenGLFrameBuffer::CopyScreenToBuffer(int width, int height, uint8_t* scr)
 {
 	IntRect bounds;
@@ -225,7 +240,13 @@ void OpenGLFrameBuffer::CopyScreenToBuffer(int width, int height, uint8_t* scr)
 
 	// strictly speaking not needed as the glReadPixels should block until the scene is rendered, but this is to safeguard against shitty drivers
 	glFinish();
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+	// Added: OpenGL ES reads pixels only as RGBA (GL_RGB fails and left the
+	// save's picture as whatever was in memory): read RGBA, keep RGB
+	gles_ReadPixelsRGB(0, 0, width, height, scr);
+#else
 	glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, scr);
+#endif
 }
 
 //===========================================================================
@@ -424,9 +445,13 @@ TArray<uint8_t> OpenGLFrameBuffer::GetScreenshotBuffer(int &pitch, ESSType &colo
 	// We cannot rely on SCREENWIDTH/HEIGHT here because the output may have been scaled.
 	TArray<uint8_t> pixels;
 	pixels.Resize(viewport.width * viewport.height * 3);
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+	gles_ReadPixelsRGB(viewport.left, viewport.top, viewport.width, viewport.height, &pixels[0]); // Added: as CopyScreenToBuffer
+#else
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
 	glReadPixels(viewport.left, viewport.top, viewport.width, viewport.height, GL_RGB, GL_UNSIGNED_BYTE, &pixels[0]);
 	glPixelStorei(GL_PACK_ALIGNMENT, 4);
+#endif
 
 	// Copy to screenshot buffer:
 	int w = SCREENWIDTH;
