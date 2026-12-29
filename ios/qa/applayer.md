@@ -53,3 +53,41 @@ ARC: `IOSTouch.m`, `IOSPicker.mm` and `iosPhotos.mm` are built with
 - The rest of the main-thread waits (`I_WaitForTic`, `I_WaitVBL`, the pace)
   run the run loop.
 - `IOSTouchLayoutTest`: 109 checks, 0 failed.
+
+## Batch 2 (after the lead's review)
+
+- **Leak fix, safety check (proven on the rig, pictures kept locally).**
+  Before and after 2957adc, same spot, same script:
+  - Duke E1L1's bathroom mirror: 2530 of 1.84 M pixels differ, all in Duke's
+    own reflection (another frame of his animation). The floor blood, the
+    corpse and the switch plate in the mirror are identical.
+  - Duke E1L1's translucent window sprite (cstat 594, pic 546): identical
+    apart from the "GOD MODE: ON" message.
+  - SW `$bullet`'s mirror (wall 381): the same apart from the moving
+    enemies.
+  - Duke memory after the fix, mirror in view: 510.4 to 512.8 MB in 110 s.
+  - Rig commands added for this: `ios_rigwarp_duke`, `ios_rigwarp_sw`
+    (x y yaw pitch, the right sector).
+- **D fixed:** a MOVE & SIZE drag cancelled by iOS goes back where it
+  started. Read only.
+- **E fixed:** "Away too long" in a LAN game uses CLOCK_MONOTONIC, which
+  Apple documents as counting during sleep. Read only.
+- **Crash review of the game parts** (`source/games/*/src/ios_*.cpp`,
+  `ios_pose_*.cpp`, `ios/IOSGame.cpp`). A full read found no certain crash.
+  Each part null-checks the player and actor, bounds its weapon and item
+  indexes, uses only `myconnectindex`, and keeps cheats out of network
+  games. Driven on the rig in all four games: give all, a wheel slide, an
+  item tap, CAMERA tap and hold, cheat rows, `map <next>` with the stick
+  held, `endofgame`, then the wheel and a tap on the end screen; and
+  death:
+  - Duke: health 0.
+  - SW and Blood: killed by enemies, then USE restarted the level.
+  No stuck touches anywhere (`stick 0, slots 0`), and no weapon pick while
+  dead.
+  - **Crash found and fixed (PowerSlave):** `endofgame` on the map screen
+    between levels read a null `currentLevel` (gameloop.cpp:195,
+    upstream). Proven before (raze-crash.log) and after.
+  - Suspect, not reproduced: SW's Fly switch left on across a level change.
+    The next level starts on foot, fly off, moving normally.
+  - Suspect, not fixed: `FindLevels` runs every frame when no level
+    qualifies (a set of user maps only): a per-frame cost, not a crash.
