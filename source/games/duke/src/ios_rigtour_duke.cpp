@@ -10,6 +10,7 @@
 //                                      up; before an exit switch, facing it,
 //                                      so a USE presses it; into a sector)
 //   ios_rigtour_duke trigger <lotag>   what a switch or touchplate of that lotag does
+//   ios_rigtour_duke count <class>     how many of a class, and where
 //   ios_rigtour_duke killall           every enemy dies (the game's own damage)
 //   ios_rigtour_duke exit              the level's normal exit taken now
 
@@ -92,7 +93,7 @@ static void TourCollect(int kind, TArray<TourThing>& out)
 			break;
 		case TOUR_ENEMY:
 			if (badguy(act) && (act->spr.statnum == STAT_ACTOR || act->spr.statnum == STAT_ZOMBIEACTOR) && act->spr.extra > 0)
-				out.Push({ act, nullptr, nullptr, FStringf("%s hp %d", cls, act->spr.extra) });
+				out.Push({ act, nullptr, nullptr, FStringf("%s hp %d scale %.2f", cls, act->spr.extra, act->spr.scale.X) });
 			break;
 		case TOUR_SPAWNER:
 			// (what comes later: monsters, a boss, made by a switch or a touchplate of its lotag)
@@ -175,6 +176,16 @@ static DVector3 TourPlace(const TourThing& t, DAngle* face)
 				if (!s) continue;
 				const DVector3 from(at, getflorzofslopeptr(s, at.X, at.Y) - 40);
 				if (from.Z < getceilzofslopeptr(s, at.X, at.Y) + 8) continue;
+				// not on a moving floor (lotag 31): the game crushes the
+				// player there while it moves, god mode or not
+				if (s->lotag == 31) continue;
+				// room to stand: the game kills a player it can't push clear
+				// of the walls (squeezed), god mode or not
+				{
+					DVector3 test(at, from.Z);
+					auto ts = s;
+					if (pushmove(test, &ts, 10.25, 4, 4, CLIPMASK0) < 0) continue;
+				}
 				if (!cansee(from, s, eye, act->sector())) continue;
 				*face = (act->spr.pos.XY() - at).Angle();
 				return DVector3(at, s->floorz);
@@ -191,6 +202,15 @@ static void TourGoto(DDukePlayer* p, const DVector3& at, DAngle face, bool turn)
 	auto sect = tourNear ? tourNear : p->cursector;
 	updatesector(at.XY(), &sect);
 	if (!sect) { Printf("rigtour goto: no sector there\n"); return; }
+	auto sect3 = sect; // (where the game will put the player: its 3D search)
+	updatesectorz(DVector3(at.XY(), getflorzofslopeptr(sect, at.X, at.Y) - 1), &sect3);
+	if (sect3 && sect3 != sect) Printf("rigtour goto: sector %d, in 3D %d (lotag %d)\n", sectindex(sect), sectindex(sect3), (int)sect3->lotag);
+	if (((sect3 && sect3->lotag == 31) || sect->lotag == 31) && ud.clipping == 0)
+	{
+		// (a moving floor: the game crushes the player there while it moves)
+		Printf("rigtour goto: sector %d is a moving floor, not moved\n", sectindex(sect));
+		return;
+	}
 	const double floorz = getflorzofslopeptr(sect, at.X, at.Y);
 	pact->spr.pos = DVector3(at.XY(), floorz - 1);
 	ChangeActorSect(pact, sect);
@@ -200,7 +220,7 @@ static void TourGoto(DDukePlayer* p, const DVector3& at, DAngle face, bool turn)
 	pact->backuploc();
 	pact->backupang(); // (USE looks along the previous angle)
 	p->vel.Zero();
-	Printf("rigtour at %.1f %.1f %.1f sector %d yaw %.1f\n", pact->spr.pos.X, pact->spr.pos.Y, pact->spr.pos.Z, sectindex(sect),
+	Printf("rigtour at %.1f %.1f %.1f sector %d (lotag %d) yaw %.1f\n", pact->spr.pos.X, pact->spr.pos.Y, pact->spr.pos.Z, sectindex(sect), (int)sect->lotag,
 		pact->spr.Angles.Yaw.Degrees());
 }
 
@@ -245,6 +265,24 @@ CCMD(ios_rigtour_duke)
 			(int)(hw && hw->overtexture.isValid()));
 		return;
 	}
+	if (!stricmp(sub, "faceawall"))
+	{
+		// turned to the nearest plain wall in front (for a trip mine)
+		auto pact = p->GetActor();
+		double best = 1e9;
+		DAngle bestA = pact->spr.Angles.Yaw;
+		for (int k = 0; k < 32; k++)
+		{
+			pact->spr.Angles.Yaw = DAngle::fromDeg(k * 11.25);
+			walltype* hw = nullptr;
+			const double d = hitawall(p, &hw);
+			if (hw && !(hw->cstat & CSTAT_WALL_MASKED) && d < best) { best = d; bestA = pact->spr.Angles.Yaw; }
+		}
+		pact->spr.Angles.Yaw = bestA;
+		pact->backupang();
+		Printf("rigtour faceawall yaw %.1f dist %.1f\n", bestA.Degrees(), best);
+		return;
+	}
 	if (!stricmp(sub, "rss"))
 	{
 		Printf("rigtour rss %ld kB level %s\n", RigRssKb(), currentLevel ? currentLevel->labelName.GetChars() : "-");
@@ -268,6 +306,22 @@ CCMD(ios_rigtour_duke)
 			n++;
 		}
 		Printf("rigtour killall %d\n", n);
+		return;
+	}
+	if (!stricmp(sub, "count") && argv.argc() >= 3)
+	{
+		// sprites of a class (and its subclasses) now: count, and the first few
+		auto cls = PClass::FindActor(argv[2]);
+		int n = 0;
+		FString first;
+		DukeSpriteIterator it;
+		while (auto act = it.Next())
+		{
+			if (!cls || !act->IsKindOf(cls)) continue;
+			if (n++ < (argv.argc() >= 4 ? 1000 : 4)) first.AppendFormat(" [%.0f %.0f %.0f scale %.2f stat %d extra %d sector %d lotag %d hitag %d]", act->spr.pos.X, act->spr.pos.Y, act->spr.pos.Z,
+				act->spr.scale.X, act->spr.statnum, act->spr.extra, sectindex(act->sector()), act->spr.lotag, act->spr.hitag);
+		}
+		Printf("rigtour count %s %d%s\n", argv[2], n, first.GetChars());
 		return;
 	}
 	if (!stricmp(sub, "trigger") && argv.argc() >= 3)

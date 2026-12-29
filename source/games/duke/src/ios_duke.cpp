@@ -333,8 +333,9 @@ CCMD(ios_riginv_duke)
 {
 	auto p = getPlayer(myconnectindex);
 	if (!p || !p->GetActor()) return;
-	Printf("riginv icon %d health %d firstaid %d steroids %d holoduke %d (on %d) jetpack %d (on %d) heat %d (on %d) scuba %d boots %d drink %d view %d\n",
-		(int)p->inven_icon, (int)p->GetActor()->spr.extra, (int)p->firstaid_amount, (int)p->steroids_amount, (int)p->holoduke_amount,
+	Printf("riginv cursector %d sector %d (lotag %d) action %s god %d icon %d health %d firstaid %d steroids %d holoduke %d (on %d) jetpack %d (on %d) heat %d (on %d) scuba %d boots %d drink %d view %d\n",
+		p->insector() ? sectindex(p->cursector) : -1, p->GetActor()->insector() ? sectindex(p->GetActor()->sector()) : -1, p->GetActor()->insector() ? (int)p->GetActor()->sector()->lotag : 0,
+		p->GetActor()->curAction ? p->GetActor()->curAction->name.GetChars() : "-", (int)ud.god, (int)p->inven_icon, (int)p->GetActor()->spr.extra, (int)p->firstaid_amount, (int)p->steroids_amount, (int)p->holoduke_amount,
 		p->holoduke_on != nullptr, (int)p->jetpack_amount, (int)p->jetpack_on, (int)p->heat_amount, (int)p->heat_on, (int)p->scuba_amount,
 		(int)p->boot_amount, (int)p->drink_amt, (int)p->over_shoulder_on);
 	int monsters = 0, hidden = 0;
@@ -343,7 +344,12 @@ CCMD(ios_riginv_duke)
 	{
 		if (!badguy(act)) continue;
 		monsters++;
-		if (act->spr.cstat == CSTAT_SPRITE_INVISIBLE) hidden++;
+		if (act->spr.cstat == CSTAT_SPRITE_INVISIBLE)
+		{
+			hidden++;
+			Printf("riginv hidden %s extra %d ai %s action %s\n", act->GetClass()->TypeName.GetChars(), (int)act->spr.extra, act->curAI.GetChars(),
+				act->curAction ? act->curAction->name.GetChars() : "-");
+		}
 	}
 	Printf("riginv monsters %d hidden %d actor_tog %d\n", monsters, hidden, actor_tog);
 }

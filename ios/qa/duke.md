@@ -66,6 +66,77 @@ Once for the episode (E1L1 unless said):
   of the chained run (E1L1 -> E1L2 -> E1L3 -> E1L4 -> E1L6 -> E1L5 ->
   ending); RSS through it 609 -> 682 MB, flat over the last three levels.
 
-Not checked yet in E1: a save loaded from another level and from the main
-menu; trip mines, remote bombs, the expander, shrinking and stomping an
-enemy; scuba by itself; the steroids' speed.
+- More (E1L1): the shrinker shrinks a trooper (scale 0.63 -> 0.38, seen) and
+  it is squashed walking into Duke; a trip mine placed on a wall (it stays,
+  STAT_STANDABLE); a pipe bomb thrown and set off by the detonator (its
+  explosion sound); a named save made in E1L1, E1L3 loaded, the save
+  loaded from there (E1L1, the place and kills as saved), and loaded again
+  from the start screens (the intro, the full console) after a fresh start.
+
+Not checked yet in E1: the expander growing an enemy until it bursts (only
+selected); a trip mine's laser set off by an enemy; loading through the
+game's own Load Game menu (the console's `load` was used); scuba on its
+own; the steroids' speed.
+
+## Episode 2: Lunar Apocalypse
+
+Each level toured as in E1 (all with the cheat after the pickups, god mode
+from the start so the pickups are made alive).
+
+| Level | Result | Checked | Not checked / notes |
+|---|---|---|---|
+| E2L1 Spaceport | OK | 2 keys (1 reached), 6/6 secrets, 22/22 kills, exit button: summary | |
+| E2L2 Incubator | OK | key, 5/5 secrets, 47/48 kills (more enemies hatch from the eggs: kills' total grows 33 -> 48), exit: summary | |
+| E2L3 Warp Factor | OK | 2 keys (1), 2/2 secrets, 29/30 kills, exit: summary | |
+| E2L4 Fusion Station | OK | 7/7 secrets, 61/61 kills, exit: pressed from 20 units (from 32 or more the place in front is a higher ledge) | |
+| E2L5 Occupied Territory | OK | 2 keys (1), 4/4 secrets, 42/44 kills, exit and secret exit (lotag 10) listed, normal exit: summary | |
+| E2L6 Tiberius Station | OK | 2 keys (1), 7/8 secrets, 61/65 kills, exit: summary | one secret not entered by the tool |
+| E2L7 Lunar Reactor | OK | 3 keys (1), 7/7 secrets, 54/62 kills, exit: summary | |
+| E2L8 Dark Side | OK | 2 keys (1), 7/7 secrets, 97/103 kills (a Battlelord among them), the exit under water (scuba on by itself: "SCUBA GEAR ON"), exit: summary; secret exit lotag 11 listed. Highest RSS of the episode: 662 MB (741 sectors, 1325 sprites) | |
+| E2L9 Overlord | OK | 4/4 secrets, 73/73 kills: the Overlord's death plays the episode's ending (Duke on the Overlord) | |
+| E2L10 Spin Cycle (secret) | OK | 16/16 kills, secret exit (lotag 6) | |
+| E2L11 Lunatic Fringe (secret) | OK | 25/25 kills, secret exit (lotag 9) | |
+
+RSS at the end of each tour: 608-662 MB (by level size), back to about
+610 MB at each new start.
+Chained (real exits, carried inventory): E2L5 -> E2L6 -> E2L7.
+
+## Episode 3: Shrapnel City
+
+Toured as E2.
+
+| Level | Result | Checked | Not checked / notes |
+|---|---|---|---|
+| E3L1 Raw Meat | OK | 7/7 secrets, 34/35 kills, exit: summary | |
+| E3L2 Bank Roll | OK | 5/5 secrets, 32/34 kills, exit: summary | |
+| E3L3 Flood Zone | OK | 5/5 secrets, 51/52 kills, exit: summary | |
+| E3L4 L.A. Rumble | OK after a fix | 3/3 secrets, 43/44 kills, exit: summary | **Bug, fixed** (below). The first tours also died at the sentry gun: the tour put Duke overlapping a wall and the game's "squeezed" check killed him, god mode or not (as the original); the tour now checks for room |
+| E3L5 Movie Set | OK | 4/4 secrets, 29/29 kills, exit: summary | |
+| E3L6 Rabid Transit | OK | 6/6 secrets, 24/26 kills, exit: summary | |
+| E3L7 Fahrenheit | OK | 4/4 secrets, 37/43 kills, exit: summary | |
+| E3L8 Hotel Hell | OK | 3/3 secrets, 36/40 kills, exit: summary | |
+| E3L9 Stadium | OK | 5/5 kills: the Cycloid Emperor's death plays the episode's ending | |
+| E3L10 Tier Drops (secret) | OK | 4/4 secrets, 15/16 kills, exit: summary | |
+| E3L11 Freeway (secret) | OK | 5/5 secrets, 60/67 kills, exit: summary | |
+
+RSS 607-639 MB.
+
+**Fixed (E3L4): the cheat menu's "Monsters off" switched itself on after
+a load.** With only hiding LizTroopers left (the game makes them invisible
+until Duke comes near, `AITROOPHIDE`), a quick save loaded read as one
+made with the switch on, and turned it on: every monster hidden and frozen
+for the rest of the level, the row ON. Before: "cheat menu: row 2 on in
+the save", actor_tog 1. After: neither. The game's own hidden monsters
+(hiding troopers, the dead) are left out now.
+
+Seen, not port bugs:
+- God mode doesn't save Duke from being crushed or squeezed (a moving
+  floor, a train, walls): the same in the original. He is then dead with
+  100 health (god keeps it there), so a quick save is allowed and saves a
+  dead Duke; loading it, USE ("Press Use to restart") loads that same
+  save again, over and over. Getting out: the menu, another save or a new
+  game. Also original behaviour, but a trap with the cheat on.
+- In god mode the bullets' sparks (`DukeShotSpark`) still hit Duke (upstream
+  Raze lets that class through god; the original let the shrinker's
+  through). Harmless: god puts health back to full each tic.
+- The tour's `killall` doesn't kill LizTroopers while they hide.
