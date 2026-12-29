@@ -342,6 +342,29 @@ CCMD(ios_rigtour_duke)
 		Printf("rigtour nudge to %.1f %.1f yaw %.1f\n", pact->spr.pos.X, pact->spr.pos.Y, pact->spr.Angles.Yaw.Degrees());
 		return;
 	}
+	if (!stricmp(sub, "aim"))
+	{
+		// the player turned toward the nearest living enemy (within 3000 units), for a real fight
+		TArray<TourThing> things;
+		TourCollect(TOUR_ENEMY, things);
+		auto pact = p->GetActor();
+		DDukeActor* best = nullptr;
+		double bestd = 3000;
+		for (auto& t : things)
+		{
+			if (!t.act || t.act->spr.extra <= 0 || (t.act->ObjectFlags & OF_EuthanizeMe)) continue;
+			const double d = (t.act->spr.pos.XY() - pact->spr.pos.XY()).Length();
+			if (d < bestd) { bestd = d; best = t.act; }
+		}
+		if (!best) { Printf("rigtour aim: none near\n"); return; }
+		const DVector2 dv = best->spr.pos.XY() - pact->spr.pos.XY();
+		pact->spr.Angles.Yaw = dv.Angle();
+		const double dz = (best->spr.pos.Z - 24) - pact->getOffsetZ();
+		pact->spr.Angles.Pitch = DAngle::fromDeg(clamp(atan2(dz, max(bestd, 1.)) * (180. / pi::pi()), -45., 45.));
+		pact->backupang();
+		Printf("rigtour aim %s hp %d at %.0f units\n", best->GetClass()->TypeName.GetChars(), best->spr.extra, bestd);
+		return;
+	}
 	if (!stricmp(sub, "onto") && argv.argc() >= 3)
 	{
 		// the player put exactly where the n-th enemy is (no checks): a
