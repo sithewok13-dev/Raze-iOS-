@@ -42,8 +42,8 @@ Checked once in the episode (E1L1, E1L7):
   screenshots, numbers match the game's own (health 100, ammo 48, beer 0,
   cow pies 0; the classic bar's split pieces as designed). OK.
 - Weapons: `give all`, slots 1-10, each fired: crowbar, revolver,
-  shotgun, rifle, dynamite, crossbow, ripsaw, alien arm gun, (slot 9
-  stayed on the shotgun: suspect, see below), teat gun: pictures and
+  shotgun, rifle, dynamite, crossbow, ripsaw, alien arm gun, (slot 9: the
+  tour's timing, closed at the end), teat gun: pictures and
   ammo counts right in the screenshots.
 - Weapon wheel: opened by the NEXT WPN slide (the rig draws no overlay,
   so only the state was seen, not the look).
@@ -58,10 +58,10 @@ Checked once in the episode (E1L1, E1L7):
 - Pitch at the level start sometimes -17 degrees (looking up) on the rig:
   the X pointer's first motion; rig only, not on the phone.
 
-Suspects (not proven yet):
+Suspects at the time (both closed since, see "Closed suspects" at the end):
 
 - Slot 9 (powder keg) with `give all`: ammo 1, gotweapon set, but `slot 9`
-  left the shotgun in hand. To check in the original.
+  left the shotgun in hand.
 - RSS climbs about 25-50 MB per level in one session (590 MB at E1L1 to
   866 MB at E1L6 in the chain). Checked in episode 2: NOT a leak (see
   "Memory" there): it is the art of each new level cached, and it stops
@@ -166,19 +166,70 @@ at the start of each half. Quick save + quick load on every map OK.
 - Not checked: as E1/E2 (fighting, sounds by ear, swimming, the overlay's
   look, the phone).
 
-## Rides Again (`AGAIN/REDNECK.GRP`), in progress
+## Rides Again (`AGAIN/REDNECK.GRP`, Dec 29 2026)
 
-- Every map loads (E1L1-E1L7, E2L1-E2L7; there is no E1L8/E2L8). RSS from
-  766 MB at E1L1 (more art than Redneck) to 1239 MB after the 14 maps in
-  one session (the cache again; boundedness to check here too).
+Episode 1: E1L1 Area 69 -> E1L2 Camino del Diablo -> E1L3 El Peso -> E1L4
+Jack O' Lope Farm -> E1L5 Wako -> E1L6 El Peso, Again -> E1L7 Refinery ->
+E2L1 in one run through every real exit (exit sectors and Bubbas). Every
+secret found (20 of 20), quick save + quick load OK on each map.
+
+Episode 2: E2L1 Sunny Shores -> E2L2 Gamblin' Boat -> E2L3 Lummockston ->
+E2L4 Disgraceland -> E2L5 Moto Madness -> E2L6 Brothel -> E2L7 Back to
+Hickston through every real exit, in three runs (the tour needed teaching
+between them, see below); every secret (14 of 14), saves OK. The ending:
+E2L7's touch plate brings Bubba, the crowbar ends the game: the summary,
+the ending cutscene (the Earth, the UFO), the main menu. OK.
+
+How the exits work (all as the game intends; the tour learnt them):
+
+- E2L2: two switches (lotag 1999, both to be thrown) open a ceiling door
+  on a box; the switch inside (hitag 10001: the one-way Rides Again
+  switch, `sectors.cpp`) brings Bubba across the boat; smacked, the level
+  ends. (The piano's notes are lotag -1 too, but only a tune.)
+- E2L3, E2L7: a touch plate brings Bubba (respawn controller hitag 4504).
+- E2L4: a touch plate brings Bubba Elvis (4770), sitting small on his
+  throne: the crowbar reaches him looking down. The class is spelt
+  `RedneckBubbaelvis`, which the tour missed until it ignored case.
+- E2L6: the real Bubba, not the four fake ones (pal 105).
+
+Checked once:
+
+- HUD looks (E1L1, E2L1): OK. Cheat menu (E1L1, E2L1): all eight rows
+  (Noclip, Full map, Critters off, Cluck, Third-person view, Drug mode,
+  Instadrunk, Seasick) on and off, the game's values following. OK.
+  CAMERA (E1L1): the level's hash the same before and after each. OK.
 - Vehicles: bikes in E1L1, E1L2, E1L7, E2L5, E2L6; boats in E2L1, E2L3,
-  E2L6. No map starts on one. Bike (E1L2) and boat (E2L1) with the touch
+  E2L6; no map starts on one. Bike (E1L2) and boat (E2L1) with the touch
   controls: USE gets on, the stick drives (speed 114 bike, 59 boat), a
   drag turns, FIRE fires the vehicle's gun (ammo 200 -> 188), USE gets off
   once stopped, on again OK; a quick save made riding loads back riding,
-  and the throttle works after it. OK.
-- Items with give all at full health (god mode): whiskey, beer and cow
-  pie dimmed and inactive (the healing ones, by design); moonshine runs.
-- Swimming by the view (`ios_rigwater_duke`): the player moved a few
-  units and stopped, in Rides Again and in Redneck alike: the rig's
-  water spot looks cramped; not concluded.
+  the throttle working after it. (Speed drops when it runs into things.)
+  OK.
+- Items at full health (god mode): whiskey, beer and cow pie dimmed and
+  inactive (the healing ones, by design); moonshine runs. Redneck's item
+  test (E2 above) covers their use.
+- Drunkenness: Instadrunk's row sets it and the game follows (above);
+  E2L2 sets the sea sickness at the start (seasick 1). The view's sway
+  not judged (screenshots only).
+- Swimming by the view (`ios_rigwater_duke big`, Rides Again E1L1 and
+  Redneck E1L1): looking up (soar 1.0) rises to the water's ceiling (these
+  sectors are 56-64 deep), looking down (soar -0.3) sinks 50-95 units, the
+  stick moves along. OK, in shallow water only.
+- Music (with sound): redneckrides02, 03, 04 ... 09 then round again, a
+  new track at each map loaded (upstream's way: the track moves on by one
+  per map, it isn't tied to the map). OK.
+- Memory: E1L2, E1L3, E1L1 in turn, five rounds (15 loads): 808 -> 912 MB
+  in the first round, then 912-922 MB. Bounded, as in Redneck. Rides
+  Again holds more (766-808 MB at the start, 1.24 GB after all 14 maps in
+  one session on the rig's Mesa).
+
+Not checked in Rides Again: switches toured (only exits), keys beyond the
+count, the fighting itself, sounds by ear, the overlay's look, the phone.
+
+## Closed suspects
+
+- Slot 9 (powder keg) after give all: works (slot 9 -> powder keg, again
+  -> bowling ball; slot 10 -> teat gun). The tour sent slots 1.2 s apart
+  with firing between, faster than the weapon change: the tour's timing.
+- E1L7's ending: the boss (above).
+- Memory: bounded in Redneck and Rides Again (above); not a leak.
