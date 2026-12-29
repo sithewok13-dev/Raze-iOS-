@@ -401,6 +401,7 @@ static void RigCollect(const char* kind, TArray<RigThing>& out)
 		else if (!strcmp(kind, "key")) take = (RigClassHas(a, "Doorkey") || RigClassHas(a, "AccessCard")) && a->spr.scale.X != 0;
 		else if (!strcmp(kind, "monster")) take = (a->spr.statnum == STAT_ACTOR || a->spr.statnum == STAT_ZOMBIEACTOR) && badguy(a);
 		else if (!strcmp(kind, "item")) take = a->spr.statnum != STAT_PLAYER && a->spr.scale.X != 0 && a->GetClass()->IsDescendantOf(PClass::FindClass("DukeItemBase"));
+		else if (!strcmp(kind, "boss")) take = (RigClassHas(a, "Boss") || (RigClassHas(a, "Vixen") && a->spr.pal == 34 /* QUEEN: her death ends the game */)) && badguy(a) && a->spr.scale.X != 0;
 		else if (!strcmp(kind, "vehicle")) take = (RigClassHas(a, "RedneckEmptyBike") || RigClassHas(a, "RedneckEmptyBoat")) && a->spr.scale.X != 0;
 		if (take) out.Push({ nullptr, a, a->sector() });
 	}
@@ -413,7 +414,7 @@ CCMD(ios_rigtour_duke)
 	if (!pact || argv.argc() < 2) return;
 	if (!stricmp(argv[1], "list"))
 	{
-		static const char* const kinds[] = { "switch", "exit", "secret", "key", "monster", "item", "vehicle" };
+		static const char* const kinds[] = { "switch", "exit", "secret", "key", "monster", "item", "vehicle", "boss" };
 		FString s;
 		for (auto k : kinds) { TArray<RigThing> t; RigCollect(k, t); s.AppendFormat(" %s %d", k, t.Size()); }
 		Printf("rigtour %s:%s secrets found %d of %d, kills %d of %d\n", currentLevel ? currentLevel->labelName.GetChars() : "-", s.GetChars(),
@@ -486,7 +487,9 @@ CCMD(ios_rigtour_duke)
 		if (n >= t.Size()) return;
 		auto& r = t[n];
 		FTextureID tex = r.wal ? (RigIsSwitchTex(r.wal->walltexture) ? r.wal->walltexture : r.wal->overtexture) : r.act ? r.act->spr.spritetexture() : FNullTextureID();
-		Printf("rigtour look %s %u: tex %s animating %d\n", argv[2], n, tex.isValid() ? TexMan.GetGameTexture(tex)->GetName().GetChars() : "-", (int)animates.Size());
+		Printf("rigtour look %s %u: tex %s animating %d", argv[2], n, tex.isValid() ? TexMan.GetGameTexture(tex)->GetName().GetChars() : "-", (int)animates.Size());
+		if (r.act) Printf(" health %d stat %d", (int)r.act->spr.extra, (int)r.act->spr.statnum); // (Added: a monster's health, to see a boss go down)
+		Printf("\n");
 		return;
 	}
 	if (!stricmp(argv[1], "sect") && argv.argc() >= 3)
