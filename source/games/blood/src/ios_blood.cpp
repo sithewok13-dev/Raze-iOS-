@@ -860,6 +860,11 @@ CCMD(ios_rigset_blood)
 	auto act = pPlayer ? pPlayer->GetActor() : nullptr;
 	if (!act || argv.argc() < 2) return;
 	if (!stricmp(argv[1], "health") && argv.argc() > 2 && act->xspr.health > 0) act->xspr.health = atoi(argv[2]) << 4;
+	else if (!stricmp(argv[1], "armor") && argv.argc() > 3) // armor <0 body, 1 fire, 2 spirit> <n>
+	{
+		int k = atoi(argv[2]);
+		if (k >= 0 && k < 3) pPlayer->armor[k] = atoi(argv[3]) << 4;
+	}
 	else if (!stricmp(argv[1], "die"))
 	{
 		pPlayer->godMode = 0;
