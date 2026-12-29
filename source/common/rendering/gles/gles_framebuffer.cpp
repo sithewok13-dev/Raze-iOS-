@@ -214,6 +214,25 @@ void OpenGLFrameBuffer::Update()
 	Super::Update();
 }
 
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+// Added: OpenGL ES reads pixels only as GL_RGBA (GL_RGB is refused,
+// GL_INVALID_OPERATION, and the buffer is left as it was: the save games'
+// pictures were noise). Read as RGBA and packed to RGB in place.
+static void ReadPixelsRGB(int x, int y, int w, int h, uint8_t* rgb)
+{
+	TArray<uint8_t> rgba(w * h * 4, true);
+	glPixelStorei(GL_PACK_ALIGNMENT, 1);
+	glReadPixels(x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba.Data());
+	glPixelStorei(GL_PACK_ALIGNMENT, 4);
+	for (int i = 0; i < w * h; i++)
+	{
+		rgb[i * 3 + 0] = rgba[i * 4 + 0];
+		rgb[i * 3 + 1] = rgba[i * 4 + 1];
+		rgb[i * 3 + 2] = rgba[i * 4 + 2];
+	}
+}
+#endif
+
 void OpenGLFrameBuffer::CopyScreenToBuffer(int width, int height, uint8_t* scr)
 {
 	IntRect bounds;
@@ -225,7 +244,11 @@ void OpenGLFrameBuffer::CopyScreenToBuffer(int width, int height, uint8_t* scr)
 
 	// strictly speaking not needed as the glReadPixels should block until the scene is rendered, but this is to safeguard against shitty drivers
 	glFinish();
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+	ReadPixelsRGB(0, 0, width, height, scr);
+#else
 	glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, scr);
+#endif
 }
 
 //===========================================================================
@@ -424,9 +447,13 @@ TArray<uint8_t> OpenGLFrameBuffer::GetScreenshotBuffer(int &pitch, ESSType &colo
 	// We cannot rely on SCREENWIDTH/HEIGHT here because the output may have been scaled.
 	TArray<uint8_t> pixels;
 	pixels.Resize(viewport.width * viewport.height * 3);
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+	ReadPixelsRGB(viewport.left, viewport.top, viewport.width, viewport.height, &pixels[0]);
+#else
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
 	glReadPixels(viewport.left, viewport.top, viewport.width, viewport.height, GL_RGB, GL_UNSIGNED_BYTE, &pixels[0]);
 	glPixelStorei(GL_PACK_ALIGNMENT, 4);
+#endif
 
 	// Copy to screenshot buffer:
 	int w = SCREENWIDTH;

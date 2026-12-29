@@ -486,7 +486,9 @@ static void RigRun(double t)
     }
     else if (!strcmp(cmd, "key")) {
       // return / backspace from the iOS keyboard (a press and its release)
-      const SDL_Keycode k = !strcmp(a, "return") ? SDLK_RETURN : !strcmp(a, "backspace") ? SDLK_BACKSPACE : SDLK_ESCAPE;
+      // (and the arrows, a pad's or a keyboard's: up, down, left, right)
+      const SDL_Keycode k = !strcmp(a, "return") ? SDLK_RETURN : !strcmp(a, "backspace") ? SDLK_BACKSPACE : !strcmp(a, "up") ? SDLK_UP
+                          : !strcmp(a, "down") ? SDLK_DOWN : !strcmp(a, "left") ? SDLK_LEFT : !strcmp(a, "right") ? SDLK_RIGHT : SDLK_ESCAPE;
       SDL_Event ev;
       memset(&ev, 0, sizeof(ev));
       ev.type = SDL_KEYDOWN; ev.key.state = SDL_PRESSED; ev.key.keysym.sym = k; ev.key.keysym.scancode = SDL_GetScancodeFromKey(k);
