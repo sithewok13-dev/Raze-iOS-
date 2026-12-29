@@ -122,6 +122,9 @@ CCMD(ios_mem)
 // whatever the textures take.
 CVAR(Int, ios_texbudget, 256, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 CVAR(Int, ios_memlow, 768, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+// textures past this in a level (made as drawn, after the precache stopped
+// at the budget) are all dropped; 0: never
+CVAR(Int, ios_texmax, 1024, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
 
 // Every hardware texture dropped: TexMan.FlushAll drops each texture's own
 // (its Base layer), not its other layers' (the brightmaps, made in memory,
@@ -158,6 +161,12 @@ void IOS_TexturesOverBudget(const char* why)
 		before, IHardwareTexture::iosLiveCount, IOS_TextureBytes() / MB);
 }
 
+// The precache stops making textures past the budget (core/precache.cpp)
+bool IOS_PrecacheFull()
+{
+	return ios_texbudget > 0 && IOS_TextureBytes() > (int64_t)ios_texbudget * 1024 * 1024;
+}
+
 // ios_memflush: drop every texture now (as over the budget), to try it at
 // any moment on the rig
 CCMD(ios_memflush)
@@ -190,10 +199,34 @@ void IOS_MemFrame()
 		SDL_AddEventWatch(IOS_LowMemoryWatch, nullptr);
 		bWatching = true;
 	}
-	if (!iosLowMemory.exchange(0)) return;
 	static uint64_t tLast = 0;
 	const uint64_t now = I_msTime();
 	char line[400];
+	// In a level, every half second: textures past ios_texmax, or the phone
+	// low (as at the precache), all dropped, at most once in 10 s
+	static uint64_t tCheck = 0;
+	if (now - tCheck >= 500)
+	{
+		tCheck = now;
+		const int64_t bytes = IOS_TextureBytes();
+		int64_t avail = -1;
+#ifdef RAZE_IOS
+		int64_t foot, peak;
+		IOS_MemFootprint(&foot, &avail, &peak);
+#endif
+		const bool bMax = ios_texmax > 0 && bytes > (int64_t)ios_texmax * 1024 * 1024;
+		const bool bLow = avail >= 0 && avail < (int64_t)ios_memlow * 1024 * 1024 && bytes > 16 * 1024 * 1024;
+		if ((bMax || bLow) && (!tLast || now - tLast >= 10000))
+		{
+			tLast = now;
+			const int before = IHardwareTexture::iosLiveCount;
+			IOS_FlushTextures();
+			Printf(PRINT_NONOTIFY, "iOS: textures %s in the level (%.1f MB, max %d MB, %.0f MB left): all dropped, %d -> %d hardware textures\n",
+				bMax ? "over the max" : "dropped, memory low", bytes / MB, (int)ios_texmax, avail >= 0 ? avail / MB : -1.0,
+				before, IHardwareTexture::iosLiveCount);
+		}
+	}
+	if (!iosLowMemory.exchange(0)) return;
 	IOS_MemLine(line, sizeof(line));
 	if (tLast && now - tLast < 10000)
 	{

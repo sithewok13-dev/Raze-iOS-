@@ -49,9 +49,20 @@
 
 #include "buildtiles.h"
 
+#ifdef RAZE_TOUCH
+// Added: the precache stops making textures once they pass the budget
+// (ios_texbudget): the rest are made as they're first drawn. At DETAIL 6X
+// one Redneck level's textures are 1.8-2.4 GB, past an iPhone's limit.
+bool IOS_PrecacheFull();
+static int iosPrecacheSkipped;
+#endif
+
 static void PrecacheTex(FGameTexture* tex, int palid)
 {
 	if (!tex || !tex->isValid()) return;
+#ifdef RAZE_TOUCH
+	if (IOS_PrecacheFull()) { iosPrecacheSkipped++; return; }
+#endif
 	int scaleflags = 0;
 	if (shouldUpscale(tex, UF_Texture)) scaleflags |= CTF_Upscale;
 
@@ -144,6 +155,7 @@ void precacheMarkedTiles()
 {
 #ifdef RAZE_TOUCH
 	IOS_TexturesOverBudget("a level's precache");
+	iosPrecacheSkipped = 0;
 #endif
 	screen->StartPrecaching();
 	decltype(cachemap)::Iterator it(cachemap);
@@ -168,6 +180,9 @@ void precacheMarkedTiles()
 	}
 
 	cachemap.Clear();
+#ifdef RAZE_TOUCH
+	if (iosPrecacheSkipped) Printf(PRINT_NONOTIFY, "iOS: precache stopped at the texture budget: %d left to be made as drawn\n", iosPrecacheSkipped);
+#endif
 }
 
 void precacheMap()
