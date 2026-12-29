@@ -4561,6 +4561,7 @@ typedef struct {
   int iFpsLabel;          // ...the number it says (-1: none yet)
   int bFpsSaved;          // whether the app's settings say it shows
   int iSecondaryShown;    // what the secondary button says (IOSTOUCH_SEC_*, -1: not yet set)
+  const char *strModeShown; // ...and with MODE, the mode it shows (the game's static string)
   int iGyroModeSaved;     // tilt aiming's mode and sensitivity as the app's settings have them
   int iGyroSensSaved;
   int iGyroLabels;        // what GYRO's and SENS's labels say (-1: not yet set)
@@ -6599,11 +6600,16 @@ static void IOSTouch_DrawWheelTheme(const IOSTouchWheelTheme *t, CGPoint c, doub
     [self refreshButtonLooks];
   }
 
-  // The secondary button says what it is in this game (ALT FIRE, KICK)
+  // The secondary button says what it is in this game (ALT FIRE, KICK;
+  // MODE and the mode of the weapon in hand: "MODE\nHEAT")
   const int iSecondary = _hud.bValid ? _hud.iSecondary : IOSTOUCH_SEC_NONE;
-  if (iSecondary != iSecondaryShown) {
+  const char *strMode = (iSecondary == IOSTOUCH_SEC_MODE && _hud.strMode) ? _hud.strMode : "";
+  if (iSecondary != iSecondaryShown || (iSecondary == IOSTOUCH_SEC_MODE && strMode != strModeShown)) {
     iSecondaryShown = iSecondary;
-    const char *str = (iSecondary == IOSTOUCH_SEC_KICK) ? "KICK" : "ALT\nFIRE";
+    strModeShown = strMode;
+    char modeLabel[32];
+    snprintf(modeLabel, sizeof(modeLabel), "MODE\n%s", strMode);
+    const char *str = (iSecondary == IOSTOUCH_SEC_KICK) ? "KICK" : (iSecondary == IOSTOUCH_SEC_MODE) ? modeLabel : "ALT\nFIRE";
     UILabel *l = aButtonViews[BTN_SECONDARY];
     l.text = [NSString stringWithUTF8String:str];
     l.font = [UIFont boldSystemFontOfSize:IOSTouch_FontSize(str, IOSTouch_BaseRadius(BTN_SECONDARY))];
@@ -7512,7 +7518,8 @@ static NSString *IOSTouch_IconInUse(void)
   if (b >= 0) {
     const float k = _afMoveSize[b];
     moveSizeSlider.value = k;
-    const char *title = (b == BTN_SECONDARY && _hud.bValid && _hud.iSecondary == IOSTOUCH_SEC_KICK) ? "KICK" : _astrMoveTitles[b];
+    const char *title = (b == BTN_SECONDARY && _hud.bValid && _hud.iSecondary == IOSTOUCH_SEC_KICK) ? "KICK"
+                      : (b == BTN_SECONDARY && _hud.bValid && _hud.iSecondary == IOSTOUCH_SEC_MODE) ? "MODE" : _astrMoveTitles[b];
     moveSizeLabel.text = [NSString stringWithFormat:@"%s\n%d%%", title, (int)lroundf(k * 100.0f)];
   }
   else {

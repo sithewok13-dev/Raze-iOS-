@@ -81,9 +81,12 @@ typedef struct IOSTouchHud {
   float fBarTop;       /* the HUD CLASSIC, CLASSIC SPLIT, CLASSIC STRIP: the top of the game's status
                           bar as drawn, a fraction of the screen's height from the top (0: none
                           shows); FIRE and its arc keep above it */
+  const char *strMode; /* IOSTOUCH_SEC_MODE: the weapon in hand's mode, its second line (a static string) */
 } IOSTouchHud;
 
-enum { IOSTOUCH_SEC_NONE = 0, IOSTOUCH_SEC_ALTFIRE, IOSTOUCH_SEC_KICK };
+/* the secondary button: none, ALT FIRE (Blood), KICK (Duke), MODE (Shadow
+   Warrior: the weapon in hand's next mode, shown while it has one) */
+enum { IOSTOUCH_SEC_NONE = 0, IOSTOUCH_SEC_ALTFIRE, IOSTOUCH_SEC_KICK, IOSTOUCH_SEC_MODE };
 
 /* What the player asked for, carried out by the game (IOSTouch_Update's result) */
 enum {

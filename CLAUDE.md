@@ -105,7 +105,14 @@ apply), tilt aiming straight into the view's angles.
   everywhere else: on land the games read a down as a crouch, PowerSlave
   an up as a jump.
 - Bottom right: FIRE, CROUCH / USE / JUMP on an arc round it, the
-  secondary button (KICK in Duke, ALT FIRE in Blood, none in the others).
+  secondary button (KICK in Duke, ALT FIRE in Blood, MODE in Shadow
+  Warrior, none in Redneck and PowerSlave). MODE (the owner's call) shows
+  only while the weapon in hand has another mode the player can switch to,
+  its second line the mode on ("MODE\nHEAT"): the uzi 2 UZIS / 1 UZI (with
+  two), the missile launcher ROCKET / HEAT / NUKE (with seekers or a nuke),
+  the riot gun NORMAL / AUTO, the guardian head FLAME / RING / NAPALM; a
+  tap is that weapon's key again (the game's own cycle, `NextMode` in
+  `ios_sw.cpp`), one switch a press.
   Dragging on them also looks. In the HUD SPLIT and STRIP they sit 14 pt
   above the pills; in CLASSIC, CLASSIC SPLIT and CLASSIC STRIP 10 pt above
   the game's status bar (its top as drawn told by the game each frame,

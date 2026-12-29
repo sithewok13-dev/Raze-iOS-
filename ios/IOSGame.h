@@ -87,6 +87,9 @@ struct IOSGamePart
 	// key or when he is done): the touch controls are hidden meanwhile, so a
 	// tap reaches the game as SDL's click, its "any key"
 	bool (*InCutscene)();
+	// Optional: the secondary button's MODE tapped (IOSTOUCH_SEC_MODE): the
+	// weapon in hand's next mode, as its key pressed again does
+	void (*NextMode)();
 };
 
 // The view's pitch (degrees, + down: the games' way round) and the stick's

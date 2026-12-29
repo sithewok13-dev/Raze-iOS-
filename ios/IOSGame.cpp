@@ -899,6 +899,7 @@ void IOSGame_Frame()
 //---------------------------------------------------------------------------
 
 static bool useWasDown = false;
+static bool secondaryWasDown = false; // (MODE: one switch a press)
 // Tilt aiming taken this read, for processMovement (degrees, the game's way round)
 static double gyroYaw = 0, gyroPitch = 0;
 
@@ -949,11 +950,14 @@ void IOSGame_Input(float* joyAxes, bool bTic)
 	const bool useDown = (b & IOSTOUCH_USE) != 0;
 	if (useDown && (!part || !part->bUseOnce || !useWasDown)) actions |= SB_OPEN;
 	useWasDown = useDown;
-	if (b & IOSTOUCH_SECONDARY)
+	const bool secondaryDown = (b & IOSTOUCH_SECONDARY) != 0;
+	if (secondaryDown)
 	{
 		if (isBlood()) actions |= SB_ALTFIRE;
 		else if (isDuke() || isNam() || isWW2GI()) actions |= SB_QUICK_KICK;
+		else if (!secondaryWasDown && part && part->NextMode) part->NextMode(); // (Added: Shadow Warrior's MODE)
 	}
+	secondaryWasDown = secondaryDown;
 	if (b & IOSTOUCH_NEXTWEAPON) gameInput.SendWeapon(WeaponSel_Next);
 	else if (b & IOSTOUCH_PREVWEAPON) gameInput.SendWeapon(WeaponSel_Prev);
 	if (actions) gameInput.SendAction(actions);

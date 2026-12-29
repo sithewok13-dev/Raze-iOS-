@@ -213,7 +213,8 @@ static void RigDump(const char *name)
   for (int i = 0; i < BTN_COUNT; i++) {
     if (!IOSTouch_IsShown(i)) continue;
     char lab[40];
-    snprintf(lab, sizeof(lab), "%s", i == BTN_SECONDARY ? (_hud.iSecondary == IOSTOUCH_SEC_KICK ? "KICK" : "ALT\nFIRE") : _aButtons[i].label);
+    if (i == BTN_SECONDARY && _hud.iSecondary == IOSTOUCH_SEC_MODE) snprintf(lab, sizeof(lab), "MODE\n%s", _hud.strMode ? _hud.strMode : "");
+    else snprintf(lab, sizeof(lab), "%s", i == BTN_SECONDARY ? (_hud.iSecondary == IOSTOUCH_SEC_KICK ? "KICK" : "ALT\nFIRE") : _aButtons[i].label);
     for (char *q = lab; *q; q++) if (*q == '\n') *q = '|';
     fprintf(f, "%s{\"n\":\"%s\",\"x\":%.1f,\"y\":%.1f,\"r\":%.1f,\"label\":\"%s\",\"held\":%d}", first ? "" : ",", _rigNames[i],
             _aButtons[i].x, _aButtons[i].y, _aButtons[i].radius, lab, _aButtonHeld[i] != 0);

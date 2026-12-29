@@ -85,11 +85,54 @@ static void Pick(int w)
 	gameInput.SendWeapon(w + 1);
 }
 
+// The weapon in hand's mode, while it has another the player can switch
+// to (the secondary button's MODE: its key pressed again, panel.cpp's
+// weapon keys): the uzi one or two (with two), the missile launcher's
+// rockets, heat seekers and nuke (with seekers or a nuke), the riot gun
+// normal or automatic, the guardian head's flame, ring and napalm. The
+// fists and sword have their own slices on the wheel.
+static const char* ModeName(DSWPlayer* pp, DSWActor* act, int* pKey)
+{
+	switch (act->user.WeaponNum)
+	{
+	case WPN_UZI:
+		*pKey = WPN_UZI + 1;
+		if (!(pp->Flags & PF_TWO_UZI)) return nullptr;
+		return pp->WpnUziType == 1 ? "1 UZI" : "2 UZIS";
+	case WPN_MICRO:
+		*pKey = WPN_MICRO + 1;
+		if (pp->WpnRocketHeat <= 0 && pp->WpnRocketNuke <= 0) return nullptr;
+		return pp->WpnRocketType == 2 ? "NUKE" : pp->WpnRocketType == 1 ? "HEAT" : "ROCKET";
+	case WPN_SHOTGUN:
+		*pKey = WPN_SHOTGUN + 1;
+		return pp->WpnShotgunType == 1 ? "AUTO" : "NORMAL";
+	case WPN_HOTHEAD:
+	case WPN_RING:
+	case WPN_NAPALM:
+		if (SW_SHAREWARE) return nullptr;
+		*pKey = WPN_HOTHEAD + 1;
+		return pp->WpnFlameType == 2 ? "NAPALM" : pp->WpnFlameType == 1 ? "RING" : "FLAME";
+	}
+	return nullptr;
+}
+
 static void State(IOSTouchHud* pHud)
 {
 	auto pp = getPlayer(myconnectindex);
-	if (!pp || !pp->GetActor()) return;
-	pHud->iSecondary = IOSTOUCH_SEC_NONE;
+	auto act = pp ? pp->GetActor() : nullptr;
+	if (!act || !act->hasU()) return;
+	int key = 0;
+	pHud->strMode = ModeName(pp, act, &key);
+	pHud->iSecondary = pHud->strMode ? IOSTOUCH_SEC_MODE : IOSTOUCH_SEC_NONE;
+}
+
+static void NextMode()
+{
+	auto pp = getPlayer(myconnectindex);
+	auto act = pp ? pp->GetActor() : nullptr;
+	if (!act || !act->hasU() || (pp->Flags & PF_WEAPON_RETRACT)) return;
+	int key = 0;
+	if (ModeName(pp, act, &key)) gameInput.SendWeapon(key);
 }
 
 // (an item button: its useitem number, a charge (0..1) or a count, on, dimmed)
@@ -548,12 +591,13 @@ CCMD(ios_rigstat_sw)
 	{ SWStatIterator it(STAT_ITEM); while (it.Next()) items++; }
 	{ SWSpriteIterator it; while (it.Next()) actors++; }
 	Printf("rigstat drive %d ", pp->sop_control ? int(pp->sop_control - SectorObject) : -1);
-	Printf("rigstat map %s (%s) lvl %d pos %.1f %.1f %.1f yaw %.0f pitch %.0f sect %d health %d armor %d weapon %d kills %d/%d secrets %d/%d keys %d%d%d%d%d%d%d%d enemies %d items %d actors %d flags %x heap %ld rss %ld rocket %d heat %d nuke %d\n",
+	Printf("rigstat map %s (%s) lvl %d pos %.1f %.1f %.1f yaw %.0f pitch %.0f sect %d health %d armor %d weapon %d kills %d/%d secrets %d/%d keys %d%d%d%d%d%d%d%d enemies %d items %d actors %d flags %x heap %ld rss %ld rocket %d heat %d nuke %d uzi %d shotgun %d flame %d\n",
 		currentLevel->labelName.GetChars(), currentLevel->DisplayName(), currentLevel->levelNumber,
 		act->spr.pos.X, act->spr.pos.Y, act->spr.pos.Z, act->spr.Angles.Yaw.Degrees(), act->spr.Angles.Pitch.Degrees(), pp->insector() ? sectindex(pp->cursector) : -1,
 		act->user.Health, pp->Armor, act->user.WeaponNum, Level.kills.got, Level.kills.max, Level.secrets.got, Level.secrets.max,
 		pp->HasKey[0], pp->HasKey[1], pp->HasKey[2], pp->HasKey[3], pp->HasKey[4], pp->HasKey[5], pp->HasKey[6], pp->HasKey[7],
-		enemies, items, actors, pp->Flags, RigHeapKB(), RigRssKB(), pp->WpnRocketType, pp->WpnRocketHeat, pp->WpnRocketNuke);
+		enemies, items, actors, pp->Flags, RigHeapKB(), RigRssKB(), pp->WpnRocketType, pp->WpnRocketHeat, pp->WpnRocketNuke,
+		pp->WpnUziType, pp->WpnShotgunType, pp->WpnFlameType);
 }
 
 CCMD(ios_riglist_sw)
@@ -686,4 +730,5 @@ const IOSGamePart iosSWPart = { SW_NS::Weapons, SW_NS::Pick, nullptr, SW_NS::Sta
                                 SW_NS::Items, SW_NS::ItemIcon, SW_NS::ItemPictures, SW_NS::CheatIcon,
                                 SW_NS::CheatSignStyle, 0.f, SW_NS::Soar, SW_NS::CheatRows, SW_NS::CheatSwitchOn,
                                 SW_NS::CheatSwitch,
-                                (1u << SW_NS::SW_FLY) | (1u << SW_NS::SW_NOCLIP) | (1u << SW_NS::SW_MAP) };
+                                (1u << SW_NS::SW_FLY) | (1u << SW_NS::SW_NOCLIP) | (1u << SW_NS::SW_MAP),
+                                nullptr, SW_NS::NextMode };
