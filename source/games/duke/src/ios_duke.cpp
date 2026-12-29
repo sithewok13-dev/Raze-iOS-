@@ -419,6 +419,7 @@ static void RigCollect(const char* kind, TArray<RigThing>& out)
 		else if (!strcmp(kind, "key")) take = (RigClassHas(a, "Doorkey") || RigClassHas(a, "AccessCard")) && a->spr.scale.X != 0;
 		else if (!strcmp(kind, "monster")) take = (a->spr.statnum == STAT_ACTOR || a->spr.statnum == STAT_ZOMBIEACTOR) && badguy(a);
 		else if (!strcmp(kind, "item")) take = a->spr.statnum != STAT_PLAYER && a->spr.scale.X != 0 && a->GetClass()->IsDescendantOf(PClass::FindClass("DukeItemBase"));
+		else if (!strncmp(kind, "C:", 2)) take = RigClassHas(a, kind + 2) && a->spr.scale.X != 0 && (!badguy(a) || a->spr.extra > 0); // ("C:Name": by class, alive)
 		else if (!strcmp(kind, "bubba")) take = (RigClassHas(a, "BubbaStand") || RigClassHas(a, "BubbaElvis")) && a->spr.pal != 105;
 		else if (!strcmp(kind, "boss")) take = (RigClassHas(a, "Boss") || (RigClassHas(a, "Vixen") && a->spr.pal == 34 /* QUEEN: her death ends the game */)) && badguy(a) && a->spr.scale.X != 0;
 		else if (!strcmp(kind, "vehicle")) take = (RigClassHas(a, "RedneckEmptyBike") || RigClassHas(a, "RedneckEmptyBoat")) && a->spr.scale.X != 0;
@@ -520,6 +521,23 @@ CCMD(ios_rigtour_duke)
 		Printf("rigtour sect %d: floor %.1f ceil %.1f lotag %d hitag %d walls %d first %d player inside %d (player sector %d, z %.1f)\n", i,
 			sc->floorz, sc->ceilingz, sc->lotag, sc->hitag, sc->walls.Size(), wallindex(&sc->walls[0]),
 			inside(pact->spr.pos.X, pact->spr.pos.Y, sc), sectindex(p->cursector), pact->spr.pos.Z);
+		return;
+	}
+	if (!stricmp(argv[1], "onto") && argv.argc() >= 4)
+	{
+		// onto <kind> <n>: the player put on the thing's own x and y, where it
+		// is now (a shot at distance 0: the weapons' scripts divide by it)
+		TArray<RigThing> t;
+		RigCollect(argv[2], t);
+		const unsigned n = atoi(argv[3]);
+		if (n >= t.Size() || !t[n].act) { Printf("rigtour onto %s %u: none\n", argv[2], n); return; }
+		auto a = t[n].act;
+		if (p->newOwner) clearcamera(p);
+		pact->spr.pos = DVector3(a->spr.pos.XY(), getflorzofslopeptr(a->sector(), a->spr.pos.X, a->spr.pos.Y));
+		ChangeActorSect(pact, a->sector());
+		p->cursector = a->sector();
+		pact->backuploc();
+		Printf("rigtour onto %s %u: %s at %.1f %.1f\n", argv[2], n, a->GetClass()->TypeName.GetChars(), a->spr.pos.X, a->spr.pos.Y);
 		return;
 	}
 	if (!stricmp(argv[1], "goto") && argv.argc() >= 5)
