@@ -632,7 +632,7 @@ extend class RazeStatusBar
 			if (mIOSKind[i] == IOSK_GAP && (last || first))
 			{
 				mIOSKind.Delete(i); mIOSFlags.Delete(i); mIOSPill.Delete(i); mIOSTrans.Delete(i);
-				mIOSTex.Delete(i); mIOSTex2.Delete(i); mIOSTex3.Delete(i); mIOSH.Delete(i); mIOSText.Delete(i);
+				mIOSTex.Delete(i); mIOSTex2.Delete(i); mIOSTex3.Delete(i); mIOSH.Delete(i); mIOSText.Delete(i); mIOSPlate.Delete(i);
 			}
 		}
 
@@ -661,7 +661,7 @@ extend class RazeStatusBar
 				none.SetInvalid();
 				TranslationID notr = 0;
 				mIOSKind.Insert(firstGun, IOSK_GAP); mIOSFlags.Insert(firstGun, 0); mIOSPill.Insert(firstGun, 1); mIOSTrans.Insert(firstGun, notr);
-				mIOSTex.Insert(firstGun, none); mIOSTex2.Insert(firstGun, none); mIOSTex3.Insert(firstGun, none); mIOSH.Insert(firstGun, 0); mIOSText.Insert(firstGun, "");
+				mIOSTex.Insert(firstGun, none); mIOSTex2.Insert(firstGun, none); mIOSTex3.Insert(firstGun, none); mIOSH.Insert(firstGun, 0); mIOSText.Insert(firstGun, ""); mIOSPlate.Insert(firstGun, 0);
 			}
 			double need = IOSPillWidth(-1), room = 2 * half / u;
 			if (need > room) u *= room / need;
