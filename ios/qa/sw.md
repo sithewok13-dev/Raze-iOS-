@@ -88,6 +88,7 @@ reproduced; NC = not checked.
 | Flash bomb | item button: count 2 -> 1 -> 0, the screen washed white, the row closed up | OK |
 | Dying | health 1 near a coolie: dead, "Press 'Use' to continue", USE: the level again, health 100 | OK |
 | LEVEL | the tray's LEVEL, levels 9 and 21 loaded; the list has 27: the 22 and five DM-only maps (marked "(DM only)") | OK |
+| HUD looks per episode | the six looks (SPLIT, STRIP, CLASSIC SPLIT, CLASSIC STRIP, CLASSIC, NONE) screenshotted on E2 $yamato (in the boat), Wanton $garden and Twin Dragon $GARDEN: numbers and keys as the CLASSIC bar | OK |
 | Saves across levels | quick save on $bullet (a secret found), LEVEL to $shrine, quick load: back on $bullet, the secret kept | OK |
 | Load from the main menu | after the intro, the main menu's Load Game (its list with the save pictures), the first save loaded into its level ($yamato) | OK |
 | Sound | OpenAL on a null device: no sound errors with fire, items, a switch; the music falls back to the GOG CD tracks (the "Music ... not found" lines are its tries) | OK (nothing heard: no speaker) |
