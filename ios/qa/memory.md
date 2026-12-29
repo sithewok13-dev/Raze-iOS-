@@ -166,6 +166,39 @@ minutes (~14 MB an hour), not levelling off; RSS 587 -> 603 MB, flat from
 minute 10. Matches sw's report (theirs 20 KB/s in another spot); not
 traced here.
 
+### Traced: GC pacing, not a leak
+
+Each frame SW copies the actors standing in stacked water
+(`PreDrawStackedWater`) and destroys the copies after drawing
+(`PostDraw`); destroyed objects wait for the GC. 10 min walking in
+$bullet: `gc count` 2410 -> 6660 objects in 5 min; `gc full` at 5 and 10
+min: m_alloc 62.3 -> 57.5 and 58.5 -> 57.5 MB, objects 6660 -> 1505: all
+of it garbage, nothing kept.
+
+Why it looked endless: the GC starts a cycle only when its bytes reach
+`Pause`% (150) of its last estimate (`SetThreshold`, dobjgc.cpp), and
+Raze reports every M_Malloc'd byte to it, so the threshold is ~1.5x the
+whole engine heap: ~86 MB in SW (57 MB), ~28 MB of garbage, about two
+hours at 4 KB/s before the first cycle. With `gc pause 105` (then
+`gc now` so it takes effect) the GC collected by itself at 160 s and 460
+s: a sawtooth 57.5-60.4 MB. So it's bounded: at the default the garbage
+peaks around +50% of the engine heap (SW ~29 MB; Redneck, 108 MB of
+engine heap, could reach ~54 MB) and then goes. Proposal, not done: a
+lower GC pause on iOS (more GC work per frame), or counting only
+DObjects' bytes.
+
+## 15 min walking in the other games (both fixes above applied)
+
+| Game | m_alloc | RSS |
+|---|---|---|
+| Duke E1L1 | 60.1 -> 60.2 MB: flat | 488 -> 492, flat |
+| Blood E1M1 | 57.4 -> 58.2 (+0.8, ~0.9 KB/s) | 526 -> 529, flat |
+| Redneck E1L1 | 108.0 -> 110.5 (+2.5, slowing: +0.3 in the last 10 min) | 508 -> 608 in the first 5 min (textures as new areas show), then flat |
+| PowerSlave lev1 | 52.2 -> 55.1 (+2.9, ~3 KB/s) | 470 -> 482 |
+
+Not checked with `gc full` whether Blood's, Redneck's and PowerSlave's
+rise is garbage too (likely, as SW's: the same GC threshold applies).
+
 ## Saves: what my laps missed
 
 sw found ~200 KB leaked per save (72650eb). My laps made 10 real saves
