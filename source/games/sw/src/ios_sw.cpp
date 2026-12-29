@@ -400,11 +400,28 @@ static void RigCollect(const char* kind, TArray<RigSpot>& out)
 	}
 }
 
+// The sector at a point by its height too: every sector round the point,
+// the one whose ceiling is above and floor below it (updatesectorz with no
+// start sector can pick the room under a room over a room).
+static void RigSectorAt(const DVector3& pos, sectortype** psect)
+{
+	sectortype* best = nullptr;
+	for (auto& sec : sector)
+	{
+		if (!inside(pos.X, pos.Y, &sec)) continue;
+		double cz, fz;
+		calcSlope(&sec, pos.X, pos.Y, &cz, &fz);
+		if (pos.Z >= cz - 1 && pos.Z <= fz + 1) { best = &sec; break; }
+	}
+	if (best) *psect = best;
+	else updatesectorz(pos, psect);
+}
+
 static void RigWarp(DSWPlayer* pp, DVector3 pos, DAngle yaw, sectortype* known = nullptr)
 {
 	auto act = pp->GetActor();
 	sectortype* sect = known;
-	if (!sect) updatesectorz(pos.plusZ(-8), &sect);  // (by height too: SW's rooms over rooms)
+	if (!sect) RigSectorAt(pos.plusZ(-8), &sect);  // (by height too: SW's rooms over rooms)
 	if (sect)
 	{
 		double fz = getflorzofslopeptr(sect, pos.XY());
@@ -473,14 +490,14 @@ CCMD(ios_riggo_sw)
 		DVector3 p(s.pos.XY() + dir * 40, s.pos.Z);
 		double best = 1e9;
 		sectortype* ssect = nullptr;
-		updatesectorz(s.pos.plusZ(-2), &ssect);
+		RigSectorAt(s.pos.plusZ(-2), &ssect);
 		for (int r = 24; r <= 96; r += 12)
 			for (int k = 0; k < 16; k++)
 			{
 				DVector2 d = (s.yaw + DAngle::fromDeg(k * 22.5)).ToVector() * side;
 				DVector3 q(s.pos.XY() + d * r, s.pos.Z - 8);
 				sectortype* sect = nullptr;
-				updatesectorz(q, &sect);
+				RigSectorAt(q, &sect);
 				if (!sect) continue;
 				// (room round it: not hard by a wall, where the player is pushed off the map)
 				bool room = true;
@@ -488,7 +505,7 @@ CCMD(ios_riggo_sw)
 				{
 					sectortype* s2 = sect;
 					DVector3 qc(q.XY() + DAngle::fromDeg(c * 90 + 45).ToVector() * 20, q.Z);
-					updatesectorz(qc, &s2);
+					RigSectorAt(qc, &s2);
 					if (!s2 || fabs(getflorzofslopeptr(s2, qc.XY()) - getflorzofslopeptr(sect, q.XY())) > 24) room = false;
 				}
 				if (!room) continue;
