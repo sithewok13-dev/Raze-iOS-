@@ -112,6 +112,8 @@ reproduced; NC = not checked.
   by the GC) as the game's share, the rest Mesa's own (rig only). Looks
   like GC lag, not a leak; a longer run is for the memory member.
 
+- Long run (after the save fix, 0095356's binary): 10 rounds of LEVEL to $bullet, $tank, $refiner, each with a quick save and a quick load (30 level loads, 30 saves, 30 loads, 10 min). Heap at $bullet's start 380.6, 380.9, 381.2, 381.2, 381.6, 381.6, 382.1, 382.2 MB; RSS 703 -> 713 MB. About 0.2 MB a round: no per-level or per-save leak seen (the plain-play GC sawtooth is bigger than this).
+
 ## Suspects (not reproduced)
 
 - HUD: in one run STRIP showed SPLIT's two pills and CLASSIC showed no
