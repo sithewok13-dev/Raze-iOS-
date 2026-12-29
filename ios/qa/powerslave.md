@@ -84,7 +84,7 @@ LEV15 was fine. Likely the rig's software GL; not seen on any other run.
 | Kilmaatikahn, LEV19 | the same, the player topped up to 800 every 0.7 s (she does 800 in a few seconds; not god mode: still killed twice) | her phases refill her health (520 -> 3040...); beaten on the third life, no crash | a fight without the top-up; the level's exit after her |
 | Sound | OpenAL to a wave file, LEV1, LEV10, LEV19 | effects and level music recorded throughout; no "Unable to open sound" or "Invalid sound" in the log; music from MUSIC/TrackNN.ogg (the GOG copy), as the game falls back to it | listening by ear; the cutscenes' sound |
 | Noclip into the void | LEV1, noclip, 9000 units out of the map ("inside 0"), then USE, items, NEXT / PREV, FIRE, CAMERA (photo, burst, freeze, cinema), cheat rows, snake cam, quick save / load | no crash, no hang | |
-| "PAUSED" | weapon wheel open | was drawn in the middle while the controls hold the game: FIX 7 | the pause key after the fix |
+| "PAUSED" | weapon wheel open | was drawn in the middle while the controls hold the game: FIX 7; the pause key (console `pause`) still shows it after the fix | |
 | Other games' HUD (FIX 5) | Duke E1L1, Redneck E1L1, Blood E1M1, SW $bullet: give all, slots 1-10 in SPLIT and STRIP, six looks | no VM abort; pills and bars right | Rides Again, NAM / WW2GI |
 
 ## Fixes
