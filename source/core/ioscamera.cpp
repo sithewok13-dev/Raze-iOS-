@@ -129,8 +129,13 @@ static DVector3 _vEye;            // the player's eyes (PlayerEye)
 static sectortype *_pEyeSect;
 static double _fFloor;            // the floor under them
 
+static DCoreActor *_pViewerSet = nullptr; // (iosCam_SetViewer: for the next view)
+void iosCam_SetViewer(DCoreActor *viewer) { _pViewerSet = viewer; }
+
 bool iosCam_View(DCoreActor *viewer, DVector3 &pos, sectortype *&sect, DRotator &angles, float &fov)
 {
+	if (!viewer) viewer = _pViewerSet;
+	_pViewerSet = nullptr;
 	if (!_bViewSeen)
 	{
 		_bViewSeen = true;
