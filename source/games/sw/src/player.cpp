@@ -3096,7 +3096,11 @@ void DoPlayerFall(DSWPlayer* pp)
                 {
                     DSWActor* plActor = pp->GetActor();
                     PlayerUpdateHealth(pp, -plActor->user.Health);  // Make sure he dies!
-                    plActor->user.Health = 0;
+                    // Added: not in god mode (the iOS cheat): PlayerUpdateHealth
+                    // spares him there, and this left him alive at 0 health,
+                    // carried into the next level.
+                    if (!GodMode)
+                        plActor->user.Health = 0;
                 }
 
                 PlayerCheckDeath(pp, nullptr);
