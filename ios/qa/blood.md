@@ -40,11 +40,11 @@ that aren't door sectors, the order of keys and locks.
 | Level | Loaded | Doors | Secrets | Items | Kills after kill-all | Save/load | Exit -> | RSS start / after load / next level |
 |---|---|---|---|---|---|---|---|---|
 | E1M1 Cradle to Grave | yes | 3/3 | 11/11 | 20/20 | 18/18 | same pos/stats | E1M2, kit carried | 543 / 555 / 589 MB |
-| E1M2 Wrong Side of the Tracks | yes | 5/5 (s155 decoupled) | 8/8 | 30/30 | 64/64 | same | E1M3 | 560 / 563 / 577 |
-| E1M3 Phantom Express | yes | 9/9 | 6/6 | 49/49 (1 in a closed cupboard: rig fix) | 72/72 | same | E1M3 -> E1M4 | 548 / 570 / 571 |
-| E1M4 Dark Carnival | yes | 8/8 (2 locked till scripted) | 12/12 (2 found by walking in, not a direct sender) | 65/65 (crystal ball in a closed cupboard) | 107/109 (2 gargoyle statues, as designed) | same | E1M5 | 577 / 597 / 610 |
+| E1M2 Wrong Side of the Tracks | yes | 5/5 | 8/8 | 30/30 | 64/64 | same | E1M3 | 560 / 563 / 577 |
+| E1M3 Phantom Express | yes | 9/9 | 6/6 | 49/49 (beast vision in a closed cupboard: needed the rig's fix) | 72/72 | same | E1M3 -> E1M4 | 548 / 570 / 571 |
+| E1M4 Dark Carnival | yes | 8/8 (2 locked till the level's script opens them) | 12/12 (2 found by walking in, not a direct sender) | 64/65 (the crystal ball: single player can't pick it up, as the original's code) | 107/109 (2 gargoyle statues, as designed) | same | E1M5 | 577 / 597 / 610 |
 | E1M5 Hallowed Grounds | yes | 6/6 | 9/9 | 54/54 | 106/111 (5 statues) | same | E1M6 | 581 / 603 / 628 |
-| E1M6 The Great Temple | yes | 8/8 | 6/6 | 112/113 (death mask in sect 507: closed cupboard, before the rig fix) | 206/210 (statues) | same | E1M7 | 587 / 630 / 655 |
+| E1M6 The Great Temple | yes | 8/8 | 6/6 | 112/113 (the death mask: picked up when the player is put there alone; a timing miss of the sweep) | 206/210 (statues) | same | E1M7 | 587 / 630 / 655 |
 | E1M7 Altar of Stone (boss) | yes | 0 | 3/3 | 21/21 | 3/4 (the boss statue) | same | episode end: cutscene plays | 549 / 550 / - |
 | E1M8 House of Horrors (secret) | yes | 7/7 | 5/5 | 47/47 | 83/85 (statues) | same | E1M5 (as BLOOD.INI) | 575 / 604 / 630 |
 
@@ -80,6 +80,70 @@ Also on E1 (by touch, as the phone):
   kept, the cheat menu's switches off.
 - Death (`ios_rigset_blood die`): red screen, "You killed yourself!"; USE
   then a tap: back at E1M4's start as autosaved (Raze loads the last save).
+
+Sweep notes for every episode: a door counted "working" when it moved, or
+was locked (opened later by the level's script), decoupled, or already
+moving (set going by a door linked to it). Kills after kill-all fall short
+only by gargoyle statues (they wake when the level says so) and bosses that
+change form (the two-headed Cerberus becomes one-headed).
+
+## Episode 2: Even Death May Die (sha 80100e9)
+
+| Level | Doors | Secrets | Items | Kills after kill-all | Save/load | Exit -> | RSS start / after load / next |
+|---|---|---|---|---|---|---|---|
+| E2M1 Shipwrecked | 0 | 5/5 | 38/39 (crystal ball: single player) | 49/49 | same | E2M2 | 568 / 585 / 594 |
+| E2M2 The Lumber Mill | 5/5 | 2/2 | 32/32 | 53/53 | same | E2M3 | 545 / 550 / 568 |
+| E2M3 Rest for the Wicked | 7/7 | 5/5 | 50/50 | 64/64 | same | E2M4 | 553 / 571 / 626 |
+| E2M4 The Overlooked Hotel | 34/34 | 19 found of 17 (19 objects send "secret found": map data, the game counts each sender) | 102/103 (type 136, not an item the game knows) | 130/136 (6 statues) | same | E2M5 | 602 / 614 / 657 |
+| E2M5 The Haunting | 21/21 | 8/8 | 120/120 | 113/113 | same | E2M6 | 623 / 650 / 661 |
+| E2M6 The Cold Rush | 8/8 | 5/5 | 68/68 | 53/53 | same | E2M7 | 543 / 558 / 606 |
+| E2M7 Bowels of the Earth | 3/3 | 2/2 | 73/73 | 106/107 (statue) | same | E2M8 | 577 / 590 / 592 |
+| E2M8 The Lair of Shial (boss) | 0 | 0 | 6/6 | 3/3 | same | episode end: cutscene plays | 490 / 494 / - |
+| E2M9 Thin Ice (secret) | 1/1 | 2/2 | 60/60 | 70/71 (statue) | same | E2M5 (as BLOOD.INI) | 546 / 576 / 658 |
+
+## Episode 3: Farewell to Arms (sha 80100e9)
+
+| Level | Doors | Secrets | Items | Kills after kill-all | Save/load | Exit -> | RSS start / after load / next |
+|---|---|---|---|---|---|---|---|
+| E3M1 Ghost Town | 12/12 | 10 found of 9 (map data, as E2M4) | 64/64 | 50/50 | same | E3M2 | 564 / 569 / 610 |
+| E3M2 The Siege | 8/8 | 3/3 | 59/59 | 86/86 | same | E3M3 | 578 / 592 / 612 |
+| E3M3 Raw Sewage | 9/9 | 5/5 | 55/55 | 61/61 | same | E3M4 | 554 / 559 / 591 |
+| E3M4 The Sick Ward | 14/14 | 5/5 | 43/43 | 58/61 (statues) | same | E3M5 | 568 / 571 / 589 |
+| E3M5 Spare Parts | 11/11 | 4/4 | 64/64 | 56/57 (statue) | same | E3M6 | 546 / 563 / 595 |
+| E3M6 Monster Bait | 14/14 | 5/5 | 85/85 | 63/63 | same | E3M7 | 559 / 574 / 582 |
+| E3M7 The Pit of Cerberus (boss) | 1/1 | 0 | 36/36 | 3/4, then 4/4 (Cerberus: two heads, then one) | same | episode end: cutscene plays | 503 / 507 / - |
+| E3M8 Catacombs (secret) | 8/8 | 6/6 | 64/64 | 113/113 | same | E3M5 | 561 / 579 / 595 |
+
+## Episode 4: Dead Reckoning (sha 80100e9)
+
+| Level | Doors | Secrets | Items | Kills after kill-all | Save/load | Exit -> | RSS start / after load / next |
+|---|---|---|---|---|---|---|---|
+| E4M1 Butchery Loves Company | 5/5 | 5/5 | 32/32 | 29/29 | same | E4M2 | 551 / 555 / 570 |
+| E4M2 Breeding Grounds | 9/9 | 3/3 | 62/63 (a life seed in sector 200, not reached: a closed alcove?) | 65/66 (statue) | same | E4M3 | 547 / 574 / 589 |
+| E4M3 Charnel House | 4/4 | 2/2 | 52/52 | 69/69 | same | E4M4 | 557 / 640 / 640 |
+| E4M4 Crystal Lake | 15/15 | 6/6 | 85/85 | 94/94 | same | E4M5 | 570 / 589 / 599 |
+| E4M5 Fire and Brimstone | 7/7 | 5/5 | 59/59 | 49/52 (statues) | same | E4M6 | 553 / 566 / 615 |
+| E4M6 The Ganglion Depths | 6/6 | 1/1 | 87/87 | 85/91 (statues) | same | E4M7 | 579 / 591 / 609 |
+| E4M7 In the Flesh | 0 | 3/3 | 38/38 | 36/37 (statue) | same | the cutscene to E4M8 | 518 / 528 / - |
+| E4M8 The Hall of the Epiphany (Tchernobog) | 1/1 | 1 found of 0 | 29/29 | 4/4 in a clean run | the sweep's run ended the game early (the rig's sweeps on the boss level) | no exit object: with the bosses dead the end movie plays | 528 / - / - |
+| E4M9 Mall of the Dead (secret) | 5/5 | 5/5 | 48/48 | 91/94 (statues) | same | E4M5 | 557 / 572 / 595 |
+
+Also checked, E2-E4 and generally:
+- A save made in E1M2 loaded from E1M5 (console `load`): back in E1M2 with
+  what was carried. A save loaded from the main menu by taps (LOAD GAME, a
+  tap on the save): loads.
+- Load Game's save pictures were noise on OpenGL ES: fixed (sha 1475055,
+  see the commit). The Vulkan path (the phone's default), tried in the rig
+  with lavapipe: the game, the classic bar, a CAMERA photo and the save
+  picture all right.
+- Sound (OpenAL to a file, not -nosound): sounds start (ambient, doors,
+  thunder), the output isn't silent; all ten of Caleb's cheat lines
+  (734-741, 3038, 3049) are found and play.
+- Swimming by the view (E1M4's water, ios_rigwater_blood): looking up 30-45
+  degrees with the stick forward rises to the surface and out into the air
+  (then sinks back, as JUMP does); looking down sinks to the bottom; level
+  swims level. JUMP still swims up.
+- Every episode's end: the end cutscene plays (E1M7, E2M8, E3M7, E4M8).
 
 Not checked on E1: sounds and Caleb's lines; fighting and the monsters'
 AI by play; guns akimbo firing (row on only); swimming by the view and the
