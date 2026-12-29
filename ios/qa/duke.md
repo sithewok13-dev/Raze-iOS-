@@ -340,7 +340,7 @@ in 15 more stages.
 
 ## Real fights and walked routes (one level per episode)
 
-Fights (god mode, no kill command; `ios_rigtour_duke aim` turns Duke to
+Fights (god mode, no kill command; `ios_qatour_duke aim` turns Duke to
 the nearest living enemy, four weapons per enemy, five enemies a level):
 E1L1 11 kills, E2L1 6, E3L1 11, E4L1 11, E5L2 18. Fought: LizTroopers
 (and their stay-put, ducking and jetpack kinds), LizMen, drones,
@@ -349,7 +349,7 @@ commanders, rotating guns. They shoot back, flinch, die and gib, with
 their sounds (6-16 different ones a level); underwater tint, rockets,
 devastator fire, pipe bombs all look right. No errors.
 
-Routes walked (`ios_rigtour_duke door n` / `lift n`: Duke put in front of
+Routes walked (`ios_qatour_duke door n` / `lift n`: Duke put in front of
 a door or in a lift, then USE and the stick): 11 doors opened and walked
 through by the stick (E1L1 3, E2L1 2, E3L1 1, E4L1 2, E5L2 3: the
 sectors he passes logged), 7 of 8 lifts ridden (E2L1's warp elevators
