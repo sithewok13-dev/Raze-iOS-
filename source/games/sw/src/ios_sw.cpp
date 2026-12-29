@@ -319,6 +319,7 @@ CCMD(ios_riginv_sw)
 // script. ios_rigstat_sw; ios_riglist_sw <exits|keys|secrets|enemies>;
 // ios_riggo_sw <exits|keys|secrets|enemies> <i> [back]; ios_rigwarp_sw x y z [yaw]
 void DoPlayerTeleportToSprite(DSWPlayer* pp, DVector3& pos, DAngle ang);
+SECTOR_OBJECT* PlayerOnObject(sectortype* sect_match);
 
 #include <malloc.h>
 static long RigHeapKB() { return (long)(mallinfo2().uordblks / 1024); }
@@ -356,6 +357,17 @@ static void RigCollect(const char* kind, TArray<RigSpot>& out)
 			{
 				auto c = RigSectCenter(&sect);
 				out.Push({ DVector3(c, sect.floorz), nullAngle, false, FStringf("sector %d hitag %d", sectindex(&sect), sect.hitag), true, &sect });
+			}
+	}
+	else if (!stricmp(kind, "vehicles"))
+	{
+		// where USE takes the controls of a tank, a boat or a gun (SECTFX_OPERATIONAL)
+		for (auto& sect : sector)
+			if (sect.extra & SECTFX_OPERATIONAL)
+			{
+				auto c = RigSectCenter(&sect);
+				auto sop = PlayerOnObject(&sect);
+				out.Push({ DVector3(c, sect.floorz), nullAngle, false, FStringf("sector %d object %d track %d", sectindex(&sect), sop ? int(sop - SectorObject) : -1, sop ? sop->track : -1), true, &sect });
 			}
 	}
 	else if (!stricmp(kind, "secrets"))
@@ -422,6 +434,7 @@ CCMD(ios_rigstat_sw)
 	{ SWStatIterator it(STAT_ENEMY); while (it.Next()) enemies++; }
 	{ SWStatIterator it(STAT_ITEM); while (it.Next()) items++; }
 	{ SWSpriteIterator it; while (it.Next()) actors++; }
+	Printf("rigstat drive %d ", pp->sop_control ? int(pp->sop_control - SectorObject) : -1);
 	Printf("rigstat map %s (%s) lvl %d pos %.1f %.1f %.1f yaw %.0f sect %d health %d armor %d weapon %d kills %d/%d secrets %d/%d keys %d%d%d%d%d%d%d%d enemies %d items %d actors %d flags %x heap %ld rss %ld\n",
 		currentLevel->labelName.GetChars(), currentLevel->DisplayName(), currentLevel->levelNumber,
 		act->spr.pos.X, act->spr.pos.Y, act->spr.pos.Z, act->spr.Angles.Yaw.Degrees(), pp->insector() ? sectindex(pp->cursector) : -1,
@@ -469,6 +482,16 @@ CCMD(ios_riggo_sw)
 				sectortype* sect = nullptr;
 				updatesectorz(q, &sect);
 				if (!sect) continue;
+				// (room round it: not hard by a wall, where the player is pushed off the map)
+				bool room = true;
+				for (int c = 0; c < 4 && room; c++)
+				{
+					sectortype* s2 = sect;
+					DVector3 qc(q.XY() + DAngle::fromDeg(c * 90 + 45).ToVector() * 20, q.Z);
+					updatesectorz(qc, &s2);
+					if (!s2 || fabs(getflorzofslopeptr(s2, qc.XY()) - getflorzofslopeptr(sect, q.XY())) > 24) room = false;
+				}
+				if (!room) continue;
 				double fz = getflorzofslopeptr(sect, q.XY());
 				double drop = fz - s.pos.Z;
 				if (drop < -16 || drop > 80) continue;
