@@ -62,6 +62,7 @@
 
 #include <chrono>
 #include <thread>
+#include <time.h>
 #include "ioscamera.h"
 #include "../../ios/iosCamera.h"
 #include "c_cvars.h"
@@ -834,7 +835,11 @@ void MainLoop ()
 			// black and stuck on return); wait for it to come back
 			{
 				extern bool AppActive;
-				const uint64_t tAway = AppActive ? 0 : I_msTime();
+				// (the time away by CLOCK_MONOTONIC, which on Apple keeps
+				// counting while the phone sleeps: locked, the app frozen;
+				// the engine's own clock may not)
+				auto awayMs = []() { timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return uint64_t(ts.tv_sec) * 1000 + uint64_t(ts.tv_nsec) / 1000000; };
+				const uint64_t tAway = AppActive ? 0 : awayMs();
 				while (!AppActive)
 				{
 					// (in the run loop, never asleep, as every wait on the
@@ -844,7 +849,7 @@ void MainLoop ()
 				}
 				// (Added: LAN games: away longer than the others wait, it's
 				// over: they went on without this phone)
-				if (netgame && tAway && I_msTime() - tAway >= 30000)
+				if (netgame && tAway && awayMs() - tAway >= 30000)
 				{
 					Net_LeaveNetwork();
 					Printf(PRINT_HIGH, "Away too long: the network game went on without you\n");
