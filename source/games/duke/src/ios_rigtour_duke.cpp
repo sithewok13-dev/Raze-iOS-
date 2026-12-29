@@ -326,6 +326,22 @@ CCMD(ios_rigtour_duke)
 		Printf("rigtour killall %d\n", n);
 		return;
 	}
+	if (!stricmp(sub, "nudge") && argv.argc() >= 5)
+	{
+		// moved sideways (right of the view) and forward, and turned (degrees)
+		auto pact = p->GetActor();
+		const DAngle yaw = pact->spr.Angles.Yaw;
+		const DVector2 fwd = yaw.ToVector(), right(-fwd.Y, fwd.X);
+		const DVector2 xy = pact->spr.pos.XY() + right * -atof(argv[2]) + fwd * atof(argv[3]);
+		auto sect = pact->sector();
+		updatesector(xy, &sect);
+		if (sect) { pact->spr.pos.SetXY(xy); ChangeActorSect(pact, sect); p->cursector = sect; }
+		pact->spr.Angles.Yaw = yaw + DAngle::fromDeg(atof(argv[4]));
+		pact->backuploc();
+		pact->backupang();
+		Printf("rigtour nudge to %.1f %.1f yaw %.1f\n", pact->spr.pos.X, pact->spr.pos.Y, pact->spr.Angles.Yaw.Degrees());
+		return;
+	}
 	if (!stricmp(sub, "onto") && argv.argc() >= 3)
 	{
 		// the player put exactly where the n-th enemy is (no checks): a
