@@ -117,7 +117,7 @@ noise), PowerSlave 540: all under a 1.5 GB budget (half of ~3 GB, a
 6 GB phone's app limit, an assumption). Duke 6X with the budget: 1.28
 GB.
 
-**Redneck at DETAIL 6X: big find, capped** (commit after f1a67f0): one
+**Redneck at DETAIL 6X: big find, capped** (1392669): one
 level's textures 1.8-2.4 GB, RSS 2.3-3.3 GB with the budget's drop (it
 dropped the old set, then the precache made the whole new one); 4X ~830
 MB a level, RSS 1.4 GB. Now the precache stops at the budget and a
@@ -125,6 +125,25 @@ mid-level max (ios_texmax 1024 MB, or the phone low) drops them: 6X E1L1-
 E1L4 RSS peak 1.26 GB, 380-650 MB of textures a level (standing at the
 start; real play adds up to the max). Not measured: the phone's own
 numbers, real play.
+
+Vulkan (lavapipe), Redneck 4X with ios_texmax 200: the precache stop,
+three mid-level drops, a memory warning and `ios_memflush` mid-level: no
+error, ran to the end, the level drawn right 3 s after the drops. Vulkan
+frees through its delete list (frames in flight) and the materials'
+descriptor sets go the same way (read: `VkTextureImage::Reset`,
+`FGameTexture::CleanHardwareData`). VMA's total falls a frame later.
+
+## Not checked
+
+- Anything on the phone or Metal (MoltenVK): only the rig (Mesa OpenGL
+  ES, lavapipe Vulkan). The footprint line in i_ios.mm isn't compile-
+  checked yet (CI asked of the lead).
+- Rides Again, Duke's add-ons, NAM / WW2GI, Blood's Cryptic Passage, SW's
+  Wanton Destruction / Twin Dragon, other editions' data.
+- Real play through levels (the rig stands at the start), so a level's
+  texture count is the precache's plus what's in view there.
+- The overlay's UIKit pictures (IOSTouch.m, iosPhotos.mm): read only.
+- LAN games: the code read only, no run.
 
 ## Network code (read only)
 
