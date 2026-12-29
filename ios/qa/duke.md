@@ -259,7 +259,10 @@ is the memory member's (team/memory c3b9f94 + 1392669, on team/join: a
 texture budget at each level's precache, a cap at high DETAIL, the iOS
 memory warning). A version of mine (free what the new level doesn't use)
 was reverted so the join keeps one; with it: 852-855 MB at original,
-1129-1238 MB at 4X, both flat. Numbers on team/join: see below.
+1129-1238 MB at 4X, both flat. The same runs on team/join (f86ca16, the
+memory member's fix): original 606 MB -> 779 MB after the first pass,
+811 MB peak on the second; 4X 706 MB -> 1109 MB peak, about 1000 MB at
+the end. Lower than mine on both, so mine isn't needed.
 
 ## Leftovers
 
@@ -322,3 +325,15 @@ and the soar, cheat rows, a quick save, Noclip off.
   (alive in the void, then dead), the load dead, USE reloading it. After:
   "Can't save now" twice, "No quick save yet", USE restarts the level
   alive. Redneck shares this code: not tried there (no data here).
+
+## The camera and the automap
+
+The lead's question: do the selfie's, the freeze's and the cinematic
+burst's views mark parts of the level as seen on the automap? Counted
+before a stage, at its end and after (seen sectors, walls, and sprites
+marked seen): 12 stages in E1L1, E2L1, E3L1 and E5L2, never a change, and
+the level hash equal each time. The sprites' mark was already held back
+while the camera hides the HUD (`hw_drawinfo.cpp`); walls and sectors
+weren't marked by those views here. No fix: nothing to show before and
+after. The cstat2 change once seen in E2L1 (episode 2) didn't come back
+in 15 more stages.
