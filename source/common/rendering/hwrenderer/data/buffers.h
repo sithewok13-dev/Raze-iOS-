@@ -63,10 +63,17 @@ protected:
 	size_t buffersize = 0;
 	void *map = nullptr;
 public:
+#ifdef RAZE_TOUCH
+	// Added: live buffers, any backend (ios_mem)
+	static inline int iosLiveCount = 0;
+	IBuffer() { iosLiveCount++; }
+	virtual ~IBuffer() { iosLiveCount--; }
+#else
 	IBuffer() = default;
+	virtual ~IBuffer() = default;
+#endif
 	IBuffer(const IBuffer &) = delete;
 	IBuffer &operator=(const IBuffer &) = delete;
-	virtual ~IBuffer() = default;
 
 	virtual void SetData(size_t size, const void *data, BufferUsageType type) = 0;
 	virtual void SetSubData(size_t offset, size_t size, const void *data) = 0;

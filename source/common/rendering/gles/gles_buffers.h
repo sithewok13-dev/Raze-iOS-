@@ -23,6 +23,13 @@ protected:
 
 	bool isData = false;
 	char *memory = nullptr;
+#ifdef RAZE_TOUCH
+	size_t iosBytes = 0;	// Added: this buffer's bytes (ios_mem)
+public:
+	static inline int64_t iosLiveBytes = 0;	// Added: all of them
+protected:
+	void IOSCount(size_t n) { iosLiveBytes += (int64_t)n - (int64_t)iosBytes; iosBytes = n; }
+#endif
 
 	GLBuffer(int usetype);
 	~GLBuffer();

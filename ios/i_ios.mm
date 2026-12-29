@@ -554,6 +554,9 @@ extern "C" void* IOS_VulkanGetInstanceProcAddr()
 // waits for the screen and the GPU), and how evenly the screen really showed
 // them (Vulkan with VK_GOOGLE_display_timing)
 #include "IOSPacer.h"
+#include "IOSMem.h"
+#include <mach/mach.h>
+#include <os/proc.h>
 static uint64_t IOS_Ns()
 {
 	return clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
@@ -565,6 +568,23 @@ extern uint64_t iosVkAcquireNs, iosVkGpuWaitNs; // (Vulkan: vk_commandbuffer.cpp
 extern "C" int IOSTouch_MaxFps(void);
 extern "C" int IOSTouch_LookStats(char* str, int size);
 static IOSPacer iosPacer;
+
+// The memory iOS counts against the app (phys_footprint, what it kills apps
+// by), its peak, and what os_proc_available_memory says is left (IOSMem.cpp)
+extern "C" void IOS_MemFootprint(int64_t* pFootprint, int64_t* pAvailable, int64_t* pPeak)
+{
+	*pFootprint = *pPeak = 0;
+	*pAvailable = -1;
+	task_vm_info_data_t info;
+	mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+	if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&info, &count) == KERN_SUCCESS)
+	{
+		if (count >= TASK_VM_INFO_REV1_COUNT) *pFootprint = (int64_t)info.phys_footprint;
+		else *pFootprint = (int64_t)info.resident_size;
+		if (count >= TASK_VM_INFO_REV3_COUNT) *pPeak = (int64_t)info.ledger_phys_footprint_peak;
+	}
+	*pAvailable = (int64_t)os_proc_available_memory();
+}
 
 extern "C" void IOS_PerfFrame(uint64_t capNs, uint64_t ticsNs, uint64_t inputNs, uint64_t drawNs, bool inLevel)
 {
@@ -629,6 +649,10 @@ extern "C" void IOS_PerfFrame(uint64_t capNs, uint64_t ticsNs, uint64_t inputNs,
 		// the look's timing, when there was a drag (IOSTouch.m)
 		char look[512];
 		if (IOSTouch_LookStats(look, sizeof(look))) printf("%s\n", look);
+		// the memory (IOSMem.cpp: the footprint iOS goes by, what is left)
+		char mem[400];
+		IOS_MemLine(mem, sizeof(mem));
+		printf("iOS: %s\n", mem);
 		fflush(stdout);
 		tStart = now;
 		frames = calls = 0;

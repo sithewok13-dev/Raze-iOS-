@@ -160,6 +160,13 @@ unsigned int FHardwareTexture::CreateTexture(unsigned char * buffer, int w, int 
 	}
 
 	glTexImage2D(GL_TEXTURE_2D, 0, texformat, rw, rh, 0, sourcetype, GL_UNSIGNED_BYTE, buffer);
+#ifdef RAZE_TOUCH
+	// Added: count the GPU bytes (a third more with mipmaps, below)
+	iosLiveBytes -= iosBytes;
+	iosBytes = (size_t)rw * rh * (glTextureBytes == 1 ? 1 : 4);
+	if (mipmap && TexFilter[gl_texture_filter].mipmapping) iosBytes += iosBytes / 3;
+	iosLiveBytes += iosBytes;
+#endif
 
 	if (gles.glesMode != GLES_MODE_GLES)
 	{
@@ -212,6 +219,9 @@ uint8_t* FHardwareTexture::MapBuffer()
 FHardwareTexture::~FHardwareTexture() 
 { 
 	if (glTexID != 0) glDeleteTextures(1, &glTexID);
+#ifdef RAZE_TOUCH
+	iosLiveBytes -= iosBytes;	// Added
+#endif
 
 	if (texBuffer)
 		delete[] texBuffer;
@@ -346,3 +356,8 @@ bool FHardwareTexture::BindOrCreate(FTexture *tex, int texunit, int clampmode, i
 }
 
 }
+
+#ifdef RAZE_TOUCH
+// Added: the GLES textures' bytes, for ios_mem (ios/IOSGame.cpp)
+int64_t IOS_GLESTextureBytes() { return OpenGLESRenderer::FHardwareTexture::iosLiveBytes; }
+#endif

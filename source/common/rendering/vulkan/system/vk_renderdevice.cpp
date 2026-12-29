@@ -669,3 +669,31 @@ extern "C" int iosCapture_ReadFrameVulkan(int w, int h, unsigned char* p)
 	return fb ? fb->IOSReadFrame(w, h, p) : 0;
 }
 #endif
+
+#ifdef RAZE_TOUCH
+// Added: the Vulkan memory the allocator holds, for ios_mem (ios/IOSMem.cpp):
+// the bytes in use by allocations, the bytes of the memory blocks behind them
+// (what the GPU, and on iOS the app's footprint, pays) and the allocations.
+// False when the renderer isn't Vulkan.
+bool IOS_VulkanMemory(int64_t* pAllocBytes, int64_t* pBlockBytes, int* pAllocs)
+{
+	auto fb = dynamic_cast<VulkanRenderDevice*>(screen);
+	if (!fb || !fb->device || !fb->device->allocator) return false;
+	// (the budgets: kept up to date by the allocator, cheap to read, unlike
+	// vmaCalculateStatistics, which walks every block: this runs in the 5 s log)
+	const VkPhysicalDeviceMemoryProperties* props = nullptr;
+	vmaGetMemoryProperties(fb->device->allocator, &props);
+	if (!props) return false;
+	VmaBudget budgets[VK_MAX_MEMORY_HEAPS];
+	vmaGetHeapBudgets(fb->device->allocator, budgets);
+	*pAllocBytes = *pBlockBytes = 0;
+	*pAllocs = 0;
+	for (uint32_t i = 0; i < props->memoryHeapCount && i < VK_MAX_MEMORY_HEAPS; i++)
+	{
+		*pAllocBytes += (int64_t)budgets[i].statistics.allocationBytes;
+		*pBlockBytes += (int64_t)budgets[i].statistics.blockBytes;
+		*pAllocs += (int)budgets[i].statistics.allocationCount;
+	}
+	return true;
+}
+#endif

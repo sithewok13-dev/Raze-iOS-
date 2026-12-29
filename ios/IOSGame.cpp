@@ -15,6 +15,7 @@
 #include "IOSPicker.h"
 #include "iosCamera.h"
 #include "IOSIconLook.h"
+#include "IOSMem.h"
 
 #include <sys/stat.h>
 #include <vector>
@@ -656,6 +657,10 @@ void IOSGame_LevelLeaving(int iGameAction)
 void IOSGame_LevelStarted()
 {
 	levelStarts++;
+	// the memory as each level starts, for the log (IOSMem.cpp)
+	char mem[400];
+	IOS_MemLine(mem, sizeof(mem));
+	Printf(PRINT_NONOTIFY, "iOS: level start %d (%s): %s\n", levelStarts, currentLevel ? currentLevel->labelName.GetChars() : "-", mem);
 	auto part = Part();
 	if (part && part->Reset) part->Reset();
 }

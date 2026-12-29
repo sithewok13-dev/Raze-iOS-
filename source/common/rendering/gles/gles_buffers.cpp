@@ -82,6 +82,9 @@ GLBuffer::~GLBuffer()
 
 	if (memory)
 		delete[] memory;
+#ifdef RAZE_TOUCH
+	IOSCount(0);	// Added
+#endif
 }
 
 void GLBuffer::Bind()
@@ -123,6 +126,9 @@ void GLBuffer::SetData(size_t size, const void* data, BufferUsageType usage)
 	}
 
 	buffersize = size;
+#ifdef RAZE_TOUCH
+	IOSCount(size);	// Added
+#endif
 	InvalidateBufferState();
 }
 
@@ -224,6 +230,9 @@ void GLBuffer::Resize(size_t newsize)
 			memory = memoryNew;
 
 			buffersize = newsize;
+#ifdef RAZE_TOUCH
+			IOSCount(newsize);	// Added
+#endif
 		}
 		else
 		{
@@ -341,3 +350,7 @@ GLIndexBuffer::GLIndexBuffer() : GLBuffer(GL_ELEMENT_ARRAY_BUFFER) {}
 GLDataBuffer::GLDataBuffer(int bindingpoint, bool is_ssbo) : GLBuffer(0), mBindingPoint(bindingpoint) {}
 
 }
+#ifdef RAZE_TOUCH
+// Added: the GLES buffers' bytes, for ios_mem (ios/IOSGame.cpp)
+int64_t IOS_GLESBufferBytes() { return OpenGLESRenderer::GLBuffer::iosLiveBytes; }
+#endif

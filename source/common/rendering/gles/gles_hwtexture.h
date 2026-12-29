@@ -46,6 +46,12 @@ private:
 
 	int glTextureBytes;
 	bool mipmapped = false;
+#ifdef RAZE_TOUCH
+	size_t iosBytes = 0;	// Added: this texture's GPU bytes (ios_mem)
+public:
+	static inline int64_t iosLiveBytes = 0;	// Added: all of them
+private:
+#endif
 
 	int GetDepthBuffer(int w, int h);
 

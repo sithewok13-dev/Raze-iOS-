@@ -14,8 +14,15 @@ public:
 		MAX_TEXTURES = 16
 	};
 
+#ifdef RAZE_TOUCH
+	// Added: live hardware textures, any backend (ios_mem)
+	static inline int iosLiveCount = 0;
+	IHardwareTexture() { iosLiveCount++; }
+	virtual ~IHardwareTexture() { iosLiveCount--; }
+#else
 	IHardwareTexture() = default;
 	virtual ~IHardwareTexture() = default;
+#endif
 
 	virtual void AllocateBuffer(int w, int h, int texelsize) = 0;
 	virtual uint8_t *MapBuffer() = 0;

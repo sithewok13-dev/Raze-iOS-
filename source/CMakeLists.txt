@@ -1513,6 +1513,7 @@ if( RAZE_TOUCH )
 	set( TOUCH_SOURCES
 		../ios/IOSGame.cpp
 		../ios/IOSIconLook.cpp
+		../ios/IOSMem.cpp
 		../ios/IOSNet.c
 		../ios/IOSPad.cpp
 		../ios/IOSTouchLayout.c )
