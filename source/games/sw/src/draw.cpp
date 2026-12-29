@@ -60,6 +60,9 @@ Prepared for public release: 03/28/2005 - Charlie Wiederhold, 3D Realms
 #include "models/modeldata.h"
 
 #include "buildtiles.h"
+#ifdef RAZE_TOUCH
+#include "../../../../ios/IOSGame.h" // Added: the iOS touch controls
+#endif
 
 extern DCoreActor* wall_to_sprite_actors[8];
 
@@ -1365,7 +1368,13 @@ void drawscreen(DSWPlayer* pp, double interpfrac, bool sceneonly)
     RestoreInterpolations();
     if (cl_sointerpolation) so_restoreinterpolations();
 
-    if (paused && !M_Active())
+    bool bShowPaused = paused && !M_Active();
+#ifdef RAZE_TOUCH
+    // Added: not while the touch controls hold the game still (the weapon
+    // wheel, the cheat menu, LEVEL...): no "Paused" there; the pause key still shows it
+    if (IOSGame_HoldsGame()) bShowPaused = false;
+#endif
+    if (bShowPaused)
     {
         auto str = GStrings.GetString("Game Paused");
         auto font = PickSmallFont(str);
