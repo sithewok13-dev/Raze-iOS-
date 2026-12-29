@@ -1029,6 +1029,9 @@ static void operateweapon(DDukePlayer* const p, ESyncBits actions)
 
 			auto spawned = CreateActor(p->cursector, pact->getPosWithOffsetZ() + pact->spr.Angles.Yaw.ToVector() * 16, DukePipeBombClass, -16, DVector2(0.140625, 0.140625),
 				pact->spr.Angles.Yaw, vel + p->hbomb_hold_delay * 2, zvel, pact, STAT_ACTOR);
+#ifdef RAZE_TOUCH
+			if (spawned) { // Added: none outside the map (Noclip into the void): Redneck's dynamite checks too
+#endif
 
 			if (isNam())
 			{
@@ -1047,6 +1050,9 @@ static void operateweapon(DDukePlayer* const p, ESyncBits actions)
 				spawned->spr.Angles.Yaw += DAngle180;
 				spawned->vel *= 1./3.;
 			}
+#ifdef RAZE_TOUCH
+			} // Added
+#endif
 
 			p->hbomb_on = 1;
 
