@@ -844,7 +844,9 @@ class ExhumedStatusBar : RazeStatusBar
 		none.SetInvalid();
 		IOSPool(0, IOSTex("#00791"), frame, none, 50);
 		IOSNum(0, pp.nMagic / 10, "tablet", 36);
-		static const string ammoicons[] = { "", "AmmoSpriteMagnum", "AmmoSpriteM60_1", "AmmoSpriteFuel", "AmmoSpriteGrenade", "AmmoSpriteCobra", "" };
+		// (the ring of Ra's ammo has no picture of its own: its pickup, the
+		// gauntlet, tile 3455; the status bar counts its ammo as the others')
+		static const string ammoicons[] = { "", "AmmoSpriteMagnum", "AmmoSpriteM60_1", "AmmoSpriteFuel", "AmmoSpriteGrenade", "AmmoSpriteCobra", "#03455" };
 		int w = pp.nCurrentWeapon;
 		if (w > 0 && w < ammoicons.Size() && ammoicons[w] != "")
 		{
