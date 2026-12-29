@@ -225,7 +225,19 @@ void OpenGLFrameBuffer::CopyScreenToBuffer(int width, int height, uint8_t* scr)
 
 	// strictly speaking not needed as the glReadPixels should block until the scene is rendered, but this is to safeguard against shitty drivers
 	glFinish();
-	glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, scr);
+	// Added: OpenGL ES only promises GL_RGBA reads (GL_RGB is refused:
+	// GL_INVALID_OPERATION, and the save's picture was left unset); read
+	// RGBA and pack it to RGB
+	TArray<uint8_t> rgba(width * height * 4, true);
+	glPixelStorei(GL_PACK_ALIGNMENT, 1);
+	glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba.Data());
+	glPixelStorei(GL_PACK_ALIGNMENT, 4);
+	for (int i = 0; i < width * height; i++)
+	{
+		scr[i * 3 + 0] = rgba[i * 4 + 0];
+		scr[i * 3 + 1] = rgba[i * 4 + 1];
+		scr[i * 3 + 2] = rgba[i * 4 + 2];
+	}
 }
 
 //===========================================================================
@@ -424,9 +436,15 @@ TArray<uint8_t> OpenGLFrameBuffer::GetScreenshotBuffer(int &pitch, ESSType &colo
 	// We cannot rely on SCREENWIDTH/HEIGHT here because the output may have been scaled.
 	TArray<uint8_t> pixels;
 	pixels.Resize(viewport.width * viewport.height * 3);
-	glPixelStorei(GL_PACK_ALIGNMENT, 1);
-	glReadPixels(viewport.left, viewport.top, viewport.width, viewport.height, GL_RGB, GL_UNSIGNED_BYTE, &pixels[0]);
-	glPixelStorei(GL_PACK_ALIGNMENT, 4);
+	{
+		// Added: GL_RGBA, packed to RGB (OpenGL ES refuses GL_RGB reads)
+		TArray<uint8_t> rgba(viewport.width * viewport.height * 4, true);
+		glPixelStorei(GL_PACK_ALIGNMENT, 1);
+		glReadPixels(viewport.left, viewport.top, viewport.width, viewport.height, GL_RGBA, GL_UNSIGNED_BYTE, rgba.Data());
+		glPixelStorei(GL_PACK_ALIGNMENT, 4);
+		for (int i = 0; i < viewport.width * viewport.height; i++)
+			for (int c = 0; c < 3; c++) pixels[i * 3 + c] = rgba[i * 4 + c];
+	}
 
 	// Copy to screenshot buffer:
 	int w = SCREENWIDTH;
