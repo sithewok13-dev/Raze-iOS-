@@ -104,6 +104,7 @@ void CreateVertexMap()
 		// 2x number of sectors is currently the upper bound for the number of associated heights.
 		newvert->heightlist = (float*)sectionArena.Alloc(sectors.Size() * sizeof(float));
 
+#ifndef RAZE_TOUCH
 		// create the inverse map to assign vertices to sectors. This is needed by the dirty marking code.
 		for (unsigned ii = 0; ii < sector.Size(); ii++)
 		{
@@ -118,7 +119,29 @@ void CreateVertexMap()
 				verticespersector[sec][countpersector[sec]++] = ii;
 			}
 		}
+#endif
 	}
+#ifdef RAZE_TOUCH
+	// Added: the inverse map once, after all the vertices are made. Upstream
+	// builds it inside the loop above, again for every vertex: an arena block
+	// per sector each time, so memory grows with vertices x sectors (176 MB for
+	// Duke's E5L3, kept by the arena for the rest of the run) and the load's
+	// time with vertices x (sectors + vertices). The result is the same.
+	// create the inverse map to assign vertices to sectors. This is needed by the dirty marking code.
+	for (unsigned ii = 0; ii < sector.Size(); ii++)
+	{
+		auto sdata = (int*)sectionArena.Alloc(countpersector[ii] * sizeof(int));
+		verticespersector[ii].Set(sdata, countpersector[ii]);
+		countpersector[ii] = 0;
+	}
+	for (unsigned ii = 0; ii < vertices.Size(); ii++)
+	{
+		for (auto sec : vertices[ii].sectors)
+		{
+			verticespersector[sec][countpersector[sec]++] = ii;
+		}
+	}
+#endif
 #if 0
 	for (unsigned i = 0; i < vertices.Size(); i++)
 	{
