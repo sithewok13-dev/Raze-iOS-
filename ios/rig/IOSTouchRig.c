@@ -32,6 +32,7 @@
                        items, the cheat menu's rows) appended to TOUCHRIG_DUMP as one JSON line
      cheatrow <i>      a row of the open cheat menu (CHEAT tapped) tapped
      cheatrows         the cheat menu's rows and which are on
+     (TOUCHRIG_EARLY=1: the script clock starts at the first frame, not play)
      xshot <png>       the X screen (RIGDISPLAY) as a picture
      quit              ends the run
    The HUD's settings are kept in $HOME/.iosrig-hud.
@@ -534,7 +535,8 @@ int IOSTouch_Update(void *pSDLWindow, int iMode, const IOSTouchHud *pHud, unsign
     IOSTouch_ResetTouches(iMode == IOSTOUCH_GAMEPLAY);
   }
   const double now = IOSTouchRig_Now();
-  if (iMode == IOSTOUCH_GAMEPLAY && _rigT0 < 0) _rigT0 = now;
+  /* (TOUCHRIG_EARLY=1: the clock from the first frame drawn, menus and title too) */
+  if ((iMode == IOSTOUCH_GAMEPLAY || getenv("TOUCHRIG_EARLY")) && _rigT0 < 0) _rigT0 = now;
   if (_rigInit && IOSTouch_LayoutKey() != _iLaidOutKey) RigLayout(); // (the HUD, CAMERA or CHEAT changed: as the view's setNeedsLayout)
   if (iMode != IOSTOUCH_HIDDEN) {
     IOSTouch_TickHolds(now);

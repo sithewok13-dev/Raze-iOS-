@@ -460,6 +460,8 @@ CCMD(ios_rigkill_blood)
 
 static int sweepKind = 0, sweepIndex = 0, sweepNext = 0, sweepOK = 0, sweepBad = 0;
 static TArray<int> sweepList;
+static bool sweepAll = false;
+static void RigSweepStart(const char* kind);
 static double sweepZ[2];
 
 static void RigPlace(DBloodActor* act, const DVector3& pos)
@@ -467,6 +469,13 @@ static void RigPlace(DBloodActor* act, const DVector3& pos)
 	SetActorZ(act, pos);
 	act->backuploc();
 	act->vel.Zero();
+}
+
+// (in a given sector: an item in a closed cupboard overlapping another room)
+static void RigPlaceIn(DBloodActor* act, const DVector3& pos, sectortype* sect)
+{
+	RigPlace(act, pos);
+	if (sect && act->sector() != sect) ChangeActorSect(act, sect);
 }
 
 static DBloodActor* RigSprite(int index)
@@ -491,16 +500,22 @@ static void RigEmpty(DBloodPlayer* pPlayer)
 CCMD(ios_rigsweep_blood)
 {
 	if (argv.argc() < 2) return;
+	sweepAll = !stricmp(argv[1], "all");
+	RigSweepStart(sweepAll ? "doors" : argv[1]);
+}
+
+static void RigSweepStart(const char* kind)
+{
 	sweepList.Clear();
 	sweepIndex = sweepOK = sweepBad = 0;
 	sweepNext = gametic + 2;
-	if (!stricmp(argv[1], "items"))
+	if (!stricmp(kind, "items"))
 	{
 		sweepKind = 1;
 		BloodStatIterator it(kStatItem);
 		while (auto a = it.Next()) if (!(a->spr.flags & 32)) sweepList.Push(a->GetIndex());
 	}
-	else if (!stricmp(argv[1], "secrets"))
+	else if (!stricmp(kind, "secrets"))
 	{
 		sweepKind = 2;
 		for (auto& sect : sector) if (sect.hasX() && sect.xs().txID == kChannelSecretFound) sweepList.Push(sectindex(&sect));
@@ -508,7 +523,7 @@ CCMD(ios_rigsweep_blood)
 		BloodSpriteIterator it;
 		while (auto a = it.Next()) if (a->hasX() && a->xspr.txID == kChannelSecretFound) sweepList.Push(0x200000 | a->GetIndex());
 	}
-	else if (!stricmp(argv[1], "doors"))
+	else if (!stricmp(kind, "doors"))
 	{
 		sweepKind = 3;
 		for (auto& sect : sector)
@@ -516,7 +531,7 @@ CCMD(ios_rigsweep_blood)
 				sweepList.Push(sectindex(&sect));
 	}
 	else sweepKind = 0;
-	Printf("rigsweep %s: %d targets (secrets %d/%d)\n", argv[1], sweepList.Size(), Level.secrets.got, Level.secrets.max);
+	Printf("rigsweep %s: %d targets (secrets %d/%d)\n", kind, sweepList.Size(), Level.secrets.got, Level.secrets.max);
 }
 
 static void RigSweepTick()
@@ -543,17 +558,22 @@ static void RigSweepTick()
 		else if (sweepKind == 3)
 		{
 			auto& sect = sector[t];
-			const bool moved = sect.floorz != sweepZ[0] || sect.ceilingz != sweepZ[1] || sect.xs().busy != 0;
+			// (a decoupled sector only sends its channel; a locked one waits for the level's script)
+			const bool moved = sect.floorz != sweepZ[0] || sect.ceilingz != sweepZ[1] || sect.xs().busy != 0 || sect.xs().decoupled || sect.xs().locked;
 			if (moved || sect.type == kSectorSlide || sect.type == kSectorRotate || sect.type == kSectorSlideMarked || sect.type == kSectorRotateMarked)
 				sweepOK += moved, sweepBad += !moved;
 			else sweepBad++;
-			if (!moved) Printf("rigsweep door NOT moving: s %d type %d busy %d floor %.1f ceil %.1f\n", t, sect.type, sect.xs().busy, sect.floorz, sect.ceilingz);
+			if (!moved) { auto& x = sect.xs(); Printf("rigsweep door NOT moving: s %d type %d busy %d floor %.1f ceil %.1f state %d locked %d key %d once %d triggered %d rx %d tx %d cmd %d busyA %d\n", t, sect.type, x.busy, sect.floorz, sect.ceilingz,
+					x.state, x.locked, x.Key, x.triggerOnce, x.isTriggered, x.rxID, x.txID, x.command, x.busyTimeA); }
 		}
 	}
 	if (sweepIndex >= (int)sweepList.Size())
 	{
 		Printf("rigsweep done: kind %d targets %d ok %d bad %d secrets %d/%d kills %d/%d\n", sweepKind, sweepList.Size(), sweepOK, sweepBad, Level.secrets.got, Level.secrets.max, Level.kills.got, Level.kills.max);
+		const int k = sweepKind;
 		sweepKind = 0;
+		if (sweepAll && k > 1) RigSweepStart(k == 3 ? "secrets" : "items");
+		else if (sweepAll) { sweepAll = false; Printf("rigsweep all done\n"); }
 		return;
 	}
 	const int t = sweepList[sweepIndex++];
@@ -562,7 +582,7 @@ static void RigSweepTick()
 		auto a = RigSprite(t);
 		if (!a) return;
 		RigEmpty(pPlayer);
-		RigPlace(act, a->spr.pos.plusZ(-8));
+		RigPlaceIn(act, a->spr.pos.plusZ(-8), a->sector());
 		sweepNext = gametic + 4;
 	}
 	else if (sweepKind == 2)
@@ -596,7 +616,20 @@ CCMD(ios_rigto_blood)
 	if (!act || argv.argc() < 3) return;
 	DVector3 pos = act->spr.pos;
 	DAngle yaw = act->spr.Angles.Yaw;
+	int wantSect = -1;
 	if (argv[1][0] == 'p') { if (auto a = RigSprite(atoi(argv[2]))) pos = a->spr.pos.plusZ(-8); }
+	else if (argv[1][0] == 'f')
+	{
+		// in front of a sprite (a switch on a wall), facing it
+		if (auto a = RigSprite(atoi(argv[2])))
+		{
+			auto dir = a->spr.Angles.Yaw.ToVector();
+			if (!(a->spr.cstat & CSTAT_SPRITE_ALIGNMENT_WALL)) dir = (act->spr.pos.XY() - a->spr.pos.XY()).Unit();
+			pos = DVector3(a->spr.pos.XY() + dir * 40, a->spr.pos.Z);
+			yaw = (-dir).Angle();
+			wantSect = sectindex(a->sector());
+		}
+	}
 	else if (argv[1][0] == 's')
 	{
 		auto& sect = sector[atoi(argv[2])];
@@ -613,12 +646,45 @@ CCMD(ios_rigto_blood)
 		auto c = wal.center() - n * 24;
 		yaw = n.Angle();
 		pos = DVector3(c, wal.sectorp()->floorz - 8);
+		wantSect = sectindex(wal.sectorp());
 	}
 	else if (argv.argc() >= 4) { pos = DVector3(atof(argv[1]), atof(argv[2]), atof(argv[3])); if (argv.argc() > 4) yaw = DAngle::fromDeg(atof(argv[4])); }
 	act->spr.Angles.Yaw = yaw;
 	RigPlace(act, pos);
-	Printf("rigto %.1f %.1f %.1f yaw %.1f sect %d floor %.1f ceil %.1f\n", act->spr.pos.X, act->spr.pos.Y, act->spr.pos.Z, yaw.Degrees(), act->sector() ? sectindex(act->sector()) : -1,
+	Printf("rigto %.1f %.1f %.1f yaw %.1f want %d sect %d floor %.1f ceil %.1f\n", act->spr.pos.X, act->spr.pos.Y, act->spr.pos.Z, yaw.Degrees(), wantSect, act->sector() ? sectindex(act->sector()) : -1,
 		act->sector() ? act->sector()->floorz : 0., act->sector() ? act->sector()->ceilingz : 0.);
+}
+
+// End the level through its own exit, as the player: the first object
+// sending to the normal exit (or the secret one: ios_rigexit_blood 1)
+// pushed or entered (n: the n-th such object)
+CCMD(ios_rigexit_blood)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	auto act = pPlayer ? pPlayer->GetActor() : nullptr;
+	if (!act) return;
+	const int chan = (argv.argc() > 1 && atoi(argv[1])) ? kChannelLevelExitSecret : kChannelLevelExitNormal;
+	int n = argv.argc() > 2 ? atoi(argv[2]) : 0;
+	for (auto& sect : sector) if (sect.hasX() && sect.xs().txID == chan && n-- == 0)
+	{
+		Printf("rigexit go ch %d s %d\n", chan, sectindex(&sect));
+		trTriggerSector(&sect, sect.xs().Enter ? kCmdSectorEnter : kCmdSectorPush, act);
+		return;
+	}
+	for (auto& wal : wall) if (wal.hasX() && wal.xw().txID == chan && n-- == 0)
+	{
+		Printf("rigexit go ch %d w %d\n", chan, wallindex(&wal));
+		trTriggerWall(&wal, kCmdWallPush, act);
+		return;
+	}
+	BloodSpriteIterator it;
+	while (auto a = it.Next()) if (a->hasX() && a->xspr.txID == chan && n-- == 0)
+	{
+		Printf("rigexit go ch %d p %d\n", chan, a->GetIndex());
+		trTriggerSprite(a, kCmdSpritePush, act);
+		return;
+	}
+	Printf("rigexit go ch %d: none\n", chan);
 }
 
 // The Linux test rig's: the player's items, for its log (ITEM)
