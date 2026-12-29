@@ -1580,4 +1580,12 @@ void AIQueen::Draw(RunListEvent* ev)
     seq_PlotSequence(ev->nParam, thisQueen->pActor->nSeqFile, queenSeq->nSeqId, thisQueen->nFrame, queenSeq->nFlags);
 }
 
+#if defined(RAZE_TOUCH) && !defined(RAZE_IOS)
+// Added: the rig's fights read the queen's health (kept in QueenList)
+int IOSRig_QueenHealth(DExhumedActor* act)
+{
+    return QueenList[0].pActor == act ? QueenList[0].nHealth : 0;
+}
+#endif
+
 END_PS_NS

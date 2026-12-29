@@ -367,6 +367,7 @@ CCMD(ios_riggo_exhumed)
 // (statuses 98-125 with health, blocking) and turns the player to the
 // nearest one he can see (the game's own aim does the rest), printing its
 // status, health and distance; "ios_rigfoe_exhumed list" lists them all
+int IOSRig_QueenHealth(DExhumedActor* act);
 CCMD(ios_rigfoe_exhumed)
 {
 	auto pPlayer = getPlayer(myconnectindex);
@@ -382,12 +383,13 @@ CCMD(ios_rigfoe_exhumed)
 		ExhumedStatIterator it(st);
 		while (auto act = it.Next())
 		{
-			if (act->nHealth <= 0 || !(act->spr.cstat & CSTAT_SPRITE_BLOCK_ALL) || !act->sector()) continue;
+			const int health = st == 121 ? IOSRig_QueenHealth(act) : act->nHealth;
+			if (health <= 0 || !(act->spr.cstat & CSTAT_SPRITE_BLOCK_ALL) || !act->sector()) continue;
 			alive++;
 			const double d = (act->spr.pos.XY() - pActor->spr.pos.XY()).Length();
 			const bool vis = cansee(eye, pActor->sector(), act->spr.pos.plusZ(-GetActorHeight(act) / 2), act->sector());
 			if (vis) seen++;
-			if (list) Printf("rigfoe stat %d health %d dist %.0f %s\n", st, act->nHealth, d, vis ? "seen" : "hidden");
+			if (list) Printf("rigfoe stat %d health %d dist %.0f %s\n", st, health, d, vis ? "seen" : "hidden");
 			if (vis && d < bestd) { bestd = d; best = act; }
 		}
 	}
@@ -395,7 +397,7 @@ CCMD(ios_rigfoe_exhumed)
 	{
 		pActor->spr.Angles.Yaw = (best->spr.pos.XY() - pActor->spr.pos.XY()).Angle();
 		pActor->backupang();
-		Printf("rigfoe alive %d seen %d: facing stat %d health %d dist %.0f; you %d\n", alive, seen, best->spr.statnum, best->nHealth, bestd, pPlayer->nHealth);
+		Printf("rigfoe alive %d seen %d: facing stat %d health %d dist %.0f; you %d\n", alive, seen, best->spr.statnum, best->spr.statnum == 121 ? IOSRig_QueenHealth(best) : best->nHealth, bestd, pPlayer->nHealth);
 	}
 	else Printf("rigfoe alive %d seen 0; you %d\n", alive, pPlayer->nHealth);
 }
@@ -415,6 +417,11 @@ CCMD(ios_righurt_exhumed)
 		FString str;
 		for (int a = 0; a < 21; a++) str.AppendFormat(" %d:%u", a, getSequence(pActor->nSeqFile, ids[a])->frames.Size());
 		Printf("righurt seqfile %s action %d frame %d mummy %d:%s\n", pActor->nSeqFile.GetChars(), pActor->nAction, pActor->nFrame, pPlayer->bIsMummified, str.GetChars());
+		return;
+	}
+	if (!stricmp(argv[1], "heal"))
+	{
+		if (pPlayer->nHealth > 0) pPlayer->nHealth = 800;
 		return;
 	}
 	runlist_DamageEnemy(pActor, nullptr, atoi(argv[1]));
