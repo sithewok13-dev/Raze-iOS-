@@ -50,14 +50,14 @@
       ],
       "versions": [
         {
-          "version": "0.1.133",
-          "buildVersion": "133",
-          "marketingVersion": "build 133",
-          "date": "2026-12-24T23:19:36Z",
-          "localizedDescription": "Build 133 · 2026-12-24: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/Raze-iOS-/blob/ios/ios/RELEASE_NOTES.md",
+          "version": "0.1.142",
+          "buildVersion": "142",
+          "marketingVersion": "build 142",
+          "date": "2026-12-29T22:12:43Z",
+          "localizedDescription": "Build 142 · 2026-12-29: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/Raze-iOS-/blob/ios/ios/RELEASE_NOTES.md",
           "downloadURL": "https://github.com/sithewok13-dev/Raze-iOS-/releases/download/ios-latest/Raze.ipa",
-          "size": 23572089,
-          "sha256": "257d9a42c76660a871766f2f4b233c27538779238a47b09eca3c060bef90e99b",
+          "size": 23585113,
+          "sha256": "9d973e46fdd1663384154d9c0933526e36c75f800023873b090d627696be2af8",
           "minOSVersion": "15.0"
         },
         {
@@ -72,11 +72,11 @@
           "minOSVersion": "15.0"
         }
       ],
-      "version": "0.1.133",
-      "versionDate": "2026-12-24T23:19:36Z",
-      "versionDescription": "Build 133 · 2026-12-24: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/Raze-iOS-/blob/ios/ios/RELEASE_NOTES.md",
+      "version": "0.1.142",
+      "versionDate": "2026-12-29T22:12:43Z",
+      "versionDescription": "Build 142 · 2026-12-29: the newest build, rebuilt on every change.\n\nFull guide: https://github.com/sithewok13-dev/Raze-iOS-/blob/ios/ios/RELEASE_NOTES.md",
       "downloadURL": "https://github.com/sithewok13-dev/Raze-iOS-/releases/download/ios-latest/Raze.ipa",
-      "size": 23572089,
+      "size": 23585113,
       "appPermissions": {
         "entitlements": [],
         "privacy": {
