@@ -229,6 +229,12 @@ void AIRat::Tick(RunListEvent* ev)
     bool bVal = false;
 
     const auto ratSeq = getSequence(pActor->nSeqFile, RatSeq[nAction].nSeqId);
+    // Added (fix): an eating rat (action 0, below) flips its frame with
+    // "nFrame ^= 1" after it was wrapped, which can leave it past the end of
+    // its sequence; the DOS game read the next sequence's frame from its flat
+    // tables, here it read past the array and crashed (rats eating the
+    // player's corpse). Wrapped again here.
+    if ((unsigned)pActor->nFrame >= ratSeq->frames.Size()) pActor->nFrame = 0;
     const auto& seqFrame = ratSeq->frames[pActor->nFrame];
 
     pActor->spr.setspritetexture(seqFrame.getFirstChunkTexture());
