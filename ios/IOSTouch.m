@@ -6472,7 +6472,7 @@ static void IOSTouch_DrawWheelTheme(const IOSTouchWheelTheme *t, CGPoint c, doub
 - (void)endTouches:(NSSet<UITouch *> *)touches cancelled:(int)bCancelled
 {
   if (bMovingShown || moveTouch) {
-    [self moveTouchesEnded:touches];
+    [self moveTouchesEnded:touches cancelled:bCancelled];
     if (bMovingShown) {
       // (the core still lets go of the touches it had when the editor
       // opened, ignored since: their slots would stay taken)
@@ -7309,11 +7309,13 @@ static NSString *IOSTouch_IconInUse(void)
 // Let go: kept in the safe area and clear of the others (and of the bar's
 // ALL, RESET and DONE, so they stay usable), as near as can be to where it
 // was dropped, and the move kept
-- (void)moveTouchesEnded:(NSSet<UITouch *> *)touches
+- (void)moveTouchesEnded:(NSSet<UITouch *> *)touches cancelled:(int)bCancelled
 {
   if (!moveTouch || ![touches containsObject:moveTouch]) return;
   const int g = iMoveButton;
-  const CGPoint p = [moveTouch locationInView:self];
+  // (a drag iOS cancels, a call or Control Centre: the button goes back
+  // where it started, not dropped where the finger was)
+  const CGPoint p = bCancelled ? moveOrigin : [moveTouch locationInView:self];
   moveTouch = nil;
   iMoveButton = -1;
   if (!IOSTouch_Movable(g)) return;
