@@ -214,6 +214,25 @@ void OpenGLFrameBuffer::Update()
 	Super::Update();
 }
 
+#ifdef RAZE_TOUCH
+// Added: OpenGL ES only promises GL_RGBA / GL_UNSIGNED_BYTE for glReadPixels
+// (Mesa refuses GL_RGB: GL_INVALID_OPERATION, and the save's picture and the
+// screenshot came out empty). Read RGBA and pack it to RGB.
+static void IOS_ReadPixelsRGB(int x, int y, int w, int h, uint8_t* rgb)
+{
+	TArray<uint8_t> rgba(w * h * 4, true);
+	glPixelStorei(GL_PACK_ALIGNMENT, 1);
+	glReadPixels(x, y, w, h, GL_RGBA, GL_UNSIGNED_BYTE, rgba.Data());
+	glPixelStorei(GL_PACK_ALIGNMENT, 4);
+	for (int i = 0; i < w * h; i++)
+	{
+		rgb[i * 3 + 0] = rgba[i * 4 + 0];
+		rgb[i * 3 + 1] = rgba[i * 4 + 1];
+		rgb[i * 3 + 2] = rgba[i * 4 + 2];
+	}
+}
+#endif
+
 void OpenGLFrameBuffer::CopyScreenToBuffer(int width, int height, uint8_t* scr)
 {
 	IntRect bounds;
@@ -225,7 +244,11 @@ void OpenGLFrameBuffer::CopyScreenToBuffer(int width, int height, uint8_t* scr)
 
 	// strictly speaking not needed as the glReadPixels should block until the scene is rendered, but this is to safeguard against shitty drivers
 	glFinish();
+#ifdef RAZE_TOUCH
+	IOS_ReadPixelsRGB(0, 0, width, height, scr);
+#else
 	glReadPixels(0, 0, width, height, GL_RGB, GL_UNSIGNED_BYTE, scr);
+#endif
 }
 
 //===========================================================================
@@ -424,9 +447,13 @@ TArray<uint8_t> OpenGLFrameBuffer::GetScreenshotBuffer(int &pitch, ESSType &colo
 	// We cannot rely on SCREENWIDTH/HEIGHT here because the output may have been scaled.
 	TArray<uint8_t> pixels;
 	pixels.Resize(viewport.width * viewport.height * 3);
+#ifdef RAZE_TOUCH
+	IOS_ReadPixelsRGB(viewport.left, viewport.top, viewport.width, viewport.height, &pixels[0]);
+#else
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
 	glReadPixels(viewport.left, viewport.top, viewport.width, viewport.height, GL_RGB, GL_UNSIGNED_BYTE, &pixels[0]);
 	glPixelStorei(GL_PACK_ALIGNMENT, 4);
+#endif
 
 	// Copy to screenshot buffer:
 	int w = SCREENWIDTH;
