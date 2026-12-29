@@ -89,6 +89,8 @@ reproduced; NC = not checked.
 | Dying | health 1 near a coolie: dead, "Press 'Use' to continue", USE: the level again, health 100 | OK |
 | LEVEL | the tray's LEVEL, levels 9 and 21 loaded; the list has 27: the 22 and five DM-only maps (marked "(DM only)") | OK |
 | HUD looks per episode | the six looks (SPLIT, STRIP, CLASSIC SPLIT, CLASSIC STRIP, CLASSIC, NONE) screenshotted on E2 $yamato (in the boat), Wanton $garden and Twin Dragon $GARDEN: numbers and keys as the CLASSIC bar | OK |
+| Heat seeker card | no cheat, $dozer's card (item 559): "Heat Seeker Card", heat seekers 0 -> 5 (switching to them: see the modes gap below) | OK |
+| Crush death off the map | $bullet, no cheat, warped onto the card in a tight spot (item 85): **crashed** (signal 11, DoPlayerFall); fixed in 4f52317: dead, USE, the level again | fixed (upstream code) |
 | Saves across levels | quick save on $bullet (a secret found), LEVEL to $shrine, quick load: back on $bullet, the secret kept | OK |
 | Load from the main menu | after the intro, the main menu's Load Game (its list with the save pictures), the first save loaded into its level ($yamato) | OK |
 | Sound | OpenAL on a null device: no sound errors with fire, items, a switch; the music falls back to the GOG CD tracks (the "Music ... not found" lines are its tries) | OK (nothing heard: no speaker) |
