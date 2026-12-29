@@ -45,6 +45,10 @@ Vulkan memory, iOS's limits and jetsam are NOT measured here.
 | Vulkan backend (lavapipe on the rig), E1L1/E1L2 x6 | Flat from lap 4: VMA 196.5 MB in 745 allocations (blocks 218.7 MB), textures 21.0 MB. Of the VMA bytes ~175 MB are fixed buffers (the 2M-vertex buffer, stream buffers). |
 | Whole game walk at 6X with the budget, E1L1..E2L6 | Peak RSS 1.28 GB (rig, Linux, Mesa), textures 150-600 MB per level, flushed at 13 of 17 level loads, each to 0. |
 | Save picture (OpenGL ES) | **Bug, fixed** (5808c1c): every save logged `glReadPixels(GL_RGB)` GL_INVALID_OPERATION and its picture was noise (OpenGL ES only promises RGBA). After: no error, the picture is the scene. Same in all five games (Blood 12/12 saves, Redneck 12, PowerSlave 11). Console screenshot still black on GLES (before and after; not used by the app). |
+| Sound on (OpenAL null device), E1L1..E2L3 and back | All 707 sounds loaded at start: heap ~100 MB above -nosound, the same at every level after (no growth). On the phone that's a fixed cost; not measured there. |
+| CAMERA x10 rounds (photo, selfie, burst, freeze on/off, cinema: 160 pictures) | Flat: heap 542.5-542.7 MB, RSS 494-507. While a freeze is on the OpenGL ES buffer count goes 11 -> 1931 (its poses); all freed when it ends. |
+| HUD looks x10 (all six, sizes), weapon wheel opened, CHEAT on/off x10 | Flat: heap 541.3-541.6 MB. (The overlay's pictures are made on the UIKit side, not in the rig.) |
+| Deaths x15 (health 0, USE to restart) and `restartmap` x10 | Flat: heap 538.3-539.2 MB. |
 | E5L3 load | **Bug, fixed** (4d713a1): CreateVertexMap's inverse map built inside its vertex loop: 176 MB arena for E5L3, kept for the run (upstream). After: RSS 684 -> 521 MB after E5L3, peak 709 -> 535, load 0.77 -> 0.53 s; same map (hashed). |
 
 ## Blood
@@ -85,6 +89,42 @@ Vulkan memory, iOS's limits and jetsam are NOT measured here.
 | lev1/lev2 x20 laps | Flat from lap 8: RSS 533.0-533.1 MB, heap 547.7-548.2, 375 hardware textures. |
 | Whole game walk lev0..lev32 | RSS 469 -> 540 MB peak, textures 12 -> 33 MB. The smallest of the five. |
 | Save/load | 20 loads, 10 pairs: flat (517.3-518.7). Cross-level: one jump of +157 MB at the first load of lev2's save (heap 522 -> 680), then flat for all 19 loads after (670-688). Not traced (the heaptrack retry didn't run its script); suspect Mesa as in SW. |
+
+## ASan + UBSan + LSan, every game (5 laps each)
+
+| Game | Result |
+|---|---|
+| Duke | See above. |
+| Blood | First run stopped at the start: UBSan (fatal in this build) on `BitArray::Zero()` of an empty array in `ClearAutomap` (a 0-byte memset, harmless); guarded (f1a67f0). Then 5 laps E1M1/E1M2: no ASan error. LSan 10,334,934 bytes in 871. |
+| Redneck | 5 laps E1L1/E1L2: no ASan error. LSan 10,337,542 in 875. |
+| Shadow Warrior | 5 laps $bullet/$dozer: no ASan error. LSan 10,335,586 in 872. |
+| PowerSlave | 5 laps lev1/lev2: no ASan error. LSan 10,334,282 in 870. |
+
+All four LSan sets are Duke's shutdown leftovers (the light, bone and
+viewpoint buffers, search paths...): nothing game-specific, and Duke's
+total doesn't change from 1 lap to 5.
+
+## Biggest levels (new textures each brings, 1X, from the walks)
+
+Duke E5L1 16 MB, E5L2 12.5, E5L6 11.9; Blood e1m2 13.4, e6m1 11.8;
+Redneck E1L3 36.5, E1L2 35.4, E3L1 27.5; Shadow Warrior $tank 24.1,
+$dozer 16; PowerSlave ~3.5 at most. At DETAIL 4X x16, 6X x36: a single
+Redneck level can bring ~1.3 GB at 6X, which the budget's drop before
+each precache keeps to that level's own set. Peak in one session at 1X
+(everything piled up, rig RSS incl. Mesa): Duke 934 MB (before the
+vertex-map fix), Blood 743, Redneck 740, SW 812 (944 with the Mesa
+noise), PowerSlave 540: all under a 1.5 GB budget (half of ~3 GB, a
+6 GB phone's app limit, an assumption). Duke 6X with the budget: 1.28
+GB.
+
+**Redneck at DETAIL 6X: big find, capped** (commit after f1a67f0): one
+level's textures 1.8-2.4 GB, RSS 2.3-3.3 GB with the budget's drop (it
+dropped the old set, then the precache made the whole new one); 4X ~830
+MB a level, RSS 1.4 GB. Now the precache stops at the budget and a
+mid-level max (ios_texmax 1024 MB, or the phone low) drops them: 6X E1L1-
+E1L4 RSS peak 1.26 GB, 380-650 MB of textures a level (standing at the
+start; real play adds up to the max). Not measured: the phone's own
+numbers, real play.
 
 ## Network code (read only)
 
