@@ -64,13 +64,70 @@ Suspects (not proven yet):
   left the shotgun in hand. To check in the original.
 - E1L7's ending (above).
 - RSS climbs about 25-50 MB per level in one session (590 MB at E1L1 to
-  866 MB at E1L6 in the chain); a quick load adds about 10-20 MB the
-  first time, then little. Told to the lead / memory member: textures
-  cached per level on Mesa (llvmpipe keeps them in RAM), not proven to
-  be a leak.
+  866 MB at E1L6 in the chain). Checked in episode 2: NOT a leak (see
+  "Memory" there): it is the art of each new level cached, and it stops
+  growing once the levels have been seen.
 
 NOT checked in episode 1: enemies' AI and deaths fought through (god mode,
 tour only), sounds (-nosound), music, item buttons' use (only listed),
 dying and restarting, a save loaded from another level and from the main
-menu, swimming, the jetpack, every door by hand, the look of the overlay
+menu (these five checked in episode 2, below), swimming, the jetpack, every door by hand, the look of the overlay
 (the rig draws none), anything on the phone.
+
+## Episode 2 (`team/redneck`, Dec 29 2026)
+
+E2L1 -> E2L2 -> ... -> E2L7 through each level's real exit in one run
+(give all at E2L1, god mode; a death at E2L2 without god mode: the player
+died, health 0, and the game restarted him, health 100). Every level:
+loaded, quick save + quick load mid-level OK, all secrets found by the
+tour. E2L7's exit sectors end the episode: the summary screen, then the
+ending (the UFO), the game ends ("endgame").
+
+| Level | Secrets (tour) | Keys (tour) | Switches (tour) | Exit | RSS at start (chain) |
+|---|---|---|---|---|---|
+| E2L1 Downtown Hickston | 3 of 3 OK | 3 of 3 | 3 of 5 OK | OK: touch plate (lotag 337) | 578 MB (first level) |
+| E2L2 Nut House | 4 of 4 OK | not picked up (no place to walk up from found) | 5 of 6 OK | OK: touch plate (500) | 731 MB |
+| E2L3 J.Cluck's! | 1 of 1 OK | not picked up | 4 of 7 OK (one key-locked) | OK: touch plate (533) | 785 MB |
+| E2L4 The Ruins | 3 of 3 OK | not picked up | 0 of 1 (key-locked) | OK: Bubba | 822 MB |
+| E2L5 Grimley's Mortuary | 2 of 2 OK | not picked up | 3 of 3 OK | OK: sector 991 | 867 MB |
+| E2L6 Uranium Mines | 4 of 4 OK | not picked up | 7 of 16 OK (3 key-locked; the rest wall sprites the tour's USE missed) | OK: Bubba | 909 MB |
+| E2L7 Beaudry Mansion | 6 of 6 OK | 3 of 3 | 2 of 6 OK (4 NO: sprite switches the tour's USE didn't hit) | OK: sectors, the episode's end | 673 MB (alone) |
+
+("Keys not picked up": the tour's walk to a key failed; a tool limit, not
+a game fault. The level names are the game's own.)
+
+Checked once in the episode:
+
+- HUD looks (E2L1, E2L7): all six, numbers right. OK.
+- Weapons (E2L1): slots 1-10 as in E1; slot 9 the same suspect.
+- CAMERA (E2L7): level hash and the player the same after. OK.
+- Cheat menu rows (E2L1, E2L7): OK.
+- Item buttons used (E1L1, give all): whiskey (1) +10 health, its charge
+  100 -> 90 -> 80; moonshine (2) runs, its button glows and the gauge
+  falls; beer (3) count 6 -> 5; cow pie (4) count 6 -> 5. OK.
+- A save loaded from another level: `rrtest` (made at E2L2) loaded while
+  in E1L3: E2L2 as saved, the level's hash the same as when loaded from
+  the main menu. OK.
+- A save loaded from the main menu (the game menu's End Game, yes, then LOAD GAME
+  tapped, then the save picked): the game loaded, the menu closed, the
+  player walks. OK. (A console `load` typed at the title loads too but
+  leaves the main menu up: the console's way, not the player's.)
+- Music (an earlier run with sound): redneck02 -> 03 -> 04 at E1L1, E1L2,
+  E1L3, redneck05 at E2L1: a new track each level. OK. Not listened to.
+- Death and restart (E2L2): OK, as above.
+
+Memory (the special weight):
+
+- 12 quick loads in a row at E2L1: 577 -> 579 MB, then flat. No leak.
+- `map E2L1` 12 times in a row: 579 -> 585 MB in the first 4, then flat.
+- E2L2, E2L3, E2L1 in turn, 6 rounds (18 level loads): 579 -> 656 MB in
+  the first round, then 652-662 MB for the other 17. Bounded.
+- So the climb in the chain (578 -> 909 MB over seven levels) is each new
+  level's art being cached (on the rig's Mesa the textures sit in the
+  process's RAM; on the phone they go to the GPU's memory), and it stops
+  once the levels are known. Not a leak. On the phone, a whole episode in
+  one session would hold every level's textures: not measured there.
+
+Not checked in episode 2: the same as E1 apart from the five above (the
+fighting itself, sounds by ear, swimming, the jetpack, every door by
+hand, the overlay's look, anything on the phone).
