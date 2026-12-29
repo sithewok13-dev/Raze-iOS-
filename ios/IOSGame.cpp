@@ -1111,6 +1111,20 @@ CCMD(ios_rigmenu)
 		CurrentMenu ? CurrentMenu->GetClass()->TypeName.GetChars() : "-", desc.GetChars(), sel);
 }
 
+// The process's memory now (VmRSS, VmHWM from /proc/self/status), for the
+// QA pass's per-level and per-load notes
+CCMD(ios_rigmem)
+{
+	FILE* f = fopen("/proc/self/status", "r");
+	if (!f) return;
+	char line[256];
+	FString s;
+	while (fgets(line, sizeof(line), f))
+		if (!strncmp(line, "VmRSS:", 6) || !strncmp(line, "VmHWM:", 6)) { line[strcspn(line, "\n")] = 0; s.AppendFormat(" %s", line); }
+	fclose(f);
+	Printf("rigmem tic %d level %s:%s\n", gametic, currentLevel ? currentLevel->labelName.GetChars() : "-", s.GetChars());
+}
+
 CCMD(ios_rigpos)
 {
 	auto pl = PlayerArray[myconnectindex];

@@ -347,6 +347,175 @@ CCMD(ios_riginv_duke)
 	}
 	Printf("riginv monsters %d hidden %d actor_tog %d\n", monsters, hidden, actor_tog);
 }
+
+// The Linux test rig's level tour (the QA pass): what a level holds, and the
+// player put in front of one of them, facing it, to press USE or look.
+// ios_rigtour_duke list: counts of switches, exits, secrets, keys, locks,
+// monsters, items, and each switch's / exit's place
+// ios_rigtour_duke go <switch|exit|secret|key|monster|item> <n>
+namespace {
+struct RigThing { walltype* wal; DDukeActor* act; sectortype* sect; };
+}
+static bool RigIsSwitchTex(FTextureID t) { return ::switches[GetExtInfo(t).switchindex].type != SwitchDef::None; }
+static bool RigClassHas(DDukeActor* a, const char* s) { return strstr(a->GetClass()->TypeName.GetChars(), s) != nullptr; }
+
+static void RigCollect(const char* kind, TArray<RigThing>& out)
+{
+	const bool sw = !strcmp(kind, "switch"), ex = !strcmp(kind, "exit");
+	if (sw || ex)
+	{
+		for (auto& wal : wall)
+		{
+			if (wal.lotag == 0 || !(RigIsSwitchTex(wal.walltexture) || RigIsSwitchTex(wal.overtexture))) continue;
+			if (ex && wal.lotag != -1) continue;
+			out.Push({ &wal, nullptr, wal.sectorp() });
+		}
+	}
+	if (!strcmp(kind, "secret") || ex)
+	{
+		for (auto& sect : sector) if (sect.lotag == (ex ? -1 : 32767)) out.Push({ nullptr, nullptr, &sect });
+	}
+	DukeSpriteIterator it;
+	while (auto a = it.Next())
+	{
+		if (!a->insector()) continue; // (gone)
+		bool take = false;
+		if (sw) take = a->spr.lotag != 0 && RigIsSwitchTex(a->spr.spritetexture());
+		else if (ex)
+		{
+			// the exit switch or sprite; RR: Bubba, smacked with the crowbar
+			// (BUBBA.CON's smackbubba), and the touch plates that bring him
+			// (a respawn controller whose hitag is Bubba, the plate's lotag)
+			take = (a->spr.lotag == -1 && (RigIsSwitchTex(a->spr.spritetexture()) || (a->spr.cstat & CSTAT_SPRITE_ALIGNMENT_WALL)))
+				|| RigClassHas(a, "BubbaStand");
+			if (!take && RigClassHas(a, "TouchPlate"))
+			{
+				DukeSpriteIterator it2;
+				while (auto b = it2.Next())
+					if (RigClassHas(b, "RespawnController") && b->spr.lotag == a->spr.lotag && b->spr.hitag == 4504 /* BUBBASTAND */) take = true;
+			}
+		}
+		else if (!strcmp(kind, "key")) take = (RigClassHas(a, "Doorkey") || RigClassHas(a, "AccessCard")) && a->spr.scale.X != 0;
+		else if (!strcmp(kind, "monster")) take = (a->spr.statnum == STAT_ACTOR || a->spr.statnum == STAT_ZOMBIEACTOR) && badguy(a);
+		else if (!strcmp(kind, "item")) take = a->spr.statnum != STAT_PLAYER && a->spr.scale.X != 0 && a->GetClass()->IsDescendantOf(PClass::FindClass("DukeItemBase"));
+		if (take) out.Push({ nullptr, a, a->sector() });
+	}
+}
+
+CCMD(ios_rigtour_duke)
+{
+	auto p = getPlayer(myconnectindex);
+	auto pact = p ? p->GetActor() : nullptr;
+	if (!pact || argv.argc() < 2) return;
+	if (!stricmp(argv[1], "list"))
+	{
+		static const char* const kinds[] = { "switch", "exit", "secret", "key", "monster", "item" };
+		FString s;
+		for (auto k : kinds) { TArray<RigThing> t; RigCollect(k, t); s.AppendFormat(" %s %d", k, t.Size()); }
+		Printf("rigtour %s:%s secrets found %d of %d, kills %d of %d\n", currentLevel ? currentLevel->labelName.GetChars() : "-", s.GetChars(),
+			Level.secrets.got, Level.secrets.max, Level.kills.got, Level.kills.max);
+		if (argv.argc() > 2)
+		{
+			TArray<RigThing> t;
+			RigCollect(argv[2], t);
+			for (unsigned i = 0; i < t.Size(); i++)
+			{
+				auto& r = t[i];
+				if (r.wal) Printf("rigtour %s %u: wall %d lotag %d hitag %d tex %s at %.0f %.0f\n", argv[2], i, wallindex(r.wal), r.wal->lotag, r.wal->hitag,
+					TexMan.GetGameTexture(RigIsSwitchTex(r.wal->walltexture) ? r.wal->walltexture : r.wal->overtexture)->GetName().GetChars(), r.wal->pos.X, r.wal->pos.Y);
+				else if (r.act) Printf("rigtour %s %u: %s lotag %d hitag %d pal %d at %.0f %.0f %.0f\n", argv[2], i, r.act->GetClass()->TypeName.GetChars(),
+					r.act->spr.lotag, r.act->spr.hitag, r.act->spr.pal, r.act->spr.pos.X, r.act->spr.pos.Y, r.act->spr.pos.Z);
+				else Printf("rigtour %s %u: sector %d\n", argv[2], i, sectindex(r.sect));
+			}
+		}
+		return;
+	}
+	if (!stricmp(argv[1], "state"))
+	{
+		// a fingerprint of what switches and doors move: the sectors' heights
+		// and the walls' and sprites' pictures, and how many animate now
+		uint64_t h = 1469598103934665603ull;
+		auto mix = [&](uint64_t v) { h = (h ^ v) * 1099511628211ull; };
+		for (auto& sect : sector) { mix((int64_t)(sect.floorz * 16)); mix((int64_t)(sect.ceilingz * 16)); mix(sect.lotag); }
+		for (auto& wal : wall) { mix(wal.walltexture.GetIndex()); mix(wal.overtexture.GetIndex()); mix((int64_t)(wal.pos.X * 16)); mix((int64_t)(wal.pos.Y * 16)); }
+		int moving = 0;
+		DukeStatIterator it(STAT_EFFECTOR);
+		while (auto a = it.Next()) if (a->temp_data[0]) moving++;
+		FString am;
+		for (int w = 0; w < MAX_WEAPONS; w++) am.AppendFormat(" %d:%s%d", w, p->gotweapon[w] ? "" : "-", (int)p->ammo_amount[w]);
+		Printf("rigtour ammo%s\n", am.GetChars());
+		Printf("rigtour state %016llx animating %d effectors busy %d sector %d health %d weapon %d level %s\n", (unsigned long long)h, (int)animates.Size(), moving, p->insector() ? sectindex(p->cursector) : -1,
+			pact->spr.extra, p->curr_weapon, currentLevel ? currentLevel->labelName.GetChars() : "-");
+		return;
+	}
+	if (!stricmp(argv[1], "walls"))
+	{
+		for (auto& wal : wall) if (wal.lotag) Printf("rigtour wall %d lotag %d hitag %d tex %s/%s sw %d/%d n %u\n", wallindex(&wal), wal.lotag, wal.hitag,
+			TexMan.GetGameTexture(wal.walltexture)->GetName().GetChars(), TexMan.GetGameTexture(wal.overtexture)->GetName().GetChars(),
+			GetExtInfo(wal.walltexture).switchindex, GetExtInfo(wal.overtexture).switchindex, ::switches.Size());
+		for (auto& sect : sector) if (sect.lotag < 0 || sect.lotag > 40) Printf("rigtour sector %d lotag %d hitag %d\n", sectindex(&sect), sect.lotag, sect.hitag);
+		DukeSpriteIterator it;
+		while (auto a = it.Next()) if (a->spr.lotag < 0 || GetExtInfo(a->spr.spritetexture()).switchindex) Printf("rigtour sprite %s tex %s lotag %d hitag %d cstat %x stat %d sw %d\n", a->GetClass()->TypeName.GetChars(),
+			TexMan.GetGameTexture(a->spr.spritetexture())->GetName().GetChars(), a->spr.lotag, a->spr.hitag, (int)a->spr.cstat, a->spr.statnum, GetExtInfo(a->spr.spritetexture()).switchindex);
+		return;
+	}
+	if (stricmp(argv[1], "go") || argv.argc() < 4) return;
+	TArray<RigThing> t;
+	RigCollect(argv[2], t);
+	const unsigned n = atoi(argv[3]);
+	if (n >= t.Size()) { Printf("rigtour go %s %u: none (of %u)\n", argv[2], n, t.Size()); return; }
+	auto& r = t[n];
+	DVector2 target, at;
+	sectortype* sect = r.sect;
+	if (r.wal)
+	{
+		// in front of the wall's middle, on its own sector's side
+		target = (r.wal->pos + r.wal->point2Wall()->pos) * 0.5;
+		const DVector2 d = r.wal->point2Wall()->pos - r.wal->pos;
+		DVector2 nrm = DVector2(d.Y, -d.X).Unit();
+		at = target + nrm * 40;
+		if (!inside(at.X, at.Y, sect)) at = target - nrm * 40;
+	}
+	else if (r.act)
+	{
+		// a place 64-160 units off (its own angle first: a wall sprite faces out
+		// of its wall), in any sector whose floor is near the thing's and that
+		// sees it, to walk up to it from there
+		target = r.act->spr.pos.XY();
+		at = target;
+		const double tz = getflorzofslopeptr(sect, target.X, target.Y);
+		bool found = RigClassHas(r.act, "TouchPlate"); // (a plate: stand on it)
+		const double d0 = RigClassHas(r.act, "Bubba") ? 40 : 64; // (Bubba: in the crowbar's reach)
+		for (double d = d0; d <= 160 && !found; d += 32)
+			for (int k = 0; k < 8 && !found; k++)
+			{
+				const DVector2 a = target + (r.act->spr.Angles.Yaw + DAngle::fromDeg(45. * k)).ToVector() * d;
+				sectortype* s2 = sect;
+				updatesector(a, &s2);
+				if (!s2 || !inside(a.X, a.Y, s2)) continue;
+				const double fz = getflorzofslopeptr(s2, a.X, a.Y);
+				if (fabs(fz - tz) > 24 || s2->ceilingz > fz - 48) continue;
+				if (!cansee(DVector3(a, fz - 32), s2, DVector3(target, tz - 8), sect)) continue;
+				at = a; sect = s2; found = true;
+			}
+	}
+	else
+	{
+		DVector2 c(0, 0);
+		for (auto& wal : sect->walls) c += wal.pos;
+		at = target = c / max(1, (int)sect->walls.Size());
+		target.X += 16;
+	}
+	// (the eye's height above the floor kept; standing height if the player is out of the map)
+	const double dz = p->insector() ? pact->spr.pos.Z - getflorzofslopeptr(p->cursector, pact->spr.pos.X, pact->spr.pos.Y) : -gs.playerheight;
+	pact->spr.pos = DVector3(at, getflorzofslopeptr(sect, at.X, at.Y) + dz);
+	pact->spr.Angles.Yaw = (target - at).Angle();
+	pact->spr.Angles.Pitch = nullAngle;
+	ChangeActorSect(pact, sect);
+	p->cursector = sect;
+	pact->backuploc();
+	Printf("rigtour go %s %u: at %.0f %.0f %.0f sector %d facing %.0f %.0f\n", argv[2], n, at.X, at.Y, pact->spr.pos.Z, sectindex(sect), target.X, target.Y);
+}
 #endif
 
 // Flying the jetpack, and swimming under water, by the view (IOSGame_SoarBy):
