@@ -320,6 +320,9 @@ CCMD(ios_riginv_sw)
 // ios_riggo_sw <exits|keys|secrets|enemies> <i> [back]; ios_rigwarp_sw x y z [yaw]
 void DoPlayerTeleportToSprite(DSWPlayer* pp, DVector3& pos, DAngle ang);
 
+#include <malloc.h>
+static long RigHeapKB() { return (long)(mallinfo2().uordblks / 1024); }
+
 static long RigRssKB()
 {
 	FILE* f = fopen("/proc/self/status", "r");
@@ -413,18 +416,18 @@ static void RigWarp(DSWPlayer* pp, DVector3 pos, DAngle yaw, sectortype* known =
 CCMD(ios_rigstat_sw)
 {
 	auto pp = getPlayer(myconnectindex);
-	if (!pp || !pp->GetActor() || gamestate != GS_LEVEL) { Printf("rigstat not in a level (gamestate %d) rss %ld\n", gamestate, RigRssKB()); return; }
+	if (!pp || !pp->GetActor() || gamestate != GS_LEVEL) { Printf("rigstat not in a level (gamestate %d) heap %ld rss %ld\n", gamestate, RigHeapKB(), RigRssKB()); return; }
 	auto act = pp->GetActor();
 	int enemies = 0, items = 0, actors = 0;
 	{ SWStatIterator it(STAT_ENEMY); while (it.Next()) enemies++; }
 	{ SWStatIterator it(STAT_ITEM); while (it.Next()) items++; }
 	{ SWSpriteIterator it; while (it.Next()) actors++; }
-	Printf("rigstat map %s (%s) lvl %d pos %.1f %.1f %.1f yaw %.0f sect %d health %d armor %d weapon %d kills %d/%d secrets %d/%d keys %d%d%d%d%d%d%d%d enemies %d items %d actors %d flags %x rss %ld\n",
+	Printf("rigstat map %s (%s) lvl %d pos %.1f %.1f %.1f yaw %.0f sect %d health %d armor %d weapon %d kills %d/%d secrets %d/%d keys %d%d%d%d%d%d%d%d enemies %d items %d actors %d flags %x heap %ld rss %ld\n",
 		currentLevel->labelName.GetChars(), currentLevel->DisplayName(), currentLevel->levelNumber,
 		act->spr.pos.X, act->spr.pos.Y, act->spr.pos.Z, act->spr.Angles.Yaw.Degrees(), pp->insector() ? sectindex(pp->cursector) : -1,
 		act->user.Health, pp->Armor, act->user.WeaponNum, Level.kills.got, Level.kills.max, Level.secrets.got, Level.secrets.max,
 		pp->HasKey[0], pp->HasKey[1], pp->HasKey[2], pp->HasKey[3], pp->HasKey[4], pp->HasKey[5], pp->HasKey[6], pp->HasKey[7],
-		enemies, items, actors, pp->Flags, RigRssKB());
+		enemies, items, actors, pp->Flags, RigHeapKB(), RigRssKB());
 }
 
 CCMD(ios_riglist_sw)
