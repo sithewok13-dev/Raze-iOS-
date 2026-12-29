@@ -1,0 +1,57 @@
+# QA: the iOS app layer (team/applayer)
+
+Review of `ios/i_ios.mm`, `ios/IOSPicker.mm`, `ios/IOSTouch.m` (the view
+half and parts of the core), `ios/iosPhotos.mm`, `ios/IOSPad.cpp`,
+`ios/IOSNet.c`, `ios/Info.plist.in`, and the save and ini writers. "Proven"
+means seen on the Linux rig (before and after). "Read" means reasoning from
+the code only: it needs the iOS compile check and a try on the phone.
+
+ARC: `IOSTouch.m`, `IOSPicker.mm` and `iosPhotos.mm` are built with
+`-fobjc-arc`; `i_ios.mm` is not.
+
+## Fixed
+
+| # | Where | What went wrong | How sure | Commit |
+|---|-------|-----------------|----------|--------|
+| 1 | `source/common/utility/writezip.cpp` (WriteZip), `configfile.cpp` (WriteConfigFile) | Saves and raze.ini were written straight over the old file. A write that was cut off (iOS ends the app; the ini is written each time the app goes to the background) left a broken file, and a save that failed mid-write deleted the old save. Now they write `<name>.tmp`, check flush, ferror and fclose, then rename. | Proven: strace plus `prlimit --fsize` on the running rig. Before, `unlink test1.dsave` (the old save gone). After, the temp file is removed and the old save is the same md5 and unzips clean. A normal save goes through `.tmp` and a rename. | e62bb35 |
+| 2 | `IOSTouch.m` `IOSTouch_TouchBegan`, `endTouches:` | MOVE & SIZE drops touches to "ignored", and their lifts went only to the editor, so the slots kept their UITouch pointers. A touch at a reused address then found the stale slot first, and the stick or FIRE stayed held. | Proven on the rig, before and after (`stick 1, slots 1` becomes `stick 0, slots 0`). | 4181a02 |
+| 3 | `IOSTouch.m` opacityBack, gfxBack, buttonsBack | A tap on a panel's padding or a label went up the responder chain to the overlay: the tray and the panel closed and the touch acted in the game. Now `IOSTouchLevelPanel`, as the cheat and LEVEL panels already are. | Read (UIKit's responder chain) | 31753b4 |
+| 4 | `IOSTouch.m` `stopMoving` | The editor brought the buttons to the front and never put them back, so they were drawn over the stick, the FPS readout and the tray. | Read | 0c48bb1 |
+| 5 | `source/core/mainloop.cpp` background wait | `sleep_for(50 ms)` on the main thread, the last sleep there. Now `IOS_WaitRunLoop`. | Read | 30485e9 |
+| 6 | `IOSNet.c` `NowSeconds`, `WifiAddress` | The scan's timer used the wall clock (a clock set back meant a scan with no end). With Wi-Fi off, the fallback address was mobile data. | Read; compiles on Linux | fa7d3e2 |
+| 7 | `IOSPad.cpp` button up | With two pads, one letting go of a button released it while the other still held it. | Read | 11462f1 |
+| 8 | `iosPhotos.mm` permission | The handler ignored its answer and could ask forever. | Read (suspect) | 11462f1 |
+| 9 | `i_ios.mm` `IOS_Present` | The OpenGL ES present runs every frame with no pool and no ARC. Now in its own `@autoreleasepool`. | Read (suspect, not measured) | 74f876e |
+
+## Open
+
+- **A. One game installed (certain).** `gamecontrol.cpp:828` shows the
+  picker only for more than one game. With one game there is no LAN
+  multiplayer at start, and LAN picked in "Switch game" is lost
+  (`IOSPicker_StartsWithLan` is read only in `I_PickIWad_Cocoa`). Fixing it
+  is a visible change (a one-card picker): waiting for the owner's call.
+- **B. Rig: the script stops at 90.2 s.** In a long scripted run (SW
+  `$bullet`, give all, wheel, FIRE, HUD looks) the game keeps drawing but
+  the overlay's frame (RigRun, IOSGame_Frame) stops. It happened twice, at
+  the same place. Under investigation with a debug build.
+- **C. Rig: memory grows idle.** VmRSS rises about 1 MB / 10 s with no
+  touches (587 to 611 MB in 140 s), and about 1.8 MB / 10 s with touches. Not
+  yet known whether this is the engine, the rig's GLES path or Mesa.
+- **D. Minor.** A MOVE & SIZE drag that iOS cancels (a call, Control
+  Centre) is saved as a drop. `IOSTouch_Hide` is never called (motion
+  updates are only stopped by the per-frame state check).
+- **E. LAN, phone locked (suspect).** "Away too long" in a LAN game uses
+  `I_msTime`, which may not count time while the phone sleeps.
+
+## Checked, nothing found
+
+- No CF objects leaked in IOSTouch.m or iosPhotos.mm.
+- Nothing remade every frame. No timers, observers or gesture recognisers
+  piling up.
+- IOSNet closes its socket on every path and parses replies safely.
+- The picker's 10-minute rule copes with clock changes.
+- The notification-denied path is fine.
+- Controllers that connect or disconnect mid-game are handled.
+- The rest of the main-thread waits (`I_WaitForTic`, `I_WaitVBL`, the pace)
+  run the run loop.
+- `IOSTouchLayoutTest`: 109 checks, 0 failed.
