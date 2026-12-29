@@ -182,3 +182,38 @@ pickups can be reached without breaking the sync.
     (19.98, 3.22), the guest's was. Probably the desktop's mouse.
   - Cosmetic, upstream, only with `net_cheats`: another player's cheat
     message prints "%s cheats:" with the `%s` left in.
+
+## Batch 4: the ios-hud6 LAN fixes ported
+
+The LAN fixes tested on phones in builds 119-122 were only on
+`ios-hud6`. Ported onto this branch: LEVEL for the host, the network log
+lines, Duke's view following the player, other players drawn standing,
+joining opening the host's game (UIKit, not testable on the rig), the
+checksum in the log, and GUNS (redone by hand on the current HUD panel:
+rows LOOK, SIZE, FACE, GUNS, HUD). Their pnum and "script runs for that
+player" changes are the same as 22115fb98 here (kept; notes taken). The
+swimming commit was already covered on `ios`.
+
+Re-run on the rig after the port, checksums the same unless said:
+
+- Duke: a death each way (prompt only on the dead player, own USE
+  respawns); the view follows its own player (the log's "view drawn ...
+  at" is the player's place); LEVEL in the host's tray (49 levels; the
+  guest has none) took both to E1L3; GUNS shows only in the network game
+  and sets `cl_showweapon`; pickups and the level change as before.
+- Redneck co-op, Blood (deaths each way, pickups, level change), SW
+  (WangBang deaths each way, co-op pickups, level change, separate
+  starts): as before the port.
+- **Open (reproduced, cause not found): Redneck deathmatch can go out of
+  step when a respawning player lands on the other player.** DM picks a
+  random start without checking it is free. When the guest respawned on
+  the spot where the host stood, the machines split: 4 of 31 Redneck
+  runs, every one of them that landing, and none of the others. Duke: 0
+  of 10 (none of those landed on the host). Every-tic checksums: at the
+  respawn tic positions, the random seed, sectors and walls agree, but
+  an actor's state already differs. A tic later the respawned player's
+  height differs (-99 on one machine, -112 on the other), and later one
+  machine has the host telefragged and the other doesn't. Not caused by
+  the port's drawing changes (they touch only what is drawn). This was
+  hardly reachable before 22115fb98: until then a guest couldn't respawn
+  at all.
