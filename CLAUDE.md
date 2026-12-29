@@ -61,12 +61,6 @@ repository or anywhere public.
   `UIApplication sendEvent:`, every screen): "touch check: a touch N ms
   late" for each one 150 ms late or more, and a summary every 5 s with
   touches.
-- **Textures freed at each level start** (`source/core/precache.cpp`,
-  `freeUnusedTextures`, `RAZE_TOUCH`; all games): Raze kept every texture
-  it ever drew, so memory grew with each level played (rig: past 2.9 GB
-  with DETAIL 4X, where iOS closes the app); now the textures the new
-  level doesn't use are freed (as GZDoom does), and load again if drawn.
-  Log: "precache: the level's N textures kept, the others freed".
 - **iOS code:** `ios/`: `i_ios.mm` (main, paths, the log, alerts, the frame
   pace `IOS_FrameCap`), `IOSPacer.h`, `IOSPicker.mm`, `IOSTouch.m`/`.h` (the overlay: a C
   core plus a UIKit view), `IOSGame.cpp`/`.h` (the game side for every

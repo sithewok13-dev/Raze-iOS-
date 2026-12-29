@@ -245,26 +245,21 @@ SIGTERM for hours; killed. Not seen again in hundreds of runs.
 
 ## Memory across levels
 
-**Fixed (all games): memory grew with every level played and was never
-given back.** Raze kept every texture it ever drew. Rig RSS, going to
-each level in turn with `map` (8 E5 levels, then E1L1-E4L1, then more):
+Raze kept every texture it ever drew, so memory grew with every level
+played. Rig RSS, going to each level in turn with `map` (8 E5 levels,
+then E1L1-E4L1, then more), on team/duke before any fix:
 
 | | fresh | after 13-24 level loads |
 |---|---|---|
-| DETAIL original, before | 611 MB | 944 MB, 998 MB on a second pass |
-| DETAIL original, after | 610 MB | 852-855 MB, flat on the second pass |
-| DETAIL 4X, before | 716 MB | 2961 MB, still climbing (2626 MB after 7 levels) |
-| DETAIL 4X, after | 716 MB | 1129-1238 MB, flat |
+| DETAIL original | 611 MB | 944 MB, 998 MB on a second pass |
+| DETAIL 4X | 716 MB | 2961 MB, still climbing (2626 MB after 7 levels) |
 
-Not a leak per load: E5L2 <-> E5L3 eight times stays at 706 MB (before
-the fix too). Now at a level's start the textures the new level doesn't
-use are freed (`precache.cpp`); a freed one drawn again loads again. The
-pictures after 13 loads at 4X are the same before and after. Smoke test
-in Blood (E1M1 -> E1M2 -> E1M1), PowerSlave (LEV1 -> LEV2 -> LEV1) and
-Shadow Warrior ($bullet -> $dozer -> $bullet): levels, HUD and menus
-draw right, no errors. NOT proven: the phone's own memory (the rig's RSS
-counts Mesa's software GPU copies), and Vulkan / MoltenVK (the same calls
-as a change of DETAIL in play, which already frees every texture).
+Not a leak per load: E5L2 <-> E5L3 eight times stays at 706 MB. The fix
+is the memory member's (team/memory c3b9f94 + 1392669, on team/join: a
+texture budget at each level's precache, a cap at high DETAIL, the iOS
+memory warning). A version of mine (free what the new level doesn't use)
+was reverted so the join keeps one; with it: 852-855 MB at original,
+1129-1238 MB at 4X, both flat. Numbers on team/join: see below.
 
 ## Leftovers
 
