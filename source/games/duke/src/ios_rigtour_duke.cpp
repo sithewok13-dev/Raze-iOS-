@@ -202,17 +202,35 @@ static void TourGoto(DDukePlayer* p, const DVector3& at, DAngle face, bool turn)
 	auto sect = tourNear ? tourNear : p->cursector;
 	updatesector(at.XY(), &sect);
 	if (!sect) { Printf("rigtour goto: no sector there\n"); return; }
-	auto sect3 = sect; // (where the game will put the player: its 3D search)
-	updatesectorz(DVector3(at.XY(), getflorzofslopeptr(sect, at.X, at.Y) - 1), &sect3);
-	if (sect3 && sect3 != sect) Printf("rigtour goto: sector %d, in 3D %d (lotag %d)\n", sectindex(sect), sectindex(sect3), (int)sect3->lotag);
-	if (((sect3 && sect3->lotag == 31) || sect->lotag == 31) && ud.clipping == 0)
+	if (sect->lotag == 31 && ud.clipping == 0)
 	{
 		// (a moving floor: the game crushes the player there while it moves)
 		Printf("rigtour goto: sector %d is a moving floor, not moved\n", sectindex(sect));
 		return;
 	}
-	const double floorz = getflorzofslopeptr(sect, at.X, at.Y);
-	pact->spr.pos = DVector3(at.XY(), floorz - 1);
+	// room to stand (the game kills a player it can't push clear of the
+	// walls, god mode or not): else the nearest place 8-32 units off that has it
+	DVector2 xy = at.XY();
+	auto Room = [&](DVector2 v, sectortype* s) {
+		DVector3 test(v, getflorzofslopeptr(s, v.X, v.Y) - 1);
+		return pushmove(test, test.Z + pact->viewzoffset, &s, 10.25, 4, 4, CLIPMASK0) >= 0;
+	};
+	if (ud.clipping == 0 && !Room(xy, sect))
+	{
+		bool found = false;
+		for (double d = 8; d <= 32 && !found; d += 8)
+			for (int k = 0; k < 8 && !found; k++)
+			{
+				DVector2 v = at.XY() + DAngle::fromDeg(k * 45.).ToVector() * d;
+				auto s2 = sect;
+				updatesector(v, &s2);
+				if (s2 && s2->lotag != 31 && Room(v, s2)) { xy = v; sect = s2; found = true; }
+			}
+		Printf("rigtour goto: no room to stand there%s\n", found ? ", moved a little" : ", not moved");
+		if (!found) return;
+	}
+	const double floorz2 = getflorzofslopeptr(sect, xy.X, xy.Y);
+	pact->spr.pos = DVector3(xy, floorz2 - 1);
 	ChangeActorSect(pact, sect);
 	p->cursector = sect;
 	if (turn) pact->spr.Angles.Yaw = face;
@@ -306,6 +324,24 @@ CCMD(ios_rigtour_duke)
 			n++;
 		}
 		Printf("rigtour killall %d\n", n);
+		return;
+	}
+	if (!stricmp(sub, "onto") && argv.argc() >= 3)
+	{
+		// the player put exactly where the n-th enemy is (no checks): a
+		// shooter at distance 0
+		TArray<TourThing> things;
+		TourCollect(TOUR_ENEMY, things);
+		const unsigned n = (unsigned)atoi(argv[2]);
+		if (n >= things.Size()) { Printf("rigtour onto: none\n"); return; }
+		auto act = things[n].act;
+		auto pact = p->GetActor();
+		pact->spr.pos = DVector3(act->spr.pos.XY(), act->spr.pos.Z - 1);
+		ChangeActorSect(pact, act->sector());
+		p->cursector = act->sector();
+		pact->backuploc();
+		p->vel.Zero();
+		Printf("rigtour onto %s at %.1f %.1f\n", act->GetClass()->TypeName.GetChars(), act->spr.pos.X, act->spr.pos.Y);
 		return;
 	}
 	if (!stricmp(sub, "count") && argv.argc() >= 3)
