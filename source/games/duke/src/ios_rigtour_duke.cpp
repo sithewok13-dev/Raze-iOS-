@@ -1,0 +1,282 @@
+// Added: the Linux test rig's level tour for Duke Nukem 3D (and Redneck
+// Rampage, which shares this code): what a level holds and a way round it
+// without playing it by hand. Rig only (not in the app).
+//
+//   ios_rigtour_duke info              the level, its counts, the memory
+//   ios_rigtour_duke list <kind>       every key / exit / secret / enemy / item
+//   ios_rigtour_duke goto <kind> <n> [distance]
+//                                      the player put at the n-th of them
+//                                      (onto a key or an item: it is picked
+//                                      up; before an exit switch, facing it,
+//                                      so a USE presses it; into a sector)
+//   ios_rigtour_duke killall           every enemy dies (the game's own damage)
+//   ios_rigtour_duke exit              the level's normal exit taken now
+
+#ifndef RAZE_IOS
+#include <stdio.h>
+
+BEGIN_DUKE_NS
+
+static long RigRssKb()
+{
+	FILE* f = fopen("/proc/self/status", "r");
+	if (!f) return -1;
+	char line[256];
+	long kb = -1;
+	while (fgets(line, sizeof(line), f))
+		if (!strncmp(line, "VmRSS:", 6)) { kb = atol(line + 6); break; }
+	fclose(f);
+	return kb;
+}
+
+enum { TOUR_KEY, TOUR_EXIT, TOUR_SECRET, TOUR_ENEMY, TOUR_ITEM, TOUR_KINDS };
+static const char* const tourKinds[TOUR_KINDS] = { "key", "exit", "secret", "enemy", "item" };
+
+struct TourThing
+{
+	DDukeActor* act;     // a sprite, or
+	sectortype* sect;    // a sector, or
+	walltype* wal;       // a wall
+	FString what;
+};
+
+static bool IsClass(DDukeActor* act, const char* name)
+{
+	auto cls = PClass::FindActor(name);
+	return cls && act->IsKindOf(cls);
+}
+
+static void TourCollect(int kind, TArray<TourThing>& out)
+{
+	out.Clear();
+	if (kind == TOUR_SECRET || kind == TOUR_EXIT)
+	{
+		for (auto& sect : sector)
+		{
+			if (kind == TOUR_SECRET && sect.lotag == 32767) out.Push({ nullptr, &sect, nullptr, FStringf("secret sector %d", sectindex(&sect)) });
+			if (kind == TOUR_EXIT && (sect.lotag == -1 || sect.lotag == -2))
+				out.Push({ nullptr, &sect, nullptr, FStringf("exit sector %d (lotag %d)", sectindex(&sect), sect.lotag) });
+		}
+	}
+	if (kind == TOUR_EXIT)
+		for (auto& wal : wall)
+			if (wal.lotag == -1) out.Push({ nullptr, nullptr, &wal, FStringf("exit wall %d", wallindex(&wal)) });
+	DukeSpriteIterator it;
+	while (auto act = it.Next())
+	{
+		if (act->spr.statnum >= MAXSTATUS) continue;
+		const char* cls = act->GetClass()->TypeName.GetChars();
+		switch (kind)
+		{
+		case TOUR_KEY:
+			if (IsClass(act, "DukeAccessCard") || IsClass(act, "RedneckKey"))
+				out.Push({ act, nullptr, nullptr, FStringf("%s pal %d stat %d z %.0f", cls, act->spr.pal, act->spr.statnum, act->spr.pos.Z) });
+			break;
+		case TOUR_EXIT:
+			if (IsClass(act, "DukeNukeButton"))
+				out.Push({ act, nullptr, nullptr, FStringf("%s pal %d lotag %d%s", cls, act->spr.pal, act->spr.lotag, act->spr.pal ? " (secret exit)" : "") });
+			else if (act->spr.lotag == -1 && (act->spr.cstat & CSTAT_SPRITE_ALIGNMENT_WALL) && act->spr.statnum != STAT_PLAYER)
+				out.Push({ act, nullptr, nullptr, FStringf("exit switch %s", cls) });
+			break;
+		case TOUR_ENEMY:
+			if (badguy(act) && (act->spr.statnum == STAT_ACTOR || act->spr.statnum == STAT_ZOMBIEACTOR) && act->spr.extra > 0)
+				out.Push({ act, nullptr, nullptr, FStringf("%s hp %d", cls, act->spr.extra) });
+			break;
+		case TOUR_ITEM:
+			if (IsClass(act, "DukeItemBase") && !IsClass(act, "DukeAccessCard"))
+				out.Push({ act, nullptr, nullptr, FString(cls) });
+			break;
+		}
+	}
+}
+
+static double tourDist = 0; // (goto's own distance, 0 the default)
+
+static sectortype* tourNear = nullptr; // (the sector to look from: the thing's own)
+
+static DVector3 TourPlace(const TourThing& t, DAngle* face)
+{
+	*face = nullAngle;
+	tourNear = t.sect ? t.sect : t.wal ? t.wal->sectorp() : t.act ? t.act->sector() : nullptr;
+	if (t.sect)
+	{
+		DVector2 c(0, 0);
+		for (auto& wal : t.sect->walls) c += wal.pos;
+		c /= max(1, (int)t.sect->walls.Size());
+		if (inside(c.X, c.Y, t.sect) != 1)
+		{
+			// (not convex: a point just inside one of its walls)
+			for (auto& wal : t.sect->walls)
+			{
+				const DVector2 d = (wal.point2Wall()->pos - wal.pos);
+				if (d.Length() < 40) continue;
+				const DVector2 p = (wal.pos + wal.point2Wall()->pos) * 0.5 + DVector2(-d.Y, d.X).Unit() * 16;
+				if (inside(p.X, p.Y, t.sect) == 1) { c = p; break; }
+				const DVector2 q = (wal.pos + wal.point2Wall()->pos) * 0.5 - DVector2(-d.Y, d.X).Unit() * 16;
+				if (inside(q.X, q.Y, t.sect) == 1) { c = q; break; }
+			}
+		}
+		return DVector3(c, t.sect->floorz);
+	}
+	if (t.wal)
+	{
+		// in front of the wall's middle (walls run with their sector on the right)
+		const DVector2 mid = (t.wal->pos + t.wal->point2Wall()->pos) * 0.5;
+		const DVector2 d = (t.wal->point2Wall()->pos - t.wal->pos).Unit();
+		const DVector2 in(d.Y, -d.X);
+		const DVector2 at = mid + in * (tourDist > 0 ? tourDist : 32);
+		*face = (mid - at).Angle();
+		auto s = t.wal->sectorp();
+		return DVector3(at, s->floorz);
+	}
+	auto act = t.act;
+	if (act->spr.cstat & CSTAT_SPRITE_ALIGNMENT_WALL)
+	{
+		// a wall sprite: 32 units out from its face, looking at it
+		const DVector2 out = act->spr.Angles.Yaw.ToVector();
+		const DVector2 at = act->spr.pos.XY() + out * (tourDist > 0 ? tourDist : 32);
+		*face = act->spr.Angles.Yaw + DAngle180;
+		return DVector3(at, act->sector()->floorz);
+	}
+	if (badguy(act))
+	{
+		// up to 256 units from it where it can be seen, looking at it: the
+		// first of 16 directions round it, longest first
+		const double want = tourDist > 0 ? tourDist : 256;
+		const DVector3 eye = act->spr.pos.plusZ(-32);
+		for (double d = want; d >= 48; d *= 0.5)
+			for (int k = 0; k < 16; k++)
+			{
+				const DAngle a = act->spr.Angles.Yaw + DAngle::fromDeg(k * 22.5);
+				const DVector2 at = act->spr.pos.XY() + a.ToVector() * d;
+				auto s = act->sector();
+				updatesector(at, &s);
+				if (!s) continue;
+				const DVector3 from(at, getflorzofslopeptr(s, at.X, at.Y) - 40);
+				if (from.Z < getceilzofslopeptr(s, at.X, at.Y) + 8) continue;
+				if (!cansee(from, s, eye, act->sector())) continue;
+				*face = (act->spr.pos.XY() - at).Angle();
+				return DVector3(at, s->floorz);
+			}
+		*face = nullAngle;
+		return DVector3(act->spr.pos.XY(), act->sector()->floorz);
+	}
+	return DVector3(act->spr.pos.XY(), act->sector()->floorz);
+}
+
+static void TourGoto(DDukePlayer* p, const DVector3& at, DAngle face, bool turn)
+{
+	auto pact = p->GetActor();
+	auto sect = tourNear ? tourNear : p->cursector;
+	updatesector(at.XY(), &sect);
+	if (!sect) { Printf("rigtour goto: no sector there\n"); return; }
+	const double floorz = getflorzofslopeptr(sect, at.X, at.Y);
+	pact->spr.pos = DVector3(at.XY(), floorz - 1);
+	ChangeActorSect(pact, sect);
+	p->cursector = sect;
+	if (turn) pact->spr.Angles.Yaw = face;
+	pact->spr.Angles.Pitch = nullAngle;
+	pact->backuploc();
+	pact->backupang(); // (USE looks along the previous angle)
+	p->vel.Zero();
+	Printf("rigtour at %.1f %.1f %.1f sector %d yaw %.1f\n", pact->spr.pos.X, pact->spr.pos.Y, pact->spr.pos.Z, sectindex(sect),
+		pact->spr.Angles.Yaw.Degrees());
+}
+
+CCMD(ios_rigtour_duke)
+{
+	auto p = getPlayer(myconnectindex);
+	if (!p || !p->GetActor() || argv.argc() < 2) return;
+	const char* sub = argv[1];
+	if (!stricmp(sub, "info"))
+	{
+		int counts[TOUR_KINDS];
+		TArray<TourThing> things;
+		for (int k = 0; k < TOUR_KINDS; k++) { TourCollect(k, things); counts[k] = things.Size(); }
+		int sprites = 0;
+		DukeSpriteIterator it;
+		while (it.Next()) sprites++;
+		Printf("rigtour info level %s sectors %d walls %d sprites %d keys %d exits %d secrets %d (found %d of %d) enemies %d (kills %d of %d) items %d health %d access %d rss %ld kB\n",
+			currentLevel ? currentLevel->labelName.GetChars() : "-", (int)sector.Size(), (int)wall.Size(), sprites,
+			counts[TOUR_KEY], counts[TOUR_EXIT], counts[TOUR_SECRET], Level.secrets.got, Level.secrets.max, counts[TOUR_ENEMY],
+			Level.kills.got, Level.kills.max, counts[TOUR_ITEM], p->GetActor()->spr.extra, p->got_access, RigRssKb());
+		return;
+	}
+	if (!stricmp(sub, "probe"))
+	{
+		// what a USE would find now: the neartag as checksectors does it
+		auto pact = p->GetActor();
+		HitInfo near;
+		neartag(pact->getPosWithOffsetZ(), pact->sector(), pact->PrevAngles.Yaw, near, 80., NT_Lotag);
+		walltype* hw = nullptr;
+		const double dist = hitawall(p, &hw);
+		Printf("rigtour probe yaw %.1f prev %.1f sprite %s wall %d sector %d; hitawall %d at %.1f; blocking %d\n", pact->spr.Angles.Yaw.Degrees(),
+			pact->PrevAngles.Yaw.Degrees(), near.actor() ? near.actor()->GetClass()->TypeName.GetChars() : "-",
+			near.hitWall ? wallindex(near.hitWall) : -1, near.hitSector ? sectindex(near.hitSector) : -1, hw ? wallindex(hw) : -1, dist,
+			(int)(hw && hw->overtexture.isValid()));
+		return;
+	}
+	if (!stricmp(sub, "rss"))
+	{
+		Printf("rigtour rss %ld kB level %s\n", RigRssKb(), currentLevel ? currentLevel->labelName.GetChars() : "-");
+		return;
+	}
+	if (!stricmp(sub, "killall"))
+	{
+		TArray<TourThing> things;
+		TourCollect(TOUR_ENEMY, things);
+		int n = 0;
+		for (auto& t : things)
+		{
+			auto act = t.act;
+			if (!act || act->ObjectFlags & OF_EuthanizeMe) continue;
+			if (act->spr.statnum == STAT_ZOMBIEACTOR) ChangeActorStat(act, STAT_ACTOR); // (asleep: woken first, as seeing the player does)
+			// the way a shot does it: the hit recorded, the CON's or ZScript's
+			// own death runs at its next tic
+			act->attackertype = PClass::FindActor("DukeRadiusExplosion");
+			act->hitextra = act->spr.extra + 1000;
+			act->SetHitOwner(p->GetActor());
+			n++;
+		}
+		Printf("rigtour killall %d\n", n);
+		return;
+	}
+	if (!stricmp(sub, "exit"))
+	{
+		setnextmap(false);
+		Printf("rigtour exit\n");
+		return;
+	}
+	int kind = -1;
+	if (argv.argc() >= 3)
+		for (int k = 0; k < TOUR_KINDS; k++) if (!stricmp(argv[2], tourKinds[k])) kind = k;
+	if (kind < 0) { Printf("rigtour: kind is key, exit, secret, enemy or item\n"); return; }
+	TArray<TourThing> things;
+	TourCollect(kind, things);
+	if (!stricmp(sub, "list"))
+	{
+		for (unsigned i = 0; i < things.Size(); i++)
+		{
+			DAngle face;
+			const DVector3 at = TourPlace(things[i], &face);
+			Printf("rigtour %s %u: %s at %.0f %.0f %.0f\n", tourKinds[kind], i, things[i].what.GetChars(), at.X, at.Y, at.Z);
+		}
+		Printf("rigtour %s: %u\n", tourKinds[kind], things.Size());
+		return;
+	}
+	if (!stricmp(sub, "goto"))
+	{
+		const unsigned n = argv.argc() >= 4 ? (unsigned)atoi(argv[3]) : 0;
+		if (n >= things.Size()) { Printf("rigtour goto %s %u: none\n", tourKinds[kind], n); return; }
+		tourDist = argv.argc() >= 5 ? atof(argv[4]) : 0;
+		DAngle face;
+		const DVector3 at = TourPlace(things[n], &face);
+		tourDist = 0;
+		Printf("rigtour goto %s %u: %s\n", tourKinds[kind], n, things[n].what.GetChars());
+		TourGoto(p, at, face, kind == TOUR_EXIT || kind == TOUR_ENEMY);
+		return;
+	}
+}
+
+END_DUKE_NS
+#endif
