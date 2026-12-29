@@ -32,6 +32,8 @@
                        items, the cheat menu's rows) appended to TOUCHRIG_DUMP as one JSON line
      cheatrow <i>      a row of the open cheat menu (CHEAT tapped) tapped
      cheatrows         the cheat menu's rows and which are on
+     (TOUCHRIG_EARLY=1: the script clock starts at the first frame, not play)
+     wheelinfo         the weapon wheel's slices: weapon, angle, a point on each
      xshot <png>       the X screen (RIGDISPLAY) as a picture
      quit              ends the run
    The HUD's settings are kept in $HOME/.iosrig-hud.
@@ -416,6 +418,18 @@ static void RigRun(double t)
       }
       RigLog("items %d:%s", _items.ctItems, sl);
     }
+    else if (!strcmp(cmd, "wheelinfo")) {
+      // each slice of the weapon wheel (for the map in use): its weapon, angle
+      // and the point at the middle of its ring, to tap with a second finger
+      const IOSTouchWheelMap *m = IOSTouch_WheelMapOf(_iWheelMap);
+      const double rm = (_fWheelR0 + _fWheelR1) * 0.5;
+      RigLog("wheel map %d centre %.1f,%.1f r %.1f-%.1f slots %d", _iWheelMap, _fWheelCX, _fWheelCY, _fWheelR0, _fWheelR1, m->ctSlots);
+      for (int k = 0; k < m->ctSlots; k++) {
+        const double deg = IOSTouch_WheelSlotDeg(m, k);
+        RigLog("wheel slot %d weapon %d %s at %.1f deg: tap %.1f %.1f", k, m->aSlots[k].iWeapon, m->aSlots[k].strName ? m->aSlots[k].strName : "-", deg,
+               _fWheelCX + rm * cos(deg * M_PI / 180.0), _fWheelCY - rm * sin(deg * M_PI / 180.0));
+      }
+    }
     else if (!strcmp(cmd, "xshot")) {
       char line[400];
       snprintf(line, sizeof(line), "DISPLAY=%s import -window root %s", getenv("RIGDISPLAY") ? getenv("RIGDISPLAY") : ":79", a);
@@ -537,8 +551,9 @@ int IOSTouch_Update(void *pSDLWindow, int iMode, const IOSTouchHud *pHud, unsign
   }
   const double now = IOSTouchRig_Now();
   // (the script's clock starts at the first frame of play, or with
-  // TOUCHRIG_NOW set at the first frame of all: the title screen and menus)
-  if ((iMode == IOSTOUCH_GAMEPLAY || (getenv("TOUCHRIG_NOW") && *getenv("TOUCHRIG_NOW"))) && _rigT0 < 0) _rigT0 = now;
+  // TOUCHRIG_NOW or TOUCHRIG_EARLY set at the first frame of all: the title
+  // screen and menus)
+  if ((iMode == IOSTOUCH_GAMEPLAY || (getenv("TOUCHRIG_NOW") && *getenv("TOUCHRIG_NOW")) || (getenv("TOUCHRIG_EARLY") && *getenv("TOUCHRIG_EARLY"))) && _rigT0 < 0) _rigT0 = now;
   if (_rigInit && IOSTouch_LayoutKey() != _iLaidOutKey) RigLayout(); // (the HUD, CAMERA or CHEAT changed: as the view's setNeedsLayout)
   if (iMode != IOSTOUCH_HIDDEN) {
     IOSTouch_TickHolds(now);

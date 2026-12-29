@@ -43,6 +43,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "precache.h"
 #include "render.h"
 #include "razefont.h"
+#ifdef RAZE_TOUCH
+#include "../../../../ios/IOSGame.h" // Added: the iOS touch controls
+#endif
 
 
 BEGIN_BLD_NS
@@ -735,7 +738,13 @@ void viewDrawScreen(bool sceneonly)
 	UpdateStatusBar(pPlayer);
 
 	viewDrawAimedPlayerName(pPlayer);
-	if (paused)
+	bool bShowPaused = paused;
+#ifdef RAZE_TOUCH
+	// Added: not while the touch controls hold the game still (the weapon
+	// wheel, the cheat menu, LEVEL...): no "Paused" there; the pause key still shows it
+	if (IOSGame_HoldsGame()) bShowPaused = false;
+#endif
+	if (bShowPaused)
 	{
 		auto text = GStrings.GetString("TXTB_PAUSED");
 		viewDrawText(PickBigFont(text), text, 160, 10, 0, 0, 1, 0);
