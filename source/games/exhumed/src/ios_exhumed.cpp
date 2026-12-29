@@ -234,6 +234,16 @@ static void CheatSound()
 	PlayLocalSound(StaticSound[kSoundItemSpecial], 0, false, CHANF_UI);
 }
 
+// Ramses' head talking (nFreeze 1: he comes, 2: he talks; the game hides
+// its own HUD then): the touch controls hidden, so a tap is the game's
+// "any key" that ends his speech and the level, as on the PC (the overlay's
+// buttons make no key presses: the player had to wait for the end of the
+// text and of the CD track)
+static bool InCutscene()
+{
+	return nFreeze != 0;
+}
+
 #ifndef RAZE_IOS
 // The Linux test rig's: the player's items, for its log (ITEM)
 CCMD(ios_riginv_exhumed)
@@ -392,4 +402,5 @@ const IOSGamePart iosExhumedPart = { PS_NS::Weapons, PS_NS::Pick, nullptr, PS_NS
                                      PS_NS::Alive, PS_NS::GodOn, nullptr, PS_NS::Icon, PS_NS::CheatIcon, PS_NS::CheatSound,
                                      PS_NS::Items, PS_NS::ItemIcon, PS_NS::ItemPictures, PS_NS::CheatSign,
                                      PS_NS::CheatSignStyle, 0.35f, PS_NS::Soar, PS_NS::CheatRows, PS_NS::CheatSwitchOn,
-                                     PS_NS::CheatSwitch, (1u << PS_NS::SW_NOCLIP) | (1u << PS_NS::SW_MAP) | (1u << PS_NS::SW_SNAKE) };
+                                     PS_NS::CheatSwitch, (1u << PS_NS::SW_NOCLIP) | (1u << PS_NS::SW_MAP) | (1u << PS_NS::SW_SNAKE),
+                                     PS_NS::InCutscene };
