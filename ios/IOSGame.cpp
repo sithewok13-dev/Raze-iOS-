@@ -1133,4 +1133,18 @@ CCMD(ios_rigcheat)
 			(int)part->CheatSwitchOn(i));
 	Printf("rigcheat rows %d held %d soar %.2f:%s\n", n, (int)IOSTouch_HoldsGame(), part && part->Soar ? part->Soar(1.f) : 0.f, str.GetChars());
 }
+
+// The process's memory now (Linux: /proc/self/status), for the QA's
+// per-level and per-load checks
+CCMD(ios_rigrss)
+{
+	FILE* f = fopen("/proc/self/status", "r");
+	if (!f) return;
+	char line[256];
+	FString out;
+	while (fgets(line, sizeof line, f))
+		if (!strncmp(line, "VmRSS:", 6) || !strncmp(line, "VmHWM:", 6) || !strncmp(line, "VmSize:", 7)) { line[strcspn(line, "\n")] = 0; out.AppendFormat(" %s", line); }
+	fclose(f);
+	Printf("rigrss tic %d level %s%s\n", gametic, currentLevel ? currentLevel->labelName.GetChars() : "-", out.GetChars());
+}
 #endif
