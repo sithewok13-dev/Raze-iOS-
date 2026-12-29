@@ -447,7 +447,7 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   `ios_rigstat_sw` (map, place, health, kills, secrets, keys, RSS),
   `ios_riglist_sw` / `ios_riggo_sw <exits|keys|items|secrets|enemies|bosses>
   <i>` (a warp to it: facing a switch, then `down 1 @USE @USE`; in a
-  sector exit or secret it triggers), `ios_rigwarp_sw x y z [yaw]`,
+  sector exit or secret it triggers), `ios_rigwarp3_sw x y z [yaw]`,
   `ios_rigset_sw health|ammo <n>`, `ios_rigactor_sw <sprite>`.
 - The rig's raze.ini wants `vid_preferbackend=2` and `gl_es=true` (OpenGL
   ES: otherwise a black screen and GL errors); run it under `stdbuf -oL`,

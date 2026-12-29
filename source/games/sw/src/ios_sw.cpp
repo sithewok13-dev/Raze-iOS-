@@ -671,7 +671,7 @@ CCMD(ios_rigactor_sw)
 				a->spr.pos.X, a->spr.pos.Y, a->spr.pos.Z, a->hasU() ? a->user.ID : -1, a->hasU() && a->user.ActorActionFunc ? "yes" : "no");
 }
 
-CCMD(ios_rigwarp_sw)
+CCMD(ios_rigwarp3_sw)
 {
 	auto pp = getPlayer(myconnectindex);
 	if (argv.argc() < 4 || !pp || !pp->GetActor() || gamestate != GS_LEVEL) return;
