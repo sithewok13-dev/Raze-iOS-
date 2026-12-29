@@ -792,6 +792,19 @@ static TArray<GrpEntry> SetupGame()
 		}
 	}
 
+#ifdef RAZE_GLES_RIG
+	// Added: the Linux rig: the games found, and -rigpick <part of a name>
+	// to start one of them (an add-on such as Twin Dragon)
+	{
+		const char* want = Args->CheckValue("-rigpick");
+		for (unsigned i = 0; i < groups.Size(); i++)
+		{
+			Printf("rig: game %u: %s%s (%s)\n", i, groups[i].FileInfo.name.GetChars(), groups[i].FileInfo.isAddon ? " [add-on]" : "", groups[i].FileName.GetChars());
+			if (want && groups[i].FileInfo.name.MakeLower().IndexOf(FString(want).MakeLower()) >= 0) groupno = i;
+		}
+	}
+#endif
+
 #ifdef RAZE_IOS
 	// Added: iOS: the games found, for the picker's cards (add-ons under their
 	// main game) and "Switch game"; and the game picked with "Switch game"

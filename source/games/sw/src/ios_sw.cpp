@@ -398,6 +398,285 @@ CCMD(ios_rigwarpat_sw)
 	iosRigTicHook = RigTic;
 #endif
 }
+
+// The rig's level tools (Linux rig only): the level's state and memory,
+// and warps to its exits, keys and secrets, to play levels through by
+// script. ios_rigstat_sw; ios_riglist_sw <exits|keys|secrets|enemies>;
+// ios_riggo_sw <exits|keys|secrets|enemies> <i> [back]; ios_rigwarp_sw x y z [yaw]
+void DoPlayerTeleportToSprite(DSWPlayer* pp, DVector3& pos, DAngle ang);
+SECTOR_OBJECT* PlayerOnObject(sectortype* sect_match);
+
+#include <malloc.h>
+static long RigHeapKB() { return (long)(mallinfo2().uordblks / 1024); }
+
+static long RigRssKB()
+{
+	FILE* f = fopen("/proc/self/status", "r");
+	if (!f) return -1;
+	char line[256]; long kb = -1;
+	while (fgets(line, sizeof(line), f)) if (!strncmp(line, "VmRSS:", 6)) { kb = atol(line + 6); break; }
+	fclose(f);
+	return kb;
+}
+
+static DVector2 RigSectCenter(sectortype* sect)
+{
+	DVector2 c(0, 0);
+	int n = 0;
+	for (auto& w : sect->walls) { c += w.pos; n++; }
+	return n ? c / n : c;
+}
+
+struct RigSpot { DVector3 pos; DAngle yaw; bool bSprite; FString what; bool bSector = false; sectortype* pSect = nullptr; };
+
+static void RigCollect(const char* kind, TArray<RigSpot>& out)
+{
+	if (!stricmp(kind, "exits"))
+	{
+		SWSpriteIterator it;
+		while (auto a = it.Next())
+			if (a->spr.lotag == TAG_LEVEL_EXIT_SWITCH && a->spr.statnum != STAT_ENEMY)
+				out.Push({ a->spr.pos, a->spr.Angles.Yaw, true, FStringf("switch sprite %d pic %d hitag %d stat %d", a->GetIndex(), a->spr.picnum, a->spr.hitag, a->spr.statnum) });
+		for (auto& sect : sector)
+			if (sect.lotag == TAG_LEVEL_EXIT_SWITCH)
+			{
+				auto c = RigSectCenter(&sect);
+				out.Push({ DVector3(c, sect.floorz), nullAngle, false, FStringf("sector %d hitag %d", sectindex(&sect), sect.hitag), true, &sect });
+			}
+	}
+	else if (!stricmp(kind, "vehicles"))
+	{
+		// where USE takes the controls of a tank, a boat or a gun (SECTFX_OPERATIONAL)
+		for (auto& sect : sector)
+			if (sect.extra & SECTFX_OPERATIONAL)
+			{
+				auto c = RigSectCenter(&sect);
+				auto sop = PlayerOnObject(&sect);
+				out.Push({ DVector3(c, sect.floorz), nullAngle, false, FStringf("sector %d object %d track %d", sectindex(&sect), sop ? int(sop - SectorObject) : -1, sop ? sop->track : -1), true, &sect });
+			}
+	}
+	else if (!stricmp(kind, "secrets"))
+	{
+		for (auto& sect : sector)
+			if (sect.lotag == TAG_SECRET_AREA_TRIGGER)
+			{
+				auto c = RigSectCenter(&sect);
+				out.Push({ DVector3(c, sect.floorz), nullAngle, false, FStringf("sector %d", sectindex(&sect)), true, &sect });
+			}
+	}
+	else if (!stricmp(kind, "water"))
+	{
+		// under water (diving: Soar's look up rises, down sinks)
+		for (auto& sect : sector)
+			if (SectorIsUnderwaterArea(&sect))
+			{
+				auto c = RigSectCenter(&sect);
+				if (!inside(c.X, c.Y, &sect)) continue;
+				out.Push({ DVector3(c, (sect.floorz + sect.ceilingz) / 2), nullAngle, false, FStringf("water sector %d", sectindex(&sect)), true, &sect });
+			}
+	}
+	else if (!stricmp(kind, "keys") || !stricmp(kind, "items"))
+	{
+		bool keys = !stricmp(kind, "keys");
+		SWStatIterator it(STAT_ITEM);
+		while (auto a = it.Next())
+		{
+			int id = a->hasU() ? a->user.ID : a->spr.picnum;
+			if (keys != (id >= 1765 && id <= 1780)) continue;
+			out.Push({ a->spr.pos, a->spr.Angles.Yaw, false, FStringf("item %d id %d sect %d cstat %x", a->GetIndex(), id, a->insector() ? sectindex(a->sector()) : -1, (int)a->spr.cstat), false, a->insector() ? a->sector() : nullptr });
+		}
+	}
+	else if (!stricmp(kind, "enemies") || !stricmp(kind, "bosses"))
+	{
+		bool bosses = !stricmp(kind, "bosses");
+		SWStatIterator it(STAT_ENEMY);
+		while (auto a = it.Next())
+			if (a->hasU() && (!bosses || a->user.ID == SERP_RUN_R0 || a->user.ID == SUMO_RUN_R0 || a->user.ID == ZILLA_RUN_R0))
+				out.Push({ a->spr.pos, a->spr.Angles.Yaw, false, FStringf("enemy %d id %d health %d", a->GetIndex(), a->user.ID, a->user.Health), false, a->insector() ? a->sector() : nullptr });
+	}
+}
+
+// The sector at a point by its height too: every sector round the point,
+// the one whose ceiling is above and floor below it (updatesectorz with no
+// start sector can pick the room under a room over a room).
+static void RigSectorAt(const DVector3& pos, sectortype** psect)
+{
+	sectortype* best = nullptr;
+	for (auto& sec : sector)
+	{
+		if (!inside(pos.X, pos.Y, &sec)) continue;
+		double cz, fz;
+		calcSlope(&sec, pos.X, pos.Y, &cz, &fz);
+		if (pos.Z >= cz - 1 && pos.Z <= fz + 1) { best = &sec; break; }
+	}
+	if (best) *psect = best;
+	else updatesectorz(pos, psect);
+}
+
+static void RigWarp(DSWPlayer* pp, DVector3 pos, DAngle yaw, sectortype* known = nullptr)
+{
+	auto act = pp->GetActor();
+	sectortype* sect = known;
+	if (!sect) RigSectorAt(pos.plusZ(-8), &sect);  // (by height too: SW's rooms over rooms)
+	if (sect)
+	{
+		double fz = getflorzofslopeptr(sect, pos.XY());
+		double cz = getceilzofslopeptr(sect, pos.XY());
+		pos.Z = max(cz + 4, fz - PLAYER_HEIGHTF);
+	}
+	DVector3 p = pos;
+	// (off any moving room it rode: that would carry it back)
+	pp->Flags &= ~PF_PLAYER_RIDING;
+	pp->sop_riding = nullptr;
+	DoPlayerTeleportToSprite(pp, p, yaw);
+	act->spr.pos.Z = pos.Z + PLAYER_HEIGHTF;  // the actor stands on the floor (its eyes are the offset above)
+	act->backuploc();
+	if (known) pp->setcursector(known);
+	else updatesector(act->getPosWithOffsetZ(), &pp->cursector);
+	DoPlayerResetMovement(pp);
+	UpdatePlayerSprite(pp);
+	Printf("rigwarp to %.1f %.1f %.1f yaw %.0f sect %d\n", act->spr.pos.X, act->spr.pos.Y, act->spr.pos.Z, yaw.Degrees(), pp->insector() ? sectindex(pp->cursector) : -1);
+}
+
+CCMD(ios_rigstat_sw)
+{
+	auto pp = getPlayer(myconnectindex);
+	if (!pp || !pp->GetActor() || gamestate != GS_LEVEL) { Printf("rigstat not in a level (gamestate %d) heap %ld rss %ld\n", gamestate, RigHeapKB(), RigRssKB()); return; }
+	auto act = pp->GetActor();
+	int enemies = 0, items = 0, actors = 0;
+	{ SWStatIterator it(STAT_ENEMY); while (it.Next()) enemies++; }
+	{ SWStatIterator it(STAT_ITEM); while (it.Next()) items++; }
+	{ SWSpriteIterator it; while (it.Next()) actors++; }
+	Printf("rigstat drive %d ", pp->sop_control ? int(pp->sop_control - SectorObject) : -1);
+	Printf("rigstat map %s (%s) lvl %d pos %.1f %.1f %.1f yaw %.0f pitch %.0f sect %d health %d armor %d weapon %d kills %d/%d secrets %d/%d keys %d%d%d%d%d%d%d%d enemies %d items %d actors %d flags %x heap %ld rss %ld rocket %d heat %d nuke %d\n",
+		currentLevel->labelName.GetChars(), currentLevel->DisplayName(), currentLevel->levelNumber,
+		act->spr.pos.X, act->spr.pos.Y, act->spr.pos.Z, act->spr.Angles.Yaw.Degrees(), act->spr.Angles.Pitch.Degrees(), pp->insector() ? sectindex(pp->cursector) : -1,
+		act->user.Health, pp->Armor, act->user.WeaponNum, Level.kills.got, Level.kills.max, Level.secrets.got, Level.secrets.max,
+		pp->HasKey[0], pp->HasKey[1], pp->HasKey[2], pp->HasKey[3], pp->HasKey[4], pp->HasKey[5], pp->HasKey[6], pp->HasKey[7],
+		enemies, items, actors, pp->Flags, RigHeapKB(), RigRssKB(), pp->WpnRocketType, pp->WpnRocketHeat, pp->WpnRocketNuke);
+}
+
+CCMD(ios_riglist_sw)
+{
+	if (argv.argc() < 2 || gamestate != GS_LEVEL) return;
+	TArray<RigSpot> spots;
+	RigCollect(argv[1], spots);
+	Printf("riglist %s %d\n", argv[1], spots.Size());
+	for (unsigned i = 0; i < spots.Size(); i++)
+		Printf("riglist %s %u: %.0f %.0f %.0f yaw %.0f %s\n", argv[1], i, spots[i].pos.X, spots[i].pos.Y, spots[i].pos.Z, spots[i].yaw.Degrees(), spots[i].what.GetChars());
+}
+
+CCMD(ios_riggo_sw)
+{
+	auto pp = getPlayer(myconnectindex);
+	if (argv.argc() < 3 || !pp || !pp->GetActor() || gamestate != GS_LEVEL) return;
+	TArray<RigSpot> spots;
+	RigCollect(argv[1], spots);
+	unsigned i = atoi(argv[2]);
+	if (i >= spots.Size()) { Printf("riggo %s %u: none (%d)\n", argv[1], i, spots.Size()); return; }
+	auto& s = spots[i];
+	if (s.bSprite)
+	{
+		// in front of the switch (its face is along its angle; "back" the other side), facing it
+		// a floor near it the player can stand on and reach it from: the
+		// front first ("back": the back first), then round it, nearer first;
+		// a floor from the switch's height to 80 below it
+		double side = (argv.argc() > 3 && !stricmp(argv[3], "back")) ? -1 : 1;
+		DVector2 dir = s.yaw.ToVector() * side;
+		DVector3 p(s.pos.XY() + dir * 40, s.pos.Z);
+		double best = 1e9;
+		sectortype* ssect = nullptr;
+		RigSectorAt(s.pos.plusZ(-2), &ssect);
+		for (int r = 24; r <= 96; r += 12)
+			for (int k = 0; k < 16; k++)
+			{
+				DVector2 d = (s.yaw + DAngle::fromDeg(k * 22.5)).ToVector() * side;
+				DVector3 q(s.pos.XY() + d * r, s.pos.Z - 8);
+				sectortype* sect = nullptr;
+				RigSectorAt(q, &sect);
+				if (!sect) continue;
+				// (room round it: not hard by a wall, where the player is pushed off the map)
+				bool room = true;
+				for (int c = 0; c < 4 && room; c++)
+				{
+					sectortype* s2 = sect;
+					DVector3 qc(q.XY() + DAngle::fromDeg(c * 90 + 45).ToVector() * 20, q.Z);
+					RigSectorAt(qc, &s2);
+					if (!s2 || fabs(getflorzofslopeptr(s2, qc.XY()) - getflorzofslopeptr(sect, q.XY())) > 24) room = false;
+				}
+				if (!room) continue;
+				double fz = getflorzofslopeptr(sect, q.XY());
+				double drop = fz - s.pos.Z;
+				if (drop < -16 || drop > 80) continue;
+				if (ssect && !cansee(DVector3(q.XY(), fz - 40), sect, s.pos, ssect)) continue;
+				double score = r + (k ? 20 + min(k, 16 - k) * 4 : 0);
+				if (score < best) { best = score; dir = d; p = DVector3(q.XY(), fz); }
+			}
+		if (best == 1e9) Printf("riggo: no floor found near the switch\n");
+		RigWarp(pp, p, (-dir).Angle());
+	}
+	else if (!stricmp(argv[1], "enemies") || !stricmp(argv[1], "bosses"))
+	{
+		// some way off (argv[3], default 300), facing it, where it can be seen
+		double dist = argv.argc() > 3 ? atof(argv[3]) : 300;
+		sectortype* esect = s.pSect;
+		bool done = false;
+		for (double f = 1; f > 0.1 && !done; f *= 0.7)
+			for (int k = 0; k < 16; k++)
+			{
+				DVector2 d = DAngle::fromDeg(k * 22.5).ToVector();
+				DVector3 q(s.pos.XY() + d * dist * f, s.pos.Z - 32);
+				sectortype* sect = nullptr;
+				updatesectorz(q, &sect);
+				if (!sect) updatesector(q, &sect);
+				if (!sect || (esect && !cansee(DVector3(q.XY(), getflorzofslopeptr(sect, q.XY()) - 50), sect, s.pos.plusZ(-32), esect))) continue;
+				RigWarp(pp, DVector3(q.XY(), getflorzofslopeptr(sect, q.XY())), (-d).Angle());
+				done = true;
+				break;
+			}
+		if (!done) Printf("riggo: no place in sight of it\n");
+	}
+	else
+	{
+		RigWarp(pp, s.pos, pp->GetActor()->spr.Angles.Yaw, s.pSect);
+		// an item up on a ledge of sprites: the feet at its height (the player falls past it)
+		auto act = pp->GetActor();
+		if (!s.bSector && s.pos.Z < act->spr.pos.Z - 4)
+		{
+			act->spr.pos.Z = s.pos.Z;
+			act->backuploc();
+			Printf("rigwarp up to the item's height %.1f\n", s.pos.Z);
+		}
+	}
+	Printf("riggo %s %u: %s\n", argv[1], i, s.what.GetChars());
+}
+
+CCMD(ios_rigset_sw)
+{
+	auto pp = getPlayer(myconnectindex);
+	if (argv.argc() < 3 || !pp || !pp->GetActor() || gamestate != GS_LEVEL) return;
+	if (!stricmp(argv[1], "health")) pp->GetActor()->user.Health = atoi(argv[2]);
+	else if (!stricmp(argv[1], "ammo")) pp->WpnAmmo[pp->GetActor()->user.WeaponNum] = atoi(argv[2]);
+	Printf("rigset %s %s\n", argv[1], argv[2]);
+}
+
+CCMD(ios_rigactor_sw)
+{
+	if (argv.argc() < 2) return;
+	SWSpriteIterator it;
+	int want = atoi(argv[1]);
+	while (auto a = it.Next())
+		if (a->GetIndex() == want)
+			Printf("rigactor %d stat %d pic %d lotag %d hitag %d pos %.0f %.0f %.0f id %d func %s\n", want, a->spr.statnum, a->spr.picnum, a->spr.lotag, a->spr.hitag,
+				a->spr.pos.X, a->spr.pos.Y, a->spr.pos.Z, a->hasU() ? a->user.ID : -1, a->hasU() && a->user.ActorActionFunc ? "yes" : "no");
+}
+
+CCMD(ios_rigwarp_sw)
+{
+	auto pp = getPlayer(myconnectindex);
+	if (argv.argc() < 4 || !pp || !pp->GetActor() || gamestate != GS_LEVEL) return;
+	RigWarp(pp, DVector3(atof(argv[1]), atof(argv[2]), atof(argv[3])), argv.argc() > 4 ? DAngle::fromDeg(atof(argv[4])) : pp->GetActor()->spr.Angles.Yaw);
+}
 #endif
 
 END_SW_NS
