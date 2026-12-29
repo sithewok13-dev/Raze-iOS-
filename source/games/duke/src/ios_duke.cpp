@@ -406,7 +406,15 @@ static int CheatRows(const IOSTouchCheatRow** ppRows)
 	return isRRRA() ? (int)countof(rrRows) : (int)SW_DRUGS;
 }
 
-// (every monster about hidden as actor_tog 1 hides it: cstat just
+// (the monsters the game hides by itself, which tell nothing: the dead,
+// and LizTroopers hiding (AITROOPHIDE: invisible until the player is near))
+static bool HiddenByGame(DDukeActor* act)
+{
+	static const FName hide("AITROOPHIDE");
+	return act->spr.extra <= 0 || act->curAI == hide;
+}
+
+// (every other monster about hidden as actor_tog 1 hides it: cstat just
 // CSTAT_SPRITE_INVISIBLE; a save keeps that, not actor_tog)
 static bool MonstersHidden()
 {
@@ -414,19 +422,20 @@ static bool MonstersHidden()
 	DukeStatIterator it(STAT_ACTOR);
 	while (auto act = it.Next())
 	{
-		if (!badguy(act)) continue;
+		if (!badguy(act) || HiddenByGame(act)) continue;
 		if (act->spr.cstat != CSTAT_SPRITE_INVISIBLE) return false;
 		n++;
 	}
 	return n > 0;
 }
 
-// (back on: the ones hidden made solid again, as actor_tog 2 does in a tic)
+// (back on: the ones hidden made solid again, as actor_tog 2 does in a tic;
+// the game's own hidden ones left as they are)
 static void MonstersBack()
 {
 	DukeStatIterator it(STAT_ACTOR);
 	while (auto act = it.Next())
-		if (badguy(act) && act->spr.cstat == CSTAT_SPRITE_INVISIBLE) act->spr.cstat = CSTAT_SPRITE_BLOCK_ALL;
+		if (badguy(act) && !HiddenByGame(act) && act->spr.cstat == CSTAT_SPRITE_INVISIBLE) act->spr.cstat = CSTAT_SPRITE_BLOCK_ALL;
 }
 
 static bool CheatSwitchOn(int i)

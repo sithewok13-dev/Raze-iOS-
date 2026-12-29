@@ -373,7 +373,9 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   just `CSTAT_SPRITE_INVISIBLE`, made solid as the game's 2 does in a tic,
   and `actor_tog` 0: 2 kept went on setting every monster's cstat, new ones
   too, until the app closed; a save keeps them hidden, not `actor_tog`, so
-  all monsters about hidden that way reads as on), Cashman (`ud.cashman`), Third-person view
+  all monsters about hidden that way reads as on, leaving out the ones the
+  game hides itself: the dead and LizTroopers hiding, `AITROOPHIDE`;
+  those were taken for the switch's and a load turned it on), Cashman (`ud.cashman`), Third-person view
   (`over_shoulder_on`). Redneck: the same as Noclip, Full map, Critters
   off, Cluck, Third-person view; Rides Again adds Drug mode (`DrugMode`),
   Instadrunk (`drink_amt` 90, topped up under 80; off: the drink he had
