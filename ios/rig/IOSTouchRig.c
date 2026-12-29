@@ -536,7 +536,7 @@ int IOSTouch_Update(void *pSDLWindow, int iMode, const IOSTouchHud *pHud, unsign
   const double now = IOSTouchRig_Now();
   // (the script's clock starts at the first frame of play, or with
   // TOUCHRIG_NOW set at the first frame of all: the title screen and menus)
-  if ((iMode == IOSTOUCH_GAMEPLAY || getenv("TOUCHRIG_NOW")) && _rigT0 < 0) _rigT0 = now;
+  if ((iMode == IOSTOUCH_GAMEPLAY || (getenv("TOUCHRIG_NOW") && *getenv("TOUCHRIG_NOW"))) && _rigT0 < 0) _rigT0 = now;
   if (_rigInit && IOSTouch_LayoutKey() != _iLaidOutKey) RigLayout(); // (the HUD, CAMERA or CHEAT changed: as the view's setNeedsLayout)
   if (iMode != IOSTOUCH_HIDDEN) {
     IOSTouch_TickHolds(now);
