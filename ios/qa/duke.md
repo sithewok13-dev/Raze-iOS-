@@ -121,6 +121,22 @@ Toured as E2.
 
 RSS 607-639 MB.
 
+Chained by real exits, carried inventory: E3L1 -> E3L2 -> E3L3 -> E3L4 ->
+E3L5 (secret exit) -> E3L10, and (a second run, started at E3L10) E3L10
+-> E3L6 -> E3L11 -> E3L9, the Cycloid Emperor killed: the ending. (E3L6
+went to E3L11 because the run started at E3L10 itself, so the game didn't
+know it came from E3L5 and took its button as a secret exit; reached from
+E3L5 it goes back to E3L6, then E3L7.) RSS in the chains 480-550 MB.
+
+Once in E3 (E3L1), as in E1: every HUD look against the game's numbers,
+the item buttons, the wheel, every weapon fired, CAMERA (photo, selfie,
+burst, Action Freeze, cinematic burst: the level the same before and
+after, 3 of 3), every cheat menu row on and off, dying and USE to start
+again (FIRE doesn't, as the original), LEVEL. The same on E2L1, except
+the cinematic burst there changed `cstat2` of three sprites (most likely
+the automap's "seen" mark set by drawing from the camera; nothing else
+changed): suspect, harmless.
+
 **Fixed (E3L4): the cheat menu's "Monsters off" switched itself on after
 a load.** With only hiding LizTroopers left (the game makes them invisible
 until Duke comes near, `AITROOPHIDE`), a quick save loaded read as one
@@ -136,7 +152,12 @@ Seen, not port bugs:
   dead Duke; loading it, USE ("Press Use to restart") loads that same
   save again, over and over. Getting out: the menu, another save or a new
   game. Also original behaviour, but a trap with the cheat on.
-- In god mode the bullets' sparks (`DukeShotSpark`) still hit Duke (upstream
-  Raze lets that class through god; the original let the shrinker's
-  through). Harmless: god puts health back to full each tic.
 - The tour's `killall` doesn't kill LizTroopers while they hide.
+
+**Fixed: god mode let enemies' bullets through.** Raze's god check lets
+the LIGHTDAMAGE attackers through, and only the bullets' spark
+(`DukeShotSpark`) has that flag; the original lets only the shrinker's
+spark through. With the CHEAT on, Duke was pushed about by bullets (at
+E3L10 they pushed him off the exit button), with hurt sounds and flashes,
+his health put back each tic. Before: ShotSpark hits got through with god
+on; after: every hit stops at the god check.
