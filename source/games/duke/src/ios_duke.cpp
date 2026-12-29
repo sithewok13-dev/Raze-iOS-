@@ -355,6 +355,14 @@ CCMD(ios_rigwarp_duke)
 static struct { int tic, pnum; double x, y, yaw; } rigWarps[8];
 static int rigWarpCount;
 
+int iosRigSpotNearOther; // (premap.cpp, pickrandomspot)
+// The rig's LAN tests: deathmatch respawns on the start nearest another
+// player (ios_rigspot_duke 1), to try a respawn on top of them
+CCMD(ios_rigspot_duke)
+{
+	if (argv.argc() > 1) iosRigSpotNearOther = atoi(argv[1]);
+}
+
 CCMD(ios_rigwarpat_duke)
 {
 	if (argv.argc() < 6 || rigWarpCount >= 8) return;

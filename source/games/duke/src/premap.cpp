@@ -62,7 +62,26 @@ void premapcontroller(DDukeActor* ac)
 void pickrandomspot(DDukePlayer* const p)
 {
 	const auto pact = p->GetActor();
-	const int i = (ud.multimode > 1 && ud.coop != 1) ? (krand() % numplayersprites) : p->pnum;
+	int i = (ud.multimode > 1 && ud.coop != 1) ? (krand() % numplayersprites) : p->pnum;
+#ifdef RAZE_GLES_RIG
+	// Added (the rig's LAN tests, ios_rigspot_duke): a deathmatch respawn put
+	// on the start nearest another player, the same on every machine
+	extern int iosRigSpotNearOther;
+	if (iosRigSpotNearOther && ud.multimode > 1 && ud.coop != 1)
+	{
+		double best = 1e30;
+		for (int j = connecthead; j >= 0; j = connectpoint2[j])
+		{
+			if (j == p->pnum || !getPlayer(j)->GetActor()) continue;
+			for (int k = 0; k < numplayersprites; k++)
+			{
+				double d = (po[k].opos.XY() - getPlayer(j)->GetActor()->spr.pos.XY()).LengthSquared();
+				if (d < best) best = d, i = k;
+			}
+		}
+		Printf("rigspot: player %d respawns at start %d\n", (int)p->pnum, i);
+	}
+#endif
 
 	pact->spr.pos = po[i].opos;
 	pact->backuppos();

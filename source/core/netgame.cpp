@@ -190,7 +190,15 @@ const char* Net_DiscoveryInfo(int present, int wanted)
 
 void Net_LogChecksum()
 {
-	if (!net_checksums || !netgame || gamestate != GS_LEVEL || (net_checksums < 2 && (gametic % GameTicRate) != 0)) return;
+	bool inRange = false;
+#ifdef RAZE_GLES_RIG
+	// Added (the rig): every actor dumped for the tics RIG_ACTFROM..RIG_ACTTO
+	{
+		static int from = getenv("RIG_ACTFROM") ? atoi(getenv("RIG_ACTFROM")) : -1, to = getenv("RIG_ACTTO") ? atoi(getenv("RIG_ACTTO")) : -1;
+		inRange = from >= 0 && gametic >= from && gametic <= to;
+	}
+#endif
+	if (!net_checksums || !netgame || gamestate != GS_LEVEL || (net_checksums < 2 && !inRange && (gametic % GameTicRate) != 0)) return;
 	uint32_t sum = 0x12345, count = 0;
 	auto mix = [&](double v) { sum = sum * 31 + (uint32_t)(int64_t)(v * 16); };
 	TSpriteIterator<DCoreActor> it;
@@ -229,13 +237,14 @@ void Net_LogChecksum()
 		TMap<FName, int>::Pair* pair;
 		while (ki.NextPair(pair)) players.AppendFormat(" %s:%d", pair->Key.GetChars(), pair->Value);
 	}
-	if (net_checksums >= 4)
+	if (net_checksums >= 4 || inRange)
 	{
 		// (every actor in the log, for a close look)
 		TSpriteIterator<DCoreActor> it3;
 		while (auto ac = it3.Next())
-			Printf(PRINT_NONOTIFY, "NETACT %d %s %.3f,%.3f,%.3f o%.3f,%.3f,%.3f v%.3f,%.3f a%.2f s%d c%d x%d\n", gametic, ac->GetClass()->TypeName.GetChars(), ac->opos.X, ac->opos.Y, ac->opos.Z,
-				ac->spr.pos.X, ac->spr.pos.Y, ac->spr.pos.Z, ac->vel.X, ac->vel.Z, ac->spr.Angles.Yaw.Degrees(), ac->spr.statnum, ac->spr.cstat, ac->spr.extra);
+			Printf(PRINT_NONOTIFY, "NETACT %d %s %.3f,%.3f,%.3f o%.3f,%.3f,%.3f v%.3f,%.3f a%.2f p%.2f s%d c%d x%d sec%d pic%d sc%.3f,%.3f vz%.2f\n", gametic, ac->GetClass()->TypeName.GetChars(), ac->opos.X, ac->opos.Y, ac->opos.Z,
+				ac->spr.pos.X, ac->spr.pos.Y, ac->spr.pos.Z, ac->vel.X, ac->vel.Z, ac->spr.Angles.Yaw.Degrees(), ac->spr.Angles.Pitch.Degrees(), ac->spr.statnum, ac->spr.cstat, ac->spr.extra,
+				ac->insector() ? sectindex(ac->sector()) : -1, ac->spr.picnum, ac->spr.scale.X, ac->spr.scale.Y, ac->viewzoffset);
 	}
 	Printf(PRINT_NONOTIFY, "NETSUM tic %d %08x actors %u%s\n", gametic, sum, count, players.GetChars());
 }
