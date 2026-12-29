@@ -6,7 +6,7 @@ in D.C., Caribbean, Nuclear Winter, NAM or WW2GI): not checked.
 
 How (Linux rig, OpenGL ES on Mesa, 2000x921, `TOUCHRIG_SCREEN="956 440 62
 21"`, sound through OpenAL's null device so the sound log works): the
-rig's level tour (`ios_rigtour_duke`, rig only). For each level: loaded with
+rig's level tour (`ios_qatour_duke`, rig only). For each level: loaded with
 `-map`; 12 items visited (picked up); every key visited (picked up); the
 cheat switched on through the tray (MENU held, CHEAT tapped: god mode,
 give all); every secret sector entered; the first 3 enemies visited (seen
@@ -194,7 +194,7 @@ the map between shooter and target, 0 when both stand at the same x and y
 over an enemy, or one appearing on Duke). The original's distance adds 1.
 Each of the 18 such distances (Duke's weapons, World Tour's flamethrower,
 Redneck's ripsaw and Vixen attacks) is now at least 1/16 unit. Before:
-Duke put on each of 15 enemies in turn (`ios_rigtour_duke onto`), the
+Duke put on each of 15 enemies in turn (`ios_qatour_duke onto`), the
 third enemy's shot aborted the game. After: two runs, about 30 shots each
 at distance 0, no abort. Redneck's two not tried.
 
@@ -233,7 +233,7 @@ E5L3's exit: a World Tour light (a sector effector) stands just in front
 of the button's middle, so USE from dead centre finds the light; 4 units
 to a side, the button is pressed and the level ends (summary). The same search as the original's (sprites with a tag are found);
 likely not a port bug. (The tour now tries 4
-units off as well: `ios_rigtour_duke nudge`.)
+units off as well: `ios_qatour_duke nudge`.)
 
 The E5 ending: Raze shows an episode's ending before the level's summary.
 After the Boss5 kill: World Tour's campfire picture, then the summary,

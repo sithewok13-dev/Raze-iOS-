@@ -242,7 +242,7 @@ static void TourGoto(DDukePlayer* p, const DVector3& at, DAngle face, bool turn)
 		pact->spr.Angles.Yaw.Degrees());
 }
 
-CCMD(ios_rigtour_duke)
+CCMD(ios_qatour_duke)
 {
 	auto p = getPlayer(myconnectindex);
 	if (!p || !p->GetActor() || argv.argc() < 2) return;
