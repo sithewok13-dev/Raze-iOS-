@@ -313,6 +313,30 @@ CCMD(ios_riginv_sw)
 	for (int i = 0; i < MAX_INVENTORY; i++) s.AppendFormat(" %d:%d/%d%s", i, pp->InventoryAmount[i], pp->InventoryPercent[i], pp->InventoryActive[i] ? "on" : "");
 	Printf("riginv item %d health %d%s\n", pp->InventoryNum, pp->GetActor()->user.Health, s.GetChars());
 }
+
+// The Linux test rig's: the player put at x y in the sector there, on its
+// floor, facing yaw (degrees), with pitch: the same spot for pictures before
+// and after a change (as ios_rigwarp_duke)
+CCMD(ios_rigwarp_sw)
+{
+	auto pp = getPlayer(myconnectindex);
+	auto act = pp ? pp->GetActor() : nullptr;
+	if (!act || argv.argc() < 3) return;
+	const DVector2 pos(atof(argv[1]), atof(argv[2]));
+	for (auto& sect : sector)
+	{
+		if (!inside(pos.X, pos.Y, &sect)) continue;
+		act->spr.pos = DVector3(pos, sect.floorz - PLAYER_HEIGHTF);
+		if (argv.argc() > 3) act->spr.Angles.Yaw = DAngle::fromDeg(atof(argv[3]));
+		if (argv.argc() > 4) act->spr.Angles.Pitch = DAngle::fromDeg(atof(argv[4]));
+		ChangeActorSect(act, &sect);
+		pp->setcursector(&sect);
+		act->backuploc();
+		Printf("rigwarp sector %d at %.1f %.1f %.1f\n", sectindex(&sect), pos.X, pos.Y, act->spr.pos.Z);
+		return;
+	}
+	Printf("rigwarp: no sector there\n");
+}
 #endif
 
 END_SW_NS
