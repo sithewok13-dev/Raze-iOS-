@@ -393,6 +393,18 @@ public:
 		if (File != NULL) fclose(File);
 		File = nullptr;
 	}
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+	// Added: closes the file and says whether everything written reached it
+	// (a full disk shows only at the flush), for the writes that replace a
+	// file by renaming a finished temporary one over it
+	bool CloseChecked()
+	{
+		bool ok = File != NULL && fflush(File) == 0 && !ferror(File);
+		if (File != NULL && fclose(File) != 0) ok = false;
+		File = nullptr;
+		return ok;
+	}
+#endif
 
 protected:
 
