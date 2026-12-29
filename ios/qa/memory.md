@@ -133,6 +133,47 @@ frees through its delete list (frames in flight) and the materials'
 descriptor sets go the same way (read: `VkTextureImage::Reset`,
 `FGameTexture::CleanHardwareData`). VMA's total falls a frame later.
 
+## The cap while moving (thrash), with the refill measure (7b48da9)
+
+Rig only (its xBRZ upscale is slower than a phone's: the hitches are
+upper bounds). "Tour" = `ios_rigtour`, a new sector every 3 s (harsher
+than play); "walk" = the stick full forward through walls.
+
+| Level, detail | Drops of the 1024 MB max | Refill after each (5 s) |
+|---|---|---|
+| Redneck E1L3, 6X, tour 4 min | **15: every 10-15 s (thrash)** | longest frame 2.1-5.0 s, 2-23 frames over 50 ms |
+| Redneck E1L3, 6X, walk 4 min | 1 | longest 0.94 s, 14 frames over 50 ms |
+| Redneck E1L3, 4X, tour 4 min | 1 (textures to ~1 GB) | longest 3.9 s |
+| Duke E5L1, 4X, tour | 0 (650 MB) | - |
+| Blood e1m2, 4X, tour | 0 (332 MB) | - |
+| SW $tank, 4X, tour | 0 (352 MB) | - |
+| PowerSlave lev25, 4X, tour | 0 (133 MB) | - |
+
+So Redneck at 6X thrashes when much of a level comes into view quickly,
+and every new area at 6X/4X costs a hitch to make its textures anyway.
+
+Right after a drop (`ios_memflush`, next frame): the SPLIT pills, CLASSIC
+bar, CLASSIC STRIP, the main menu and a CAMERA photo taken just after all
+draw right (rig screenshots). The overlay's pictures are UIKit images made
+from the game's data, not hardware textures (read).
+
+## Long play: Shadow Warrior, 25 min
+
+$bullet, CHEAT on, walking and turning by the stick, sw's save fix
+72650eb and applayer's 2957adc applied (not committed here). Engine heap
+(m_alloc) 57.7 -> 67.2 MB: +9.5 MB, steady ~4 KB/s after the first
+minutes (~14 MB an hour), not levelling off; RSS 587 -> 603 MB, flat from
+minute 10. Matches sw's report (theirs 20 KB/s in another spot); not
+traced here.
+
+## Saves: what my laps missed
+
+sw found ~200 KB leaked per save (72650eb). My laps made 10 real saves
+and showed +0.1-0.14 MB a save, which I put down to the save list; with
+the fix applied Blood's pairs read +0.36 MB a save: the heap's noise
+here (Mesa, ~1 MB) hides a leak that size over 10 saves. Laps of 100+
+saves, read in m_alloc or heaptrack, would be needed.
+
 ## Not checked
 
 - Anything on the phone or Metal (MoltenVK): only the rig (Mesa OpenGL
