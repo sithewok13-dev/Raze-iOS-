@@ -374,7 +374,7 @@ namespace {
 struct RigThing { walltype* wal; DDukeActor* act; sectortype* sect; };
 }
 static bool RigIsSwitchTex(FTextureID t) { return ::switches[GetExtInfo(t).switchindex].type != SwitchDef::None; }
-static bool RigClassHas(DDukeActor* a, const char* s) { return strstr(a->GetClass()->TypeName.GetChars(), s) != nullptr; }
+static bool RigClassHas(DDukeActor* a, const char* s) { return strcasestr(a->GetClass()->TypeName.GetChars(), s) != nullptr; } // (any case: RedneckBubbaelvis)
 
 static void RigCollect(const char* kind, TArray<RigThing>& out)
 {
