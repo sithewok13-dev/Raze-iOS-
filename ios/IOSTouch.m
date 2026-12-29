@@ -7386,6 +7386,11 @@ static NSString *IOSTouch_IconInUse(void)
   moveTouch = nil;
   iMoveButton = iMovePicked = -1;
   moveBar.hidden = YES;
+  // (the buttons back in their drawing order, under RESUME as they were
+  // made: brought to the front for the editor, they stayed above the stick,
+  // the FPS readout and MENU's tray)
+  for (int i = 0; i < BTN_MOVE_COUNT; i++) [self insertSubview:aButtonViews[i] belowSubview:aButtonViews[BTN_RESUME]];
+  [self insertSubview:moveBar belowSubview:aButtonViews[0]];
   [self applyMovesAnimated:NO];
   [self refreshButtonLooks];
 }
