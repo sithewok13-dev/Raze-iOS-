@@ -342,6 +342,61 @@ CCMD(ios_rigtour_duke)
 		Printf("rigtour nudge to %.1f %.1f yaw %.1f\n", pact->spr.pos.X, pact->spr.pos.Y, pact->spr.Angles.Yaw.Degrees());
 		return;
 	}
+	if ((!stricmp(sub, "door") || !stricmp(sub, "lift")) && argv.argc() >= 3)
+	{
+		// "door n": the player put 64 units in front of the n-th door (by its sector's lotag), on a
+		// side whose floor is level with it, facing it: USE opens it, the stick walks through.
+		// "lift n": the player put in the middle of the n-th lift. Lists how many there are.
+		const bool bDoor = !stricmp(sub, "door");
+		static const int doors[] = { 9, 20, 21, 22, 25, 26, 29 }, lifts[] = { 15, 16, 17, 18, 19 };
+		TArray<sectortype*> list;
+		for (auto& sec : sector)
+		{
+			const int lt = sec.lotag & 0x7fff;
+			bool take = false;
+			if (bDoor) { for (int d : doors) if (lt == d) take = true; }
+			else { for (int d : lifts) if (lt == d) take = true; }
+			if (take) list.Push(&sec);
+		}
+		const unsigned n = (unsigned)atoi(argv[2]);
+		if (n >= list.Size()) { Printf("rigtour %s: %d in all, none %d\n", sub, list.Size(), n); return; }
+		auto d = list[n];
+		if (!bDoor)
+		{
+			DVector2 c(0, 0);
+			for (auto& w : d->walls) c += w.pos;
+			c /= max((int)d->walls.Size(), 1);
+			Printf("rigtour lift %d of %d: sector %d lotag %d hitag %d floor %.1f\n", n, list.Size(), sectindex(d), (int)d->lotag, (int)d->hitag, d->floorz);
+			TourGoto(p, DVector3(c, d->floorz), p->GetActor()->spr.Angles.Yaw, false);
+			return;
+		}
+		for (auto& w : d->walls)
+		{
+			if (!w.twoSided()) continue;
+			auto o = w.nextSector();
+			if (fabs(o->floorz - d->floorz) > 24 && fabs(o->floorz - d->ceilingz) > 24) continue;
+			const DVector2 mid = w.pos + w.delta() * 0.5;
+			const DVector2 normal = DVector2(w.delta().Y, -w.delta().X).Unit();
+			DVector2 at;
+			sectortype* s2 = nullptr;
+			for (double side : { 1., -1. })
+			{
+				at = mid + normal * (64 * side);
+				s2 = o;
+				updatesector(at, &s2);
+				if (s2 && s2 != d && fabs(s2->floorz - o->floorz) < 24) break;
+				s2 = nullptr;
+			}
+			if (!s2) continue;
+			Printf("rigtour door %d of %d: sector %d lotag %d hitag %d, from sector %d\n", n, list.Size(), sectindex(d), (int)d->lotag, (int)d->hitag, sectindex(s2));
+			TourGoto(p, DVector3(at, s2->floorz), (mid - at).Angle(), true);
+			return;
+		}
+		Printf("rigtour door %d: no side to stand on (sector %d lotag %d floor %.0f ceiling %.0f:", n, sectindex(d), (int)d->lotag, d->floorz, d->ceilingz);
+		for (auto& w : d->walls) if (w.twoSided()) Printf(" %d/%.0f", sectindex(w.nextSector()), w.nextSector()->floorz);
+		Printf(")\n");
+		return;
+	}
 	if (!stricmp(sub, "aim"))
 	{
 		// the player turned toward the nearest living enemy (within 3000 units), for a real fight
