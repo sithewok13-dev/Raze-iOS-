@@ -157,7 +157,8 @@ Seen, not port bugs:
 **Fixed: god mode let enemies' bullets through.** Raze's god check lets
 the LIGHTDAMAGE attackers through, and only the bullets' spark
 (`DukeShotSpark`) has that flag; the original lets only the shrinker's
-spark through. With the CHEAT on, Duke was pushed about by bullets (at
-E3L10 they pushed him off the exit button), with hurt sounds and flashes,
-his health put back each tic. Before: ShotSpark hits got through with god
+spark through. With the CHEAT on, bullets went on hitting Duke (the game
+pushes a player it hits; at E3L10 something pushed him off the exit button
+while enemies shot at him: likely this, not proven), his health put back
+each tic. The hurt sounds and flashes a hit plays: not checked. Before: ShotSpark hits got through with god
 on; after: every hit stops at the god check.
