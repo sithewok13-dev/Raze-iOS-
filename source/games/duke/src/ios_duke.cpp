@@ -448,6 +448,19 @@ CCMD(ios_rigtour_duke)
 			pact->spr.extra, p->curr_weapon, currentLevel ? currentLevel->labelName.GetChars() : "-");
 		return;
 	}
+	if (!stricmp(argv[1], "transports"))
+	{
+		// the sector teleporters (SE 7): place, partner, on-floor flag, hold, sector lotag
+		DukeStatIterator it(STAT_TRANSPORT);
+		while (auto a = it.Next())
+		{
+			auto o = a->GetOwner();
+			if (argv.argc() > 2 && sectindex(a->sector()) != atoi(argv[2])) continue;
+			Printf("rigtour transport sector %d lotag %d hitag %d z %.1f floor %.1f onfloor %d counter %d owner %s sector %d\n", sectindex(a->sector()), a->sector()->lotag,
+				a->spr.hitag, a->spr.pos.Z, a->sector()->floorz, a->temp_data[4], a->counter, o == a ? "self" : o ? "other" : "none", o ? sectindex(o->sector()) : -1);
+		}
+		return;
+	}
 	if (!stricmp(argv[1], "walls"))
 	{
 		for (auto& wal : wall) if (wal.lotag) Printf("rigtour wall %d lotag %d hitag %d tex %s/%s sw %d/%d n %u\n", wallindex(&wal), wal.lotag, wal.hitag,
@@ -459,12 +472,26 @@ CCMD(ios_rigtour_duke)
 			TexMan.GetGameTexture(a->spr.spritetexture())->GetName().GetChars(), a->spr.lotag, a->spr.hitag, (int)a->spr.cstat, a->spr.statnum, GetExtInfo(a->spr.spritetexture()).switchindex);
 		return;
 	}
+	if (!stricmp(argv[1], "look") && argv.argc() >= 4)
+	{
+		// the n-th thing's picture now (a switch flips its picture when used)
+		// and the doors and lifts moving now (the game's animates)
+		TArray<RigThing> t;
+		RigCollect(argv[2], t);
+		const unsigned n = atoi(argv[3]);
+		if (n >= t.Size()) return;
+		auto& r = t[n];
+		FTextureID tex = r.wal ? (RigIsSwitchTex(r.wal->walltexture) ? r.wal->walltexture : r.wal->overtexture) : r.act ? r.act->spr.spritetexture() : FNullTextureID();
+		Printf("rigtour look %s %u: tex %s animating %d\n", argv[2], n, tex.isValid() ? TexMan.GetGameTexture(tex)->GetName().GetChars() : "-", (int)animates.Size());
+		return;
+	}
 	if (stricmp(argv[1], "go") || argv.argc() < 4) return;
 	TArray<RigThing> t;
 	RigCollect(argv[2], t);
 	const unsigned n = atoi(argv[3]);
 	if (n >= t.Size()) { Printf("rigtour go %s %u: none (of %u)\n", argv[2], n, t.Size()); return; }
 	auto& r = t[n];
+	if (p->newOwner) clearcamera(p); // (looking through a security camera: the game puts the player back each tic)
 	DVector2 target, at;
 	sectortype* sect = r.sect;
 	if (r.wal)
@@ -501,19 +528,58 @@ CCMD(ios_rigtour_duke)
 	}
 	else
 	{
+		// the walls' middle if that's inside, else just inside one of its walls
 		DVector2 c(0, 0);
 		for (auto& wal : sect->walls) c += wal.pos;
-		at = target = c / max(1, (int)sect->walls.Size());
+		at = c / max(1, (int)sect->walls.Size());
+		for (unsigned k = 0; k < sect->walls.Size() && !inside(at.X, at.Y, sect); k++)
+		{
+			auto& wal = sect->walls[k];
+			const DVector2 mid = (wal.pos + wal.point2Wall()->pos) * 0.5, d = wal.point2Wall()->pos - wal.pos;
+			for (double off : { 24., 12., 4. })
+			{
+				const DVector2 nrm = DVector2(d.Y, -d.X).Unit() * off;
+				if (inside(mid.X + nrm.X, mid.Y + nrm.Y, sect)) { at = mid + nrm; break; }
+				if (inside(mid.X - nrm.X, mid.Y - nrm.Y, sect)) { at = mid - nrm; break; }
+			}
+		}
+		target = at;
 		target.X += 16;
+		if (!stricmp(argv[2], "exit"))
+		{
+			// an exit sector: just outside it, facing in, to walk in (as the
+			// player does: the exit then comes in the same tic, before a sector
+			// teleporter in it can move the player, gameloop.cpp's order)
+			for (auto& wal : sect->walls)
+			{
+				auto ns = wal.nextSector();
+				if (!ns) continue;
+				const DVector2 mid = (wal.pos + wal.point2Wall()->pos) * 0.5, d = wal.point2Wall()->pos - wal.pos;
+				const DVector2 nrm = DVector2(d.Y, -d.X).Unit() * 32;
+				const DVector2 out = inside(mid.X + nrm.X, mid.Y + nrm.Y, ns) ? mid + nrm : mid - nrm, in = mid * 2 - out;
+				if (!inside(out.X, out.Y, ns) || !inside(in.X, in.Y, sect)) continue;
+				if (getflorzofslopeptr(sect, in.X, in.Y) < getflorzofslopeptr(ns, out.X, out.Y) - 16) continue; // (a step up the player can't walk)
+				at = out; target = in; sect = ns;
+				break;
+			}
+		}
 	}
-	// (the eye's height above the floor kept; standing height if the player is out of the map)
-	const double dz = p->insector() ? pact->spr.pos.Z - getflorzofslopeptr(p->cursector, pact->spr.pos.X, pact->spr.pos.Y) : -gs.playerheight;
+	// (standing on the floor: the actor's place is the feet)
+	const double dz = 0;
 	pact->spr.pos = DVector3(at, getflorzofslopeptr(sect, at.X, at.Y) + dz);
 	pact->spr.Angles.Yaw = (target - at).Angle();
 	pact->spr.Angles.Pitch = nullAngle;
 	ChangeActorSect(pact, sect);
 	p->cursector = sect;
 	pact->backuploc();
+	if (!stricmp(argv[2], "exit") && sect == r.sect && sect->lotag == -1)
+	{
+		// a sealed exit sector (a pit dropped into through a sector
+		// teleporter, E1L6): the exit as the player's arrival there gives it,
+		// in the same tic (gameloop.cpp: the teleporters move first)
+		Printf("rigtour go %s %u: in the exit sector, checksectors now\n", argv[2], n);
+		fi.checksectors(p);
+	}
 	Printf("rigtour go %s %u: at %.0f %.0f %.0f sector %d facing %.0f %.0f\n", argv[2], n, at.X, at.Y, pact->spr.pos.Z, sectindex(sect), target.X, target.Y);
 }
 #endif
