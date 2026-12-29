@@ -30,6 +30,13 @@ public:
 	~VkHardwareTexture();
 
 	void Reset();
+#ifdef RAZE_TOUCH
+	static inline int64_t iosLiveBytes = 0;	// Added: the textures' GPU bytes (ios_mem, IOSMem.cpp)
+private:
+	size_t iosBytes = 0;
+	void IOSCount(size_t n) { iosLiveBytes += (int64_t)n - (int64_t)iosBytes; iosBytes = n; }
+public:
+#endif
 
 	// Software renderer stuff
 	void AllocateBuffer(int w, int h, int texelsize) override;

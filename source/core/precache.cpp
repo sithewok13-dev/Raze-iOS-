@@ -131,8 +131,20 @@ void markTextureForPrecache(const char* texname, int palnum)
 }
 
 
+#ifdef RAZE_TOUCH
+// Added: the hardware textures of every level played stay on the GPU (no
+// game frees them: GZDoom's precache does, Raze's doesn't), so a long run
+// of levels piles them up, 16x / 36x bigger at GRAPHICS DETAIL 4X / 6X. Over
+// the budget (ios_texbudget MB) all are dropped as a level is set up,
+// before its own are made again just below (IOSMem.cpp).
+void IOS_TexturesOverBudget(const char* why);
+#endif
+
 void precacheMarkedTiles()
 {
+#ifdef RAZE_TOUCH
+	IOS_TexturesOverBudget("a level's precache");
+#endif
 	screen->StartPrecaching();
 	decltype(cachemap)::Iterator it(cachemap);
 	decltype(cachemap)::Pair* pair;

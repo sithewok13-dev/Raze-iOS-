@@ -683,6 +683,7 @@ static void LogStateChanges(int mode)
 void IOSGame_Frame()
 {
 	framesDrawn++;
+	IOS_MemFrame();	// (iOS's memory warning: IOSMem.cpp)
 	const int mode = TouchMode();
 	LogStateChanges(mode);
 	const IOSGamePart* part = Part();

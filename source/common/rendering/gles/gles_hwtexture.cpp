@@ -33,6 +33,11 @@
 **
 */
 
+#include <algorithm>
+#include "printf.h"
+#include "texturemanager.h"
+#include "filesystem.h"
+#include "image.h"
 #include "gles_system.h"
 
 #include "c_cvars.h"
@@ -166,6 +171,9 @@ unsigned int FHardwareTexture::CreateTexture(unsigned char * buffer, int w, int 
 	iosBytes = (size_t)rw * rh * (glTextureBytes == 1 ? 1 : 4);
 	if (mipmap && TexFilter[gl_texture_filter].mipmapping) iosBytes += iosBytes / 3;
 	iosLiveBytes += iosBytes;
+#ifdef RAZE_GLES_RIG
+	iosName = name ? name : "?";
+#endif
 #endif
 
 	if (gles.glesMode != GLES_MODE_GLES)
@@ -221,6 +229,9 @@ FHardwareTexture::~FHardwareTexture()
 	if (glTexID != 0) glDeleteTextures(1, &glTexID);
 #ifdef RAZE_TOUCH
 	iosLiveBytes -= iosBytes;	// Added
+#ifdef RAZE_GLES_RIG
+	{ auto i = iosAll.Find(this); if (i < iosAll.Size()) iosAll.Delete(i); }
+#endif
 #endif
 
 	if (texBuffer)
@@ -344,7 +355,15 @@ bool FHardwareTexture::BindOrCreate(FTexture *tex, int texunit, int clampmode, i
 			w = tex->GetWidth();
 			h = tex->GetHeight();
 		}
+#ifdef RAZE_GLES_RIG
+		iosTex = tex;
+		const int iosLump = tex->GetImage() ? tex->GetImage()->LumpNum() : -1;
+		const FString iosTexName = FStringf("tr %d fl %d %dx%d%s lump %s", translation, flags, w, h, tex->isHardwareCanvas() ? " canvas" : "",
+			iosLump >= 0 ? fileSystem.GetFileFullName(iosLump) : "-");
+		if (!CreateTexture(texbuffer.mBuffer, w, h, texunit, needmipmap, iosTexName.GetChars()))
+#else
 		if (!CreateTexture(texbuffer.mBuffer, w, h, texunit, needmipmap, "FHardwareTexture.BindOrCreate"))
+#endif
 		{
 			// could not create texture
 			return false;
@@ -360,4 +379,22 @@ bool FHardwareTexture::BindOrCreate(FTexture *tex, int texunit, int clampmode, i
 #ifdef RAZE_TOUCH
 // Added: the GLES textures' bytes, for ios_mem (ios/IOSGame.cpp)
 int64_t IOS_GLESTextureBytes() { return OpenGLESRenderer::FHardwareTexture::iosLiveBytes; }
+#endif
+
+#ifdef RAZE_GLES_RIG
+// Added (rig only): the GLES textures alive, biggest first (ios_memlist)
+void IOS_GLESTextureList(int n)
+{
+	auto all = OpenGLESRenderer::FHardwareTexture::iosAll;
+	std::sort(all.begin(), all.end(), [](auto a, auto b) { return a->IOSBytes() > b->IOSBytes(); });
+	TMap<FTexture*, int> owners;	// (which game texture each comes from)
+	for (int t = 0; t < TexMan.NumTextures(); t++) { auto g = TexMan.GameByIndex(t); if (g && g->GetTexture()) owners[g->GetTexture()] = t; }
+	for (unsigned i = 0; i < all.Size() && (int)i < n; i++)
+	{
+		auto o = all[i]->iosTex ? owners.CheckKey(all[i]->iosTex) : nullptr;
+		Printf("  %8.1f KB %s %s\n", all[i]->IOSBytes() / 1024.0, all[i]->iosName.GetChars(),
+			o ? TexMan.GameByIndex(*o)->GetName().GetChars() : (all[i]->iosTex ? "(not in TexMan)" : "-"));
+	}
+	Printf("  (%u alive)\n", all.Size());
+}
 #endif

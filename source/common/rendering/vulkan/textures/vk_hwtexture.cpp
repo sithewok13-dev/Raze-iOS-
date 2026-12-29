@@ -47,6 +47,9 @@ VkHardwareTexture::~VkHardwareTexture()
 {
 	if (fb)
 		fb->GetTextureManager()->RemoveTexture(this);
+#ifdef RAZE_TOUCH
+	IOSCount(0);	// Added
+#endif
 }
 
 void VkHardwareTexture::Reset()
@@ -62,6 +65,9 @@ void VkHardwareTexture::Reset()
 		mImage.Reset(fb);
 		mDepthStencil.Reset(fb);
 	}
+#ifdef RAZE_TOUCH
+	IOSCount(0);	// Added
+#endif
 }
 
 VkTextureImage *VkHardwareTexture::GetImage(FTexture *tex, int translation, int flags)
@@ -158,6 +164,9 @@ void VkHardwareTexture::CreateTexture(int w, int h, int pixelsize, VkFormat form
 		.Usage(VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT)
 		.DebugName("VkHardwareTexture.mImage")
 		.Create(fb->device.get());
+#ifdef RAZE_TOUCH
+	IOSCount((size_t)totalSize + (mipmap ? (size_t)totalSize / 3 : 0));	// Added: (a third more with mipmaps)
+#endif
 
 	mImage.View = ImageViewBuilder()
 		.Image(mImage.Image.get(), format)
@@ -385,3 +394,8 @@ VulkanDescriptorSet* VkMaterial::GetDescriptorSet(const FMaterialState& state)
 	return mDescriptorSets.back().descriptor.get();
 }
 
+
+#ifdef RAZE_TOUCH
+// Added: the Vulkan textures' bytes, for ios_mem (ios/IOSMem.cpp)
+int64_t IOS_VulkanTextureBytes() { return VkHardwareTexture::iosLiveBytes; }
+#endif

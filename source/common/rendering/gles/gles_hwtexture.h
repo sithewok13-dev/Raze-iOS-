@@ -50,6 +50,14 @@ private:
 	size_t iosBytes = 0;	// Added: this texture's GPU bytes (ios_mem)
 public:
 	static inline int64_t iosLiveBytes = 0;	// Added: all of them
+#ifdef RAZE_GLES_RIG
+	// Added (rig only): every one alive, with the name it was made with
+	// (ios_memlist: what a flush leaves)
+	static inline TArray<FHardwareTexture*> iosAll;
+	FString iosName;
+	FTexture* iosTex = nullptr;
+	size_t IOSBytes() const { return iosBytes; }
+#endif
 private:
 #endif
 
@@ -57,6 +65,10 @@ private:
 
 public:
 	FHardwareTexture(int numchannels = 4, bool disablefilter = false)
+#ifdef RAZE_GLES_RIG
+		: FHardwareTexture(numchannels, disablefilter, 0) { iosAll.Push(this); }
+	FHardwareTexture(int numchannels, bool disablefilter, int)
+#endif
 	{
 		forcenofilter = disablefilter;
 		glTextureBytes = numchannels;

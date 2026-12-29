@@ -11,6 +11,8 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <atomic>
+#include <SDL.h>
 #ifdef __linux__
 #include <malloc.h>
 #endif
@@ -19,16 +21,19 @@
 #endif
 
 #include "c_dispatch.h"
+#include "c_cvars.h"
 #include "printf.h"
 #include "texturemanager.h"
 #include "hw_ihwtexture.h"
 #include "buffers.h"
 #include "dobjgc.h"
 #include "s_soundinternal.h"
+#include "i_time.h"
 #include "IOSMem.h"
 
 int64_t IOS_GLESTextureBytes();	// (gles_hwtexture.cpp)
 int64_t IOS_GLESBufferBytes();	// (gles_buffers.cpp)
+int64_t IOS_VulkanTextureBytes();	// (vk_hwtexture.cpp)
 bool IOS_VulkanMemory(int64_t* pAllocBytes, int64_t* pBlockBytes, int* pAllocs);	// (vk_renderdevice.cpp)
 
 #ifdef RAZE_IOS
@@ -36,6 +41,11 @@ extern "C" void IOS_MemFootprint(int64_t* pFootprint, int64_t* pAvailable, int64
 #endif
 
 static const double MB = 1024.0 * 1024.0;
+
+int64_t IOS_TextureBytes()
+{
+	return IOS_GLESTextureBytes() + IOS_VulkanTextureBytes();	// (one of them is 0)
+}
 
 void IOS_MemSample(IOSMemSample* p)
 {
@@ -72,6 +82,7 @@ void IOS_MemSample(IOSMemSample* p)
 	p->iGLESTextureBytes = IOS_GLESTextureBytes();
 	p->iGLESBufferBytes = IOS_GLESBufferBytes();
 	p->bVulkan = IOS_VulkanMemory(&p->iVkAllocBytes, &p->iVkBlockBytes, &p->ctVkAllocs);
+	p->iTextureBytes = IOS_TextureBytes();
 	if (soundEngine)
 	{
 		const unsigned n = soundEngine->GetNumSounds();
@@ -90,9 +101,9 @@ void IOS_MemLine(char* str, int cb)
 	char avail[32] = "";
 	if (s.iAvailable >= 0) snprintf(avail, sizeof(avail), " (%.0f MB left)", s.iAvailable / MB);
 	char gpu[96];
-	if (s.bVulkan) snprintf(gpu, sizeof(gpu), "vulkan %.1f MB in %d (blocks %.1f MB)", s.iVkAllocBytes / MB, s.ctVkAllocs, s.iVkBlockBytes / MB);
+	if (s.bVulkan) snprintf(gpu, sizeof(gpu), "vulkan %.1f MB in %d (blocks %.1f MB; textures %.1f MB)", s.iVkAllocBytes / MB, s.ctVkAllocs, s.iVkBlockBytes / MB, s.iTextureBytes / MB);
 	else snprintf(gpu, sizeof(gpu), "gles textures %.1f MB, buffers %.1f MB", s.iGLESTextureBytes / MB, s.iGLESBufferBytes / MB);
-	snprintf(str, cb, "memory %.1f MB%s, peak %.1f, heap %.1f, gc %.1f, textures %d, hw %d, buffers %d, %s, sounds %d",
+	snprintf(str, cb, "memory %.1f MB%s, peak %.1f, heap %.1f, m_alloc %.1f, textures %d, hw %d, buffers %d, %s, sounds %d",
 		s.iResident / MB, avail, s.iPeak / MB, s.iHeap / MB, s.iGC / MB, s.ctTextures, s.ctHWTextures,
 		s.ctBuffers, gpu, s.ctSoundsLoaded);
 }
@@ -104,3 +115,113 @@ CCMD(ios_mem)
 	IOS_MemLine(line, sizeof(line));
 	Printf("ios_mem %s: %s\n", argv.argc() > 1 ? argv[1] : "-", line);
 }
+
+// The hardware textures' budget, in MB (0: none): over it, every texture is
+// dropped as a level is set up (precache.cpp) and made again as drawn. On
+// the phone also when iOS says less than ios_memlow MB is left for the app,
+// whatever the textures take.
+CVAR(Int, ios_texbudget, 256, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+CVAR(Int, ios_memlow, 768, CVAR_ARCHIVE | CVAR_GLOBALCONFIG)
+
+// Every hardware texture dropped: TexMan.FlushAll drops each texture's own
+// (its Base layer), not its other layers' (the brightmaps, made in memory,
+// not in TexMan), which stayed for the run, more with each level: all of them
+static void IOS_FlushTextures()
+{
+	TexMan.FlushAll();
+	TArray<FTexture*> layers;
+	for (int i = TexMan.NumTextures() - 1; i >= 0; i--)
+	{
+		auto g = TexMan.GameByIndex(i);
+		if (!g) continue;
+		g->GetLayers(layers);
+		for (auto t : layers) t->CleanHardwareTextures();
+	}
+}
+
+void IOS_TexturesOverBudget(const char* why)
+{
+	if (ios_texbudget <= 0) return;
+	const int64_t bytes = IOS_TextureBytes();
+	const bool bOver = bytes > (int64_t)ios_texbudget * 1024 * 1024;
+	int64_t avail = -1;
+#ifdef RAZE_IOS
+	int64_t foot, peak;
+	IOS_MemFootprint(&foot, &avail, &peak);
+#endif
+	const bool bLow = avail >= 0 && avail < (int64_t)ios_memlow * 1024 * 1024;
+	if (!bOver && !(bLow && bytes > 16 * 1024 * 1024)) return;
+	const int before = IHardwareTexture::iosLiveCount;
+	IOS_FlushTextures();
+	Printf(PRINT_NONOTIFY, "iOS: textures %s at %s (%.1f MB, budget %d MB, %.0f MB left): all dropped, %d -> %d hardware textures, %.1f MB\n",
+		bOver ? "over the budget" : "dropped, memory low", why, bytes / MB, (int)ios_texbudget, avail >= 0 ? avail / MB : -1.0,
+		before, IHardwareTexture::iosLiveCount, IOS_TextureBytes() / MB);
+}
+
+// ios_memflush: drop every texture now (as over the budget), to try it at
+// any moment on the rig
+CCMD(ios_memflush)
+{
+	const int64_t bytes = IOS_TextureBytes();
+	const int before = IHardwareTexture::iosLiveCount;
+	IOS_FlushTextures();
+	Printf("ios_memflush: %d -> %d hardware textures, %.1f -> %.1f MB\n", before, IHardwareTexture::iosLiveCount, bytes / MB, IOS_TextureBytes() / MB);
+}
+
+// iOS's memory warning (SDL_APP_LOWMEMORY, from applicationDidReceiveMemory-
+// Warning): taken note of as it comes (it can come inside a wait or a load),
+// acted on at the next frame, between the tics and the drawing: every
+// hardware texture dropped (made again as drawn), the ZScript garbage
+// collected and, on iOS, the freed heap handed back to the system. At most
+// once in 10 s (each costs the textures' making again).
+static std::atomic<int> iosLowMemory { 0 };
+
+static int SDLCALL IOS_LowMemoryWatch(void*, SDL_Event* ev)
+{
+	if (ev->type == SDL_APP_LOWMEMORY) iosLowMemory = 1;
+	return 0;
+}
+
+void IOS_MemFrame()
+{
+	static bool bWatching = false;
+	if (!bWatching)
+	{
+		SDL_AddEventWatch(IOS_LowMemoryWatch, nullptr);
+		bWatching = true;
+	}
+	if (!iosLowMemory.exchange(0)) return;
+	static uint64_t tLast = 0;
+	const uint64_t now = I_msTime();
+	char line[400];
+	IOS_MemLine(line, sizeof(line));
+	if (tLast && now - tLast < 10000)
+	{
+		Printf(PRINT_NONOTIFY, "iOS: memory warning (again within 10 s: left alone): %s\n", line);
+		return;
+	}
+	tLast = now;
+	Printf(PRINT_NONOTIFY, "iOS: memory warning: %s\n", line);
+	IOS_FlushTextures();
+	GC::FullGC();
+#ifdef __APPLE__
+	malloc_zone_pressure_relief(nullptr, 0);
+#endif
+	IOS_MemLine(line, sizeof(line));
+	Printf(PRINT_NONOTIFY, "iOS: memory warning: textures dropped, garbage collected: %s\n", line);
+}
+
+// ios_memwarning: as iOS's memory warning (acted on at the next frame)
+CCMD(ios_memwarning)
+{
+	iosLowMemory = 1;
+}
+
+#ifdef RAZE_GLES_RIG
+// ios_memlist [n]: (rig only) the n biggest OpenGL ES textures alive, by name
+void IOS_GLESTextureList(int n);	// (gles_hwtexture.cpp)
+CCMD(ios_memlist)
+{
+	IOS_GLESTextureList(argv.argc() > 1 ? atoi(argv[1]) : 30);
+}
+#endif
