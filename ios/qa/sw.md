@@ -119,6 +119,8 @@ reproduced; NC = not checked.
 
 - Long run (after the save fix, 0095356's binary): 10 rounds of LEVEL to $bullet, $tank, $refiner, each with a quick save and a quick load (30 level loads, 30 saves, 30 loads, 10 min). Heap at $bullet's start 380.6, 380.9, 381.2, 381.2, 381.6, 381.6, 382.1, 382.2 MB; RSS 703 -> 713 MB. About 0.2 MB a round: no per-level or per-save leak seen (the plain-play GC sawtooth is bigger than this).
 
+- One hour of plain play on $bullet (cheat on, walking, turning, firing each minute): heap 287 -> 297 MB by minute 10, a collection (290), then up without a drop to 325 MB at minute 56, a collection at about minute 57 (297). RSS 611 -> 652 MB (malloc keeps it). A 12-minute run with `gc full` at the end: 294.3 -> 289.5 MB, the DObjects 6800 -> 1625: the growth is garbage the collector frees, mostly SW's per-frame water copies (PreDrawStackedWater). Not a leak, but the collections came 10 then 47 minutes apart, the garbage peaking 35 MB over the baseline: a longer session may peak higher. Handed to the memory member.
+
 ## Suspects (not reproduced)
 
 - HUD: in one run STRIP showed SPLIT's two pills and CLASSIC showed no
