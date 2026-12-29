@@ -300,9 +300,23 @@ CCMD(ios_rigwater_duke)
 	auto act = p ? p->GetActor() : nullptr;
 	if (!act) return;
 	int want = argv.argc() > 1 ? atoi(argv[1]) : 0, k = 0;
+	sectortype* big = nullptr; // ("big": the widest underwater sector, room to swim)
+	if (argv.argc() > 1 && !stricmp(argv[1], "big"))
+	{
+		double best = 0;
+		for (auto& sect : sector)
+		{
+			if (sect.lotag != ST_2_UNDERWATER) continue;
+			DVector2 lo(1e9, 1e9), hi(-1e9, -1e9);
+			for (auto& wal : sect.walls) { lo.X = min(lo.X, wal.pos.X); lo.Y = min(lo.Y, wal.pos.Y); hi.X = max(hi.X, wal.pos.X); hi.Y = max(hi.Y, wal.pos.Y); }
+			const double a = (hi.X - lo.X) * (hi.Y - lo.Y) * min(sect.floorz - sect.ceilingz, 256.);
+			if (a > best) { best = a; big = &sect; }
+		}
+		if (!big) { Printf("rigwater none\n"); return; }
+	}
 	for (auto& sect : sector)
 	{
-		if (sect.lotag != ST_2_UNDERWATER || k++ < want) continue;
+		if (big ? &sect != big : (sect.lotag != ST_2_UNDERWATER || k++ < want)) continue;
 		DVector2 c(0, 0);
 		for (auto& wal : sect.walls) c += wal.pos;
 		c /= max(1, (int)sect.walls.Size());
@@ -311,7 +325,7 @@ CCMD(ios_rigwater_duke)
 		ChangeActorSect(act, &sect);
 		p->cursector = &sect;
 		act->backuploc();
-		Printf("rigwater sector %d at %.1f %.1f %.1f\n", sectindex(&sect), c.X, c.Y, z);
+		Printf("rigwater sector %d at %.1f %.1f %.1f (floor %.0f ceiling %.0f)\n", sectindex(&sect), c.X, c.Y, z, sect.floorz, sect.ceilingz);
 		return;
 	}
 	Printf("rigwater none\n");

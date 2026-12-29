@@ -3,7 +3,7 @@
 # pass (Duke / Redneck: ios_rigtour_duke). Chain levels with t0= append=1
 # noquit=1 (the time the last line ended is written to <out-script>.t).
 # spec: key=value: secrets=N keys=N switches=N (crit=1: Critters off first)
-#       exit=plate|bubba|sector|none hud=1 weapons=1 cam=1 cheat=1 save=1
+#       exit=plate|bubba|sector|use|none hud=1 weapons=1 cam=1 cheat=1 save=1
 #       next=1 (through the exit, on into the next level) nogod=1
 import sys
 out, shots = sys.argv[1], sys.argv[2]
@@ -81,6 +81,10 @@ if ex != 'none' and g('next', 1):
         at('cmd slot 1', 1.0)
         for k in range(4):
             at('cmd ios_rigtour_duke go exit 0', 0.1); at('down 8 @FIRE @FIRE', 1.2); at('up 8 @FIRE @FIRE', 0.3)
+    elif ex == 'use':
+        # an exit switch (a wall sprite with lotag -1): USE in front of it
+        for k in range(3):
+            at('cmd ios_rigtour_duke go exit 0', 0.3); press('USE', 0.15, 1.0)
     else:
         walk(1.0); at('cmd ios_rigpos', 2.0)
     shot('bonus', 2.0)
