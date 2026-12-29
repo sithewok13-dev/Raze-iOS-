@@ -18,9 +18,9 @@
                        with SPLIT or STRIP, the classic bars' (small, normal) with
                        CLASSIC SPLIT or STRIP
      hudopacity <0.2-1>, opacity <0.2-1>          HUD's panel's sliders
-     hudpick <row 0-2> <choice>   a choice in HUD's panel (LOOK, SIZE, FACE)
-     hudreset <row 0-3>           a row's name tapped in HUD's panel (back to its default:
-                                  0 LOOK, 1 SIZE, 2 FACE, 3 HUD)
+     hudpick <row 0-3> <choice>   a choice in HUD's panel (LOOK, SIZE, FACE, GUNS)
+     hudreset <row 0-4>           a row's name tapped in HUD's panel (back to its default:
+                                  0 LOOK, 1 SIZE, 2 FACE, 3 GUNS, 4 HUD)
      buttonspanel      BUTTONS' panel: open, where (the tray's BUTTONS tapped)
      moveset <BTN> <dx> <dy>   MOVE BUTTONS: a button's move (BTN as the editor
                        keeps it: FIRE, SECONDARY, ..., ITEM0-5), applied
@@ -92,7 +92,8 @@ static void RigLayout(void)
 static FILE *_rigLog = NULL;
 static int _rigInit = 0;
 static double _rigT0 = -1.0;
-static char _rigLines[512][400];
+#define RIG_MAX_LINES 8192
+static char _rigLines[RIG_MAX_LINES][400];
 static int _rigCount = 0, _rigNext = 0;
 static unsigned int _rigReqs = 0;
 static int _rigTouchIds[64];
@@ -124,10 +125,15 @@ static void RigInit(void)
   const char *sf = getenv("TOUCHRIG_SCRIPT");
   FILE *f = sf ? fopen(sf, "r") : NULL;
   if (f) {
-    while (_rigCount < 512 && fgets(_rigLines[_rigCount], sizeof(_rigLines[0]), f)) {
+    while (_rigCount < RIG_MAX_LINES && fgets(_rigLines[_rigCount], sizeof(_rigLines[0]), f)) {
       if (_rigLines[_rigCount][0] == '#' || _rigLines[_rigCount][0] == '\n') continue;
       _rigCount++;
     }
+    // (said out loud: a longer script used to stop at line 512 without a
+    // word, and looked like the game stuck)
+    char extra[400];
+    if (_rigCount == RIG_MAX_LINES && fgets(extra, sizeof(extra), f))
+      RigLog("rig: WARNING: the script is longer than %d lines: the rest is left out", RIG_MAX_LINES);
     fclose(f);
   }
   RigLog("rig: %d script lines", _rigCount);
@@ -164,6 +170,14 @@ static double RigCoord(const char *s, int bY, int *pBtn)
   return 0.0;
 }
 
+// (the touch slots in use: a slot whose touch never ended stays)
+static int RigSlotsUsed(void)
+{
+  int n = 0;
+  for (int i = 0; i < IOSTOUCH_MAX_TOUCHES; i++) n += _aSlots[i].touch != NULL;
+  return n;
+}
+
 static void RigState(const char *text)
 {
   char sl[256] = "";
@@ -175,10 +189,10 @@ static void RigState(const char *text)
     }
   }
   RigLog("state %s: mode %d wheel %d(tap %d hot %d map %d) tray %d levels %d(open %d) cheat %d/show %d cheatmenu %d(rows %d on %x) hud(items %d sec %d nosave %d) "
-         "inhand %d canselect %d owned[%s] stick %d move %.2f,%.2f holds %d",
+         "inhand %d canselect %d owned[%s] stick %d move %.2f,%.2f holds %d held %x slots %d",
          text, _iMode, _bWheelOpen, _bWheelTapMode, IOSTouch_WheelHot(), _iWheelMap, _bTrayOpen, _hud.ctLevels, _bLevelListOpen,
          _bCheatOn, _bShowCheat, _bCheatMenuOpen, IOSTouch_CheatRowCount(), _hud.uCheatSwitches, _items.ctItems, _hud.iSecondary, _hud.bNoSaves,
-         _wpn.iWanted, _wpn.bCanSelect, sl, _bStickActive, _fMoveX, _fMoveY, IOSTouch_HoldsGame());
+         _wpn.iWanted, _wpn.bCanSelect, sl, _bStickActive, _fMoveX, _fMoveY, IOSTouch_HoldsGame(), IOSTouch_HeldButtons(), RigSlotsUsed());
 }
 
 // The overlay's state as one JSON line (for pictures of it made outside):
@@ -320,10 +334,11 @@ static void RigRun(double t)
     }
     else if (!strcmp(cmd, "hudpick")) {
       // a choice in HUD's panel (as the view's chips): row (0 LOOK, 1 SIZE,
-      // 2 FACE), choice
+      // 2 FACE, 3 GUNS), choice
       IOSTouch_HudPick(atoi(a), atoi(b));
-      RigLog("hud panel: style %d size %d bars %d face %d; rows %d%d%d%d", _iHudStyle, _iHudSize, _iHudBarSize, _bHudFace,
-             IOSTouch_HudRowShown(0), IOSTouch_HudRowShown(1), IOSTouch_HudRowShown(2), IOSTouch_HudRowShown(3));
+      RigLog("hud panel: style %d size %d bars %d face %d guns %d; rows %d%d%d%d%d", _iHudStyle, _iHudSize, _iHudBarSize, _bHudFace,
+             _bHudGuns, IOSTouch_HudRowShown(0), IOSTouch_HudRowShown(1), IOSTouch_HudRowShown(2), IOSTouch_HudRowShown(3),
+             IOSTouch_HudRowShown(4));
     }
     else if (!strcmp(cmd, "gfxpick")) {
       // a choice in GRAPHICS' panel (as the view's chips): row (0 PIXELS, 1 DETAIL), choice
@@ -339,10 +354,10 @@ static void RigRun(double t)
       RigLog("gfx panel: open %d hud open %d rect %.0f %.0f %.0f %.0f tex %d", _bGfxOpen && _bTrayOpen, _bOpacityOpen, r.x0, r.y0, r.x1, r.y1, _iTexMode);
     }
     else if (!strcmp(cmd, "hudreset")) {
-      // a row's name tapped in HUD's panel (0 LOOK .. 3 HUD)
+      // a row's name tapped in HUD's panel (0 LOOK .. 4 HUD)
       IOSTouch_HudRowReset(atoi(a));
-      RigLog("hud panel reset %s: style %d size %d bars %d face %d hud %.2f buttons %.2f", a, _iHudStyle, _iHudSize, _iHudBarSize,
-             _bHudFace, (double)_fHudOpacity, (double)_fOpacity);
+      RigLog("hud panel reset %s: style %d size %d bars %d face %d guns %d hud %.2f buttons %.2f", a, _iHudStyle, _iHudSize, _iHudBarSize,
+             _bHudFace, _bHudGuns, (double)_fHudOpacity, (double)_fOpacity);
     }
     else if (!strcmp(cmd, "buttonspanel")) {
       const IOSTouchRect r = IOSTouch_ButtonsPanel(2);

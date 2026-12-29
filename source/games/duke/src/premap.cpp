@@ -62,7 +62,26 @@ void premapcontroller(DDukeActor* ac)
 void pickrandomspot(DDukePlayer* const p)
 {
 	const auto pact = p->GetActor();
-	const int i = (ud.multimode > 1 && ud.coop != 1) ? (krand() % numplayersprites) : p->pnum;
+	int i = (ud.multimode > 1 && ud.coop != 1) ? (krand() % numplayersprites) : p->pnum;
+#ifdef RAZE_GLES_RIG
+	// Added (the rig's LAN tests, ios_rigspot_duke): a deathmatch respawn put
+	// on the start nearest another player, the same on every machine
+	extern int iosRigSpotNearOther;
+	if (iosRigSpotNearOther && ud.multimode > 1 && ud.coop != 1)
+	{
+		double best = 1e30;
+		for (int j = connecthead; j >= 0; j = connectpoint2[j])
+		{
+			if (j == p->pnum || !getPlayer(j)->GetActor()) continue;
+			for (int k = 0; k < numplayersprites; k++)
+			{
+				double d = (po[k].opos.XY() - getPlayer(j)->GetActor()->spr.pos.XY()).LengthSquared();
+				if (d < best) best = d, i = k;
+			}
+		}
+		Printf("rigspot: player %d respawns at start %d\n", (int)p->pnum, i);
+	}
+#endif
 
 	pact->spr.pos = po[i].opos;
 	pact->backuppos();
@@ -81,7 +100,14 @@ void pickrandomspot(DDukePlayer* const p)
 static void resetplayerstats(DDukePlayer* const p)
 {
 	gFullMap = 0; 
+#if !(defined(RAZE_IOS) || defined(RAZE_GLES_RIG))
 	p->pnum             = 0;
+#endif
+	// Added (iOS): pnum is the player's own number, set as the player is
+	// made; zeroed here at each level start, every player was player 0 to
+	// the CON ("quote", "ifhitspace", "resetplayer" and the per-player
+	// game variables): in a LAN game the second player's death prompt
+	// showed on the first player's screen and its USE never respawned it
 	p->dead_flag        = 0;
 	p->wackedbyactor    = nullptr;
 	p->falling_counter  = 0;

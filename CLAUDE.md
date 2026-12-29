@@ -18,8 +18,12 @@ repository or anywhere public.
   for a "Tap to start <game>" notification and closes the app (Raze plays
   one game a run); the next start within 10 minutes goes straight to it.
 - **LAN games** (`ios/IOSNet.c`, `source/core/netgame.cpp`, notes in
-  `ios/NET_PLAN.md`): host or join after the game is picked; Duke, Redneck,
-  Blood and Shadow Warrior. No saving or loading in a network game.
+  `ios/NET_PLAN.md`): the picker's LAN multiplayer asks Host or Join
+  first; the host picks the game, a guest just picks a host from the
+  search (its game and mode shown) and Raze opens that game (matched by
+  name, `GameStartupInfo.Name` in the host's answer; a typed address asks
+  which game). Duke, Redneck, Blood and Shadow Warrior. No saving or
+  loading in a network game.
 - **Game controllers** (`ios/IOSPad.cpp`): through the engine's own pad
   bindings; a pad hides the touch controls until a touch.
 - **Frame rate** (all five games: one main loop, `source/core/mainloop.cpp`,
@@ -168,7 +172,10 @@ classic bars always show their face. Remembered (`iosTouchHud`,
   standard, from the DOOM port): dark, rounded, a 1.5 pt white border at
   40%, up to 560 pt wide inside the safe area, 40 pt rows, the row's name
   at the left (78 pt): LOOK (six chips), SIZE (not for CLASSIC or NONE),
-  FACE (ON / OFF: the pills, in Redneck), HUD (the HUD's opacity;
+  FACE (ON / OFF: the pills, in Redneck), GUNS (ON / OFF, only in a
+  network game: the other players' guns above their heads, the games'
+  `cl_showweapon`; default OFF, the owner's call; `iosTouchHudGuns`),
+  HUD (the HUD's opacity;
   not for CLASSIC, always at full, the owner's call, nor NONE), a slider,
   20-100% in 5% steps, live, kept on lift, the value at its right (the
   controls' opacity is in BUTTONS' panel now). Hidden rows close up. Chips: radius 15,
@@ -391,8 +398,9 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   ios_rigcheat` (wanted, applied, in the game; the soar), `cmd
   ios_rigwater_duke [n]` (Duke / Redneck: into the n-th underwater
   sector, to try swimming by the view; E1L4 has one).
-- **LEVEL** (tray, any single-player level): the game's levels; a tap goes
-  there.
+- **LEVEL** (tray, any single-player level, and the host's in a network
+  game): the game's levels; a tap goes there (in a network game a new game
+  of that level for everyone, `Net_StartGame`, as the menu's New Game).
 - **CAMERA** (top row): tap = photo, hold 0.5 s = selfie, slide sideways =
   burst, down = Action Freeze, up = the cinematic burst; the tray's CAMERA
   shows/hides it, held its options. `source/core/ioscamera.cpp` and each
@@ -418,7 +426,7 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   `@TRAYHUD`, `@ITEM0`...), `log`, `buttons`, `items`, `hud <split|strip|
   csplit|cstrip|classic|none> [face]`, `hudsize <small|medium|large|normal>`,
   `hudpick <row> <choice>` and `hudreset <row>` (HUD's panel: rows 0 LOOK,
-  1 SIZE, 2 FACE, 3 HUD), `hudopacity`, `opacity`, `buttonspanel`,
+  1 SIZE, 2 FACE, 3 GUNS, 4 HUD), `hudopacity`, `opacity`, `buttonspanel`,
   `moveset <NAME> <dx> <dy>`, `movesize <NAME> <0.7-1.5>`, `moves`,
   `movesreset` (MOVE BUTTONS' moves, applied as the app does; the editor's
   touches are the view's, not in the rig), `frames`, `lookstats`, `dump <name>`, `cheatrow <i>`, `cheatrows`, `xshot <png>`, `cmd <console

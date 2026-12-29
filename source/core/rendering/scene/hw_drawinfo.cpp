@@ -194,6 +194,13 @@ void HWDrawInfo::ClearBuffers()
 	spriteindex = 0;
 	mClipPortal = nullptr;
 	mCurrentPortal = nullptr;
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+	// Added: emptied with the scene, as the draw lists that index it are
+	// (StartScene): it was never emptied, and every flat sprite drawn added
+	// its four vertices for good, frame after frame (about 10 MB a minute in
+	// Shadow Warrior's first level, standing still: iOS ends the app)
+	SlopeSpriteVertices.Clear();
+#endif
 }
 
 //-----------------------------------------------------------------------------

@@ -44,8 +44,14 @@ BEGIN_DUKE_NS
 //
 //---------------------------------------------------------------------------
 
+#ifdef RAZE_GLES_RIG
+void IOSDuke_RigTic(); // Added: the rig's LAN tests
+#endif
 void GameInterface::Ticker()
 {
+#ifdef RAZE_GLES_RIG
+	IOSDuke_RigTic();
+#endif
 	if (rtsplaying > 0) rtsplaying--;
 
 	if (show_shareware > 0)

@@ -41,6 +41,8 @@
 #include "w_zip.h"
 #include "fs_decompress.h"
 #include "cmdlib.h"
+#include "zstring.h"
+#include <stdio.h>
 
 using FileSys::FCompressedBuffer;
 
@@ -193,6 +195,15 @@ bool WriteZip(const char* filename, const FCompressedBuffer* content, size_t con
 
 	TArray<int> positions;
 
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+	// Added: written to a temporary file next to it, renamed over the old
+	// one only once all of it is written, so a save cut off (iOS ending the
+	// app, a full disk) leaves the old save as it was; a failed write used
+	// to delete it
+	const FString finalname = filename;
+	const FString tempname = finalname + ".tmp";
+	filename = tempname.GetChars();
+#endif
 	auto f = FileWriter::Open(filename);
 	if (f != nullptr)
 	{
@@ -234,8 +245,19 @@ bool WriteZip(const char* filename, const FCompressedBuffer* content, size_t con
 			RemoveFile(filename);
 			return false;
 		}
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+		const bool written = f->CloseChecked();
+		delete f;
+		if (!written || rename(filename, finalname.GetChars()) != 0)
+		{
+			RemoveFile(filename);
+			return false;
+		}
+		return true;
+#else
 		delete f;
 		return true;
+#endif
 	}
 	return false;
 }

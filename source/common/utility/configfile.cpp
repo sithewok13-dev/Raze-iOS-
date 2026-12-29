@@ -787,7 +787,15 @@ bool FConfigFile::WriteConfigFile () const
 		return true;
 	}
 
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+	// Added: written to a temporary file, renamed over the old one once
+	// whole (iOS can end the app while it writes: it is written each time
+	// the app goes to the background), so the settings are never left cut off
+	const FString tempname = PathName + ".tmp";
+	FileWriter *file = FileWriter::Open (tempname.GetChars());
+#else
 	FileWriter *file = FileWriter::Open (PathName.GetChars());
+#endif
 	FConfigSection *section;
 	FConfigEntry *entry;
 
@@ -822,8 +830,19 @@ bool FConfigFile::WriteConfigFile () const
 		section = section->Next;
 		file->Write ("\n", 1);
 	}
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+	const bool written = file->CloseChecked();
+	delete file;
+	if (!written || rename(tempname.GetChars(), PathName.GetChars()) != 0)
+	{
+		remove(tempname.GetChars());
+		return false;
+	}
+	return true;
+#else
 	delete file;
 	return true;
+#endif
 }
 
 //====================================================================

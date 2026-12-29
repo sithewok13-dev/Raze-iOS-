@@ -37,6 +37,7 @@
 #include "maptypes.h"
 #include "d_eventbase.h"
 #include "keydef.h"
+#include "i_time.h"
 
 extern int gametic;
 
@@ -189,7 +190,15 @@ const char* Net_DiscoveryInfo(int present, int wanted)
 
 void Net_LogChecksum()
 {
-	if (!net_checksums || !netgame || gamestate != GS_LEVEL || (net_checksums < 2 && (gametic % GameTicRate) != 0)) return;
+	bool inRange = false;
+#ifdef RAZE_GLES_RIG
+	// Added (the rig): every actor dumped for the tics RIG_ACTFROM..RIG_ACTTO
+	{
+		static int from = getenv("RIG_ACTFROM") ? atoi(getenv("RIG_ACTFROM")) : -1, to = getenv("RIG_ACTTO") ? atoi(getenv("RIG_ACTTO")) : -1;
+		inRange = from >= 0 && gametic >= from && gametic <= to;
+	}
+#endif
+	if (!net_checksums || !netgame || gamestate != GS_LEVEL || (net_checksums < 2 && !inRange && (gametic % GameTicRate) != 0)) return;
 	uint32_t sum = 0x12345, count = 0;
 	auto mix = [&](double v) { sum = sum * 31 + (uint32_t)(int64_t)(v * 16); };
 	TSpriteIterator<DCoreActor> it;
@@ -228,13 +237,14 @@ void Net_LogChecksum()
 		TMap<FName, int>::Pair* pair;
 		while (ki.NextPair(pair)) players.AppendFormat(" %s:%d", pair->Key.GetChars(), pair->Value);
 	}
-	if (net_checksums >= 4)
+	if (net_checksums >= 4 || inRange)
 	{
 		// (every actor in the log, for a close look)
 		TSpriteIterator<DCoreActor> it3;
 		while (auto ac = it3.Next())
-			Printf(PRINT_NONOTIFY, "NETACT %d %s %.3f,%.3f,%.3f o%.3f,%.3f,%.3f v%.3f,%.3f a%.2f s%d c%d x%d\n", gametic, ac->GetClass()->TypeName.GetChars(), ac->opos.X, ac->opos.Y, ac->opos.Z,
-				ac->spr.pos.X, ac->spr.pos.Y, ac->spr.pos.Z, ac->vel.X, ac->vel.Z, ac->spr.Angles.Yaw.Degrees(), ac->spr.statnum, ac->spr.cstat, ac->spr.extra);
+			Printf(PRINT_NONOTIFY, "NETACT %d %s %.3f,%.3f,%.3f o%.3f,%.3f,%.3f v%.3f,%.3f a%.2f p%.2f s%d c%d x%d sec%d pic%d sc%.3f,%.3f vz%.2f\n", gametic, ac->GetClass()->TypeName.GetChars(), ac->opos.X, ac->opos.Y, ac->opos.Z,
+				ac->spr.pos.X, ac->spr.pos.Y, ac->spr.pos.Z, ac->vel.X, ac->vel.Z, ac->spr.Angles.Yaw.Degrees(), ac->spr.Angles.Pitch.Degrees(), ac->spr.statnum, ac->spr.cstat, ac->spr.extra,
+				ac->insector() ? sectindex(ac->sector()) : -1, ac->spr.picnum, ac->spr.scale.X, ac->spr.scale.Y, ac->viewzoffset);
 	}
 	Printf(PRINT_NONOTIFY, "NETSUM tic %d %08x actors %u%s\n", gametic, sum, count, players.GetChars());
 }
@@ -255,4 +265,57 @@ CCMD(net_presskey)
 	D_PostEvent(&ev);
 	ev.type = EV_KeyUp;
 	D_PostEvent(&ev);
+}
+
+//---------------------------------------------------------------------------
+//
+// Added (iOS LAN games): a line in the log every 5 s of a network game:
+// the game's tic, the tics made here and got from each player, packets sent
+// (and failed), got, and got from an address that isn't a player's, each
+// player's address and place and the move their last command carried
+//
+//---------------------------------------------------------------------------
+
+extern int netSent, netSendFails, netGot, netGotStranger, netLastSendErr;
+extern uint32_t netStrangerAddr; extern uint16_t netStrangerPort;
+extern int maketic, nettics[];
+void Net_NodeAddress(int node, char* buf, int len);
+extern DVector3 iosViewPos; extern int iosViewDraws;
+
+void Net_LogStatus()
+{
+	static uint64_t last;
+	static int sent0, fails0, got0, stranger0, tic0, draws0;
+	if (!netgame) { last = 0; return; }
+	const uint64_t now = I_msTime();
+	if (last == 0) { last = now; sent0 = netSent; fails0 = netSendFails; got0 = netGot; stranger0 = netGotStranger; tic0 = gametic; draws0 = iosViewDraws; return; }
+	if (now - last < 5000) return;
+	FString s;
+	s.Format("Network: %.1f s: tic %d (+%d), made %d, got", (now - last) / 1000., gametic, gametic - tic0, maketic);
+	for (int i = 0; i < doomcom.numnodes; i++) s.AppendFormat(" %d", nettics[i]);
+	s.AppendFormat("; packets sent %d (failed %d", netSent - sent0, netSendFails - fails0);
+	if (netSendFails > fails0) s.AppendFormat(", error %d", netLastSendErr);
+	s.AppendFormat("), got %d, from strangers %d", netGot - got0, netGotStranger - stranger0);
+	if (netGotStranger > stranger0)
+		s.AppendFormat(" (last %u.%u.%u.%u:%u)", netStrangerAddr >> 24, (netStrangerAddr >> 16) & 255, (netStrangerAddr >> 8) & 255, netStrangerAddr & 255, netStrangerPort);
+	for (int i = 0; i < doomcom.numnodes; i++)
+	{
+		char a[40];
+		Net_NodeAddress(i, a, sizeof(a));
+		s.AppendFormat("; node %d %s", i, a);
+	}
+	for (int p = 0; p < MAXPLAYERS; p++)
+	{
+		if (!playeringame[p] || !PlayerArray[p]) continue;
+		auto act = PlayerArray[p]->GetActor();
+		const auto& v = PlayerArray[p]->cmd.ucmd.vel;
+		s.AppendFormat("; player %d", p + 1);
+		if (act) s.AppendFormat(" at %.0f %.0f %.0f facing %.0f health %d", act->spr.pos.X, act->spr.pos.Y, act->spr.pos.Z,
+			act->spr.Angles.Yaw.Normalized360().Degrees(), (int)act->spr.extra);
+		s.AppendFormat(" move %.2f %.2f turn %.1f use %d", v.X, v.Y, PlayerArray[p]->cmd.ucmd.ang.Yaw.Degrees(), (PlayerArray[p]->cmd.ucmd.actions & SB_OPEN) ? 1 : 0);
+	}
+	s.AppendFormat("; view drawn %d times, last at %.0f %.0f %.0f", iosViewDraws - draws0, iosViewPos.X, iosViewPos.Y, iosViewPos.Z);
+	Printf("%s\n", s.GetChars());
+	draws0 = iosViewDraws;
+	last = now; sent0 = netSent; fails0 = netSendFails; got0 = netGot; stranger0 = netGotStranger; tic0 = gametic;
 }

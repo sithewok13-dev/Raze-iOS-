@@ -102,6 +102,17 @@ void TickActor(DDukeActor* self)
 		}
 		else
 		{
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+			// Added: a player's CON runs for that player, the nearest other
+			// one only giving the distance (the original game:
+			// execute(i, s->yvel, otherx)). Run for the other player, a dead
+			// player's "quote 13" (press USE) showed on the other's screen,
+			// its "ifhitspace" read the other's USE and "resetplayer" reset
+			// the other: in a LAN game the dead player's own USE did nothing
+			pdist = 0;
+			if (ud.multimode > 1) findotherplayer(self->PlayerIndex(), &pdist);
+			pnum = self->PlayerIndex();
+#else
 			if (ud.multimode > 1)
 				pnum = findotherplayer(self->PlayerIndex(), &pdist);
 			else
@@ -109,6 +120,7 @@ void TickActor(DDukeActor* self)
 				pnum = self->PlayerIndex();
 				pdist = 0;
 			}
+#endif
 		}
 		const auto p = getPlayer(pnum);
 

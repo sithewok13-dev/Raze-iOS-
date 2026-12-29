@@ -62,6 +62,7 @@
 
 #include <chrono>
 #include <thread>
+#include <time.h>
 #include "ioscamera.h"
 #include "../../ios/iosCamera.h"
 #include "c_cvars.h"
@@ -70,6 +71,7 @@
 #ifdef RAZE_IOS
 extern "C" void IOS_PerfFrame(uint64_t capNs, uint64_t ticsNs, uint64_t inputNs, uint64_t drawNs, bool inLevel); // ios/i_ios.mm
 extern "C" uint64_t IOS_FrameCap(void); // ios/i_ios.mm
+extern "C" void IOS_WaitRunLoop(uint64_t ns); // ios/i_ios.mm
 #endif
 #include "d_net.h"
 #include "gamecontrol.h"
@@ -131,6 +133,9 @@ bool r_NoInterpolate;
 int entertic;
 int oldentertics;
 int gametic;
+#ifdef RAZE_GLES_RIG
+void (*iosRigTicHook)() = nullptr; // Added: the rig's LAN tests (a warp at a set tic)
+#endif
 int nextwipe = wipe_None;
 
 FString savename;
@@ -397,6 +402,9 @@ static void GameTicker()
 		gameupdatetime.Reset();
 		gameupdatetime.Clock();
 		gameInput.ResetInputSync();
+#ifdef RAZE_GLES_RIG
+		{ extern void (*iosRigTicHook)(); if (iosRigTicHook) iosRigTicHook(); } // Added: the rig's LAN tests
+#endif
 		gi->Ticker();
 		Net_LogChecksum();	// Added: LAN games (the rig's check)
 		TickStatusBar();
@@ -833,15 +841,21 @@ void MainLoop ()
 			// black and stuck on return); wait for it to come back
 			{
 				extern bool AppActive;
-				const uint64_t tAway = AppActive ? 0 : I_msTime();
+				// (the time away by CLOCK_MONOTONIC, which on Apple keeps
+				// counting while the phone sleeps: locked, the app frozen;
+				// the engine's own clock may not)
+				auto awayMs = []() { timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); return uint64_t(ts.tv_sec) * 1000 + uint64_t(ts.tv_nsec) / 1000000; };
+				const uint64_t tAway = AppActive ? 0 : awayMs();
 				while (!AppActive)
 				{
-					std::this_thread::sleep_for(std::chrono::milliseconds(50));
+					// (in the run loop, never asleep, as every wait on the
+					// main thread: ios/i_ios.mm, IOS_WaitRunLoop)
+					IOS_WaitRunLoop(50000000ull);
 					I_StartTic();
 				}
 				// (Added: LAN games: away longer than the others wait, it's
 				// over: they went on without this phone)
-				if (netgame && tAway && I_msTime() - tAway >= 30000)
+				if (netgame && tAway && awayMs() - tAway >= 30000)
 				{
 					Net_LeaveNetwork();
 					Printf(PRINT_HIGH, "Away too long: the network game went on without you\n");
@@ -861,6 +875,7 @@ void MainLoop ()
 #ifdef RAZE_TOUCH
 			IOSGame_Frame(); // Added: the iOS touch controls (after the frame's touches came in)
 #endif
+			Net_LogStatus(); // Added: LAN games: the network's state in the log every 5 s
 #ifdef RAZE_IOS
 			const uint64_t tFrame2 = I_nsTime();
 #endif

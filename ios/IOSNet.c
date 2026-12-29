@@ -16,6 +16,7 @@
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <sys/time.h>
+#include <time.h>
 #include <sys/select.h>
 
 // i_net.cpp's search packets: PRE_FAKE, then PRE_DISCOVER / _REPLY and text
@@ -25,13 +26,17 @@
 
 static double NowSeconds(void)
 {
-	struct timeval tv;
-	gettimeofday(&tv, NULL);
-	return tv.tv_sec + tv.tv_usec * 1e-6;
+	// (a steady clock: the wall clock can be set back mid-scan, a time sync,
+	// and the scan then ran until it caught up)
+	struct timespec ts;
+	clock_gettime(CLOCK_MONOTONIC, &ts);
+	return ts.tv_sec + ts.tv_nsec * 1e-9;
 }
 
 // The Wi-Fi's address and mask (host order). en0 is the phone's Wi-Fi;
-// without it, the first IPv4 that is up and not loopback.
+// without it, the first other Wi-Fi or hotspot one (en*, bridge*) that is
+// up; never mobile data (pdp_ip*) or a VPN (utun*, ipsec*), where a scan
+// would go to the carrier's addresses.
 static int WifiAddress(uint32_t* pAddr, uint32_t* pMask)
 {
 	struct ifaddrs* list = NULL;
@@ -44,6 +49,9 @@ static int WifiAddress(uint32_t* pAddr, uint32_t* pMask)
 			if (!ifa->ifa_addr || ifa->ifa_addr->sa_family != AF_INET) continue;
 			if (!(ifa->ifa_flags & IFF_UP) || (ifa->ifa_flags & IFF_LOOPBACK)) continue;
 			if (pass == 0 && strcmp(ifa->ifa_name, "en0") != 0) continue;
+#ifdef __APPLE__
+			if (pass == 1 && strncmp(ifa->ifa_name, "en", 2) != 0 && strncmp(ifa->ifa_name, "bridge", 6) != 0) continue;
+#endif
 			*pAddr = ntohl(((struct sockaddr_in*)ifa->ifa_addr)->sin_addr.s_addr);
 			*pMask = ifa->ifa_netmask ? ntohl(((struct sockaddr_in*)ifa->ifa_netmask)->sin_addr.s_addr) : 0xffffff00u;
 			found = 1;

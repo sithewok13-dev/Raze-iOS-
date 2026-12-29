@@ -1533,6 +1533,15 @@ void playerreset(DDukePlayer* p, DDukeActor* g_ac)
 
 		g_ac->spr.shade = -12;
 		g_ac->clipdist = 16;
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+		// Added (LAN games): Redneck's own player size, as at the level's start
+		// (premap.cpp). Duke's size here was only put right by drawing the player
+		// (animatesprites_r.cpp), so in a network game it stayed Duke's on a
+		// machine that didn't see him, and the stomp check (actors.cpp, the
+		// knee_incs) killed someone on one machine only: out of step
+		if (isRR()) g_ac->spr.scale = DVector2(0.375, 0.265625);
+		else
+#endif
 		g_ac->spr.scale = DVector2(0.65625, 0.5625);
 		g_ac->SetOwner(g_ac);
 		g_ac->spr.xoffset = 0;

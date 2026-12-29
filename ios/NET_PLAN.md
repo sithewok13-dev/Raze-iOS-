@@ -26,6 +26,35 @@ the wait for players as the phone's Cancel does.
 - Shadow Warrior: WangBang (with a level change), WangBang (no respawn),
   co-op.
 
+## Found on real phones
+
+- Duke / Redneck network games: the view stayed where the level starts
+  while the players moved (build 113-114): Duke's camera and map took the
+  old prediction's position (`mypos`, never updated in Raze) for the
+  phone's own player when there was more than one; now the player's own
+  (render.cpp `displayrooms`, game_misc.cpp). The rig's checksums never
+  saw it: they check the game, not the picture; the log's "Network:" line
+  now says where the view is drawn from.
+
+- Duke / Redneck: the other player showed as their gun lying on the floor
+  and a small copy of them floating (build 115): Raze put the held
+  weapon's picture on the player's sprite and left the player's on the
+  weapon's (animatesprites_d/r.cpp); now each on its own.
+
+- Duke / Redneck: "Press Use to restart" showed on the killer's screen,
+  and the killer's USE was what respawned the dead (owner's report, build
+  115): each player's script ran for the nearest other player
+  (actors.cpp `TickActor`, `findotherplayer`); now for itself, the other
+  giving only the distance, as the original game's moveplayers.
+
+- Duke / Redneck: the second player stayed dead (looking only up and
+  down, no pickups) and the first got its respawn prompt and respawned
+  it with USE (build 119): `resetplayerstats` (premap.cpp) set every
+  player's number (`pnum`) to 0 at each level, so the second player's
+  script, messages and USE were the first's. Now never reset. Rig:
+  co-op with friendly fire on, the host shoots the guest: the prompt on
+  the guest only, the guest's USE respawns it, the checksums the same.
+
 ## Not done / not tested
 
 - Exhumed / PowerSlave: two players spawn, but the second doesn't move and

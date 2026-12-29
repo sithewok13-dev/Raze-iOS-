@@ -201,6 +201,11 @@ DEFINE_ACTION_FUNCTION(DMapScreen, SetNextLevel)
 void GameInterface::LevelCompleted(MapRecord *to_map, int skill)
 {
     Mus_Stop();
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+    // Added: no level (between levels, on the map screen: "endofgame" there
+    // read a null currentLevel, a crash)
+    if (currentLevel == nullptr) return;
+#endif
     if (currentLevel->gameflags & LEVEL_EX_TRAINING)
     {
         gameaction = ga_mainmenu;

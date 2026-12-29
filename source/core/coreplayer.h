@@ -20,7 +20,14 @@ protected:
 		memset(&lastcmd, 0, sizeof(lastcmd));
 		memset(&cmd, 0, sizeof(cmd));
 		actor = nullptr;
+#if !(defined(RAZE_IOS) || defined(RAZE_GLES_RIG))
 		pnum = 0;
+#endif
+		// Added (iOS): pnum is the player's own number, given as the player
+		// is made (the constructor); zeroed here, Shadow Warrior's and
+		// PowerSlave's new game made every player player 0 (in a LAN game
+		// the second player's actor in player 0's lists, its spawn spot,
+		// its respawn)
 	}
 
 public:
