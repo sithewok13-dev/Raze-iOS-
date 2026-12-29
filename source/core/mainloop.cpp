@@ -70,6 +70,7 @@
 #ifdef RAZE_IOS
 extern "C" void IOS_PerfFrame(uint64_t capNs, uint64_t ticsNs, uint64_t inputNs, uint64_t drawNs, bool inLevel); // ios/i_ios.mm
 extern "C" uint64_t IOS_FrameCap(void); // ios/i_ios.mm
+extern "C" void IOS_WaitRunLoop(uint64_t ns); // ios/i_ios.mm
 #endif
 #include "d_net.h"
 #include "gamecontrol.h"
@@ -836,7 +837,9 @@ void MainLoop ()
 				const uint64_t tAway = AppActive ? 0 : I_msTime();
 				while (!AppActive)
 				{
-					std::this_thread::sleep_for(std::chrono::milliseconds(50));
+					// (in the run loop, never asleep, as every wait on the
+					// main thread: ios/i_ios.mm, IOS_WaitRunLoop)
+					IOS_WaitRunLoop(50000000ull);
 					I_StartTic();
 				}
 				// (Added: LAN games: away longer than the others wait, it's
