@@ -33,6 +33,7 @@
      cheatrow <i>      a row of the open cheat menu (CHEAT tapped) tapped
      cheatrows         the cheat menu's rows and which are on
      (TOUCHRIG_EARLY=1: the script clock starts at the first frame, not play)
+     wheelinfo         the weapon wheel's slices: weapon, angle, a point on each
      xshot <png>       the X screen (RIGDISPLAY) as a picture
      quit              ends the run
    The HUD's settings are kept in $HOME/.iosrig-hud.
@@ -416,6 +417,18 @@ static void RigRun(double t)
         strncat(sl, one, sizeof(sl) - strlen(sl) - 1);
       }
       RigLog("items %d:%s", _items.ctItems, sl);
+    }
+    else if (!strcmp(cmd, "wheelinfo")) {
+      // each slice of the weapon wheel (for the map in use): its weapon, angle
+      // and the point at the middle of its ring, to tap with a second finger
+      const IOSTouchWheelMap *m = IOSTouch_WheelMapOf(_iWheelMap);
+      const double rm = (_fWheelR0 + _fWheelR1) * 0.5;
+      RigLog("wheel map %d centre %.1f,%.1f r %.1f-%.1f slots %d", _iWheelMap, _fWheelCX, _fWheelCY, _fWheelR0, _fWheelR1, m->ctSlots);
+      for (int k = 0; k < m->ctSlots; k++) {
+        const double deg = IOSTouch_WheelSlotDeg(m, k);
+        RigLog("wheel slot %d weapon %d %s at %.1f deg: tap %.1f %.1f", k, m->aSlots[k].iWeapon, m->aSlots[k].strName ? m->aSlots[k].strName : "-", deg,
+               _fWheelCX + rm * cos(deg * M_PI / 180.0), _fWheelCY - rm * sin(deg * M_PI / 180.0));
+      }
     }
     else if (!strcmp(cmd, "xshot")) {
       char line[400];
