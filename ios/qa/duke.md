@@ -245,26 +245,24 @@ SIGTERM for hours; killed. Not seen again in hundreds of runs.
 
 ## Memory across levels
 
-**Fixed (all games): memory grew with every level played and was never
-given back.** Raze kept every texture it ever drew. Rig RSS, going to
-each level in turn with `map` (8 E5 levels, then E1L1-E4L1, then more):
+Raze kept every texture it ever drew, so memory grew with every level
+played. Rig RSS, going to each level in turn with `map` (8 E5 levels,
+then E1L1-E4L1, then more), on team/duke before any fix:
 
 | | fresh | after 13-24 level loads |
 |---|---|---|
-| DETAIL original, before | 611 MB | 944 MB, 998 MB on a second pass |
-| DETAIL original, after | 610 MB | 852-855 MB, flat on the second pass |
-| DETAIL 4X, before | 716 MB | 2961 MB, still climbing (2626 MB after 7 levels) |
-| DETAIL 4X, after | 716 MB | 1129-1238 MB, flat |
+| DETAIL original | 611 MB | 944 MB, 998 MB on a second pass |
+| DETAIL 4X | 716 MB | 2961 MB, still climbing (2626 MB after 7 levels) |
 
-Not a leak per load: E5L2 <-> E5L3 eight times stays at 706 MB (before
-the fix too). Now at a level's start the textures the new level doesn't
-use are freed (`precache.cpp`); a freed one drawn again loads again. The
-pictures after 13 loads at 4X are the same before and after. Smoke test
-in Blood (E1M1 -> E1M2 -> E1M1), PowerSlave (LEV1 -> LEV2 -> LEV1) and
-Shadow Warrior ($bullet -> $dozer -> $bullet): levels, HUD and menus
-draw right, no errors. NOT proven: the phone's own memory (the rig's RSS
-counts Mesa's software GPU copies), and Vulkan / MoltenVK (the same calls
-as a change of DETAIL in play, which already frees every texture).
+Not a leak per load: E5L2 <-> E5L3 eight times stays at 706 MB. The fix
+is the memory member's (team/memory c3b9f94 + 1392669, on team/join: a
+texture budget at each level's precache, a cap at high DETAIL, the iOS
+memory warning). A version of mine (free what the new level doesn't use)
+was reverted so the join keeps one; with it: 852-855 MB at original,
+1129-1238 MB at 4X, both flat. The same runs on team/join (f86ca16, the
+memory member's fix): original 606 MB -> 779 MB after the first pass,
+811 MB peak on the second; 4X 706 MB -> 1109 MB peak, about 1000 MB at
+the end. Lower than mine on both, so mine isn't needed.
 
 ## Leftovers
 
@@ -299,3 +297,43 @@ save + quick load (SAVE / LOAD held) every 5 min, 598 -> 653 MB in the
 first 11 minutes, then flat at 654-659 MB. Each quick load landed on the
 tic and spot it saved. No leak found in play. NOT proven: the phone (the
 rig's RSS counts Mesa's copies), sound on (these ran with -nosound).
+
+## Noclip into the void, and saving while dead
+
+The lead's check (from sw's crash): cheat on, the cheat menu's Noclip,
+walk through E1L1's rooftop fence out of the map (no sector), then USE,
+the item buttons, a weapon change, CAMERA photo and selfie, the jetpack
+and the soar, cheat rows, a quick save, Noclip off.
+
+- **Fixed: the HoloDuke used outside the map crashed the game** (signal
+  11 in `hud_input`, input.cpp:286): with no sector, no HoloDuke is
+  made, and the code used it anyway. Now nothing happens. Duke's pipe
+  bomb thrown out there had the same unchecked use (player_d.cpp; Redneck's
+  dynamite checks): now checked too. Before: the crash at the second item
+  button; after: the whole list runs through.
+- **Fixed: a dead Duke could be saved, and loading it trapped you.** The
+  game refuses a save at 0 health (as the original), but god mode keeps
+  the health at 100 while a crush, a squeeze or Noclip switched off out
+  of the map still kills (`quickkill`, as the original). Duke lay dead
+  (PEXPLODEAD) at 100 health, SAVE's hold saved him, and after loading,
+  USE ("restart") loaded that save again, over and over. Duke's
+  `CanSave` (d_menu.cpp, every save: SAVE's hold, the Save menu, the
+  console) now also says no while his action is a death's (PLYINGDEAD,
+  PEXPLODE, PEXPLODEAD, PTHROWNBACK, PGROWING: set only once dead), and
+  while he is outside the map (a save made there loads with Noclip off,
+  so he dies at once, and USE loads it again). Before: "Quick save" twice
+  (alive in the void, then dead), the load dead, USE reloading it. After:
+  "Can't save now" twice, "No quick save yet", USE restarts the level
+  alive. Redneck shares this code: not tried there (no data here).
+
+## The camera and the automap
+
+The lead's question: do the selfie's, the freeze's and the cinematic
+burst's views mark parts of the level as seen on the automap? Counted
+before a stage, at its end and after (seen sectors, walls, and sprites
+marked seen): 12 stages in E1L1, E2L1, E3L1 and E5L2, never a change, and
+the level hash equal each time. The sprites' mark was already held back
+while the camera hides the HUD (`hw_drawinfo.cpp`); walls and sectors
+weren't marked by those views here. No fix: nothing to show before and
+after. The cstat2 change once seen in E2L1 (episode 2) didn't come back
+in 15 more stages.

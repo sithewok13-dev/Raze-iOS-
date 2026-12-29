@@ -283,6 +283,9 @@ void hud_input(DDukePlayer* const p)
 
 							auto pactor =
 								CreateActor(p->cursector, pact->getPosWithOffsetZ().plusZ(30), DukePlayerPawnClass, -64, DVector2(0, 0), pact->spr.Angles.Yaw, 0., 0., nullptr, 10);
+#ifdef RAZE_TOUCH
+							if (!pactor) return; // Added: none outside the map (Noclip into the void): it crashed here
+#endif
 							pactor->temp_data[3] = pactor->temp_data[4] = 0;
 							p->holoduke_on = pactor;
 							pactor->spr.yint = p->pnum;
