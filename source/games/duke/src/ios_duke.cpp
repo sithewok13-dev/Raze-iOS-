@@ -337,6 +337,9 @@ CCMD(ios_riginv_duke)
 		(int)ud.god, (int)p->inven_icon, (int)p->GetActor()->spr.extra, (int)p->firstaid_amount, (int)p->steroids_amount, (int)p->holoduke_amount,
 		p->holoduke_on != nullptr, (int)p->jetpack_amount, (int)p->jetpack_on, (int)p->heat_amount, (int)p->heat_on, (int)p->scuba_amount,
 		(int)p->boot_amount, (int)p->drink_amt, (int)p->over_shoulder_on);
+	if (isRRRA()) // (Added: Rides Again's vehicles, the gut and the sea sickness)
+		Printf("riginv ra moto %d boat %d speed %.1f onground %d gut %d seasick %d sector lotag %d\n", (int)p->OnMotorcycle, (int)p->OnBoat,
+			p->MotoSpeed, (int)p->MotoOnGround, (int)p->eat, (int)p->sea_sick_stat, p->cursector ? (int)p->cursector->lotag : -1);
 	int monsters = 0, hidden = 0;
 	DukeStatIterator it(STAT_ACTOR);
 	while (auto act = it.Next())
@@ -398,6 +401,7 @@ static void RigCollect(const char* kind, TArray<RigThing>& out)
 		else if (!strcmp(kind, "key")) take = (RigClassHas(a, "Doorkey") || RigClassHas(a, "AccessCard")) && a->spr.scale.X != 0;
 		else if (!strcmp(kind, "monster")) take = (a->spr.statnum == STAT_ACTOR || a->spr.statnum == STAT_ZOMBIEACTOR) && badguy(a);
 		else if (!strcmp(kind, "item")) take = a->spr.statnum != STAT_PLAYER && a->spr.scale.X != 0 && a->GetClass()->IsDescendantOf(PClass::FindClass("DukeItemBase"));
+		else if (!strcmp(kind, "vehicle")) take = (RigClassHas(a, "RedneckEmptyBike") || RigClassHas(a, "RedneckEmptyBoat")) && a->spr.scale.X != 0;
 		if (take) out.Push({ nullptr, a, a->sector() });
 	}
 }
@@ -409,7 +413,7 @@ CCMD(ios_rigtour_duke)
 	if (!pact || argv.argc() < 2) return;
 	if (!stricmp(argv[1], "list"))
 	{
-		static const char* const kinds[] = { "switch", "exit", "secret", "key", "monster", "item" };
+		static const char* const kinds[] = { "switch", "exit", "secret", "key", "monster", "item", "vehicle" };
 		FString s;
 		for (auto k : kinds) { TArray<RigThing> t; RigCollect(k, t); s.AppendFormat(" %s %d", k, t.Size()); }
 		Printf("rigtour %s:%s secrets found %d of %d, kills %d of %d\n", currentLevel ? currentLevel->labelName.GetChars() : "-", s.GetChars(),
@@ -483,6 +487,17 @@ CCMD(ios_rigtour_duke)
 		auto& r = t[n];
 		FTextureID tex = r.wal ? (RigIsSwitchTex(r.wal->walltexture) ? r.wal->walltexture : r.wal->overtexture) : r.act ? r.act->spr.spritetexture() : FNullTextureID();
 		Printf("rigtour look %s %u: tex %s animating %d\n", argv[2], n, tex.isValid() ? TexMan.GetGameTexture(tex)->GetName().GetChars() : "-", (int)animates.Size());
+		return;
+	}
+	if (!stricmp(argv[1], "sect") && argv.argc() >= 3)
+	{
+		// a sector's heights and tags, and whether the player's place is in it
+		const int i = atoi(argv[2]);
+		if (i < 0 || i >= (int)sector.Size()) return;
+		auto sc = &sector[i];
+		Printf("rigtour sect %d: floor %.1f ceil %.1f lotag %d hitag %d walls %d first %d player inside %d (player sector %d, z %.1f)\n", i,
+			sc->floorz, sc->ceilingz, sc->lotag, sc->hitag, sc->walls.Size(), wallindex(&sc->walls[0]),
+			inside(pact->spr.pos.X, pact->spr.pos.Y, sc), sectindex(p->cursector), pact->spr.pos.Z);
 		return;
 	}
 	if (stricmp(argv[1], "go") || argv.argc() < 4) return;
@@ -578,6 +593,15 @@ CCMD(ios_rigtour_duke)
 		// teleporter, E1L6): the exit as the player's arrival there gives it,
 		// in the same tic (gameloop.cpp: the teleporters move first)
 		Printf("rigtour go %s %u: in the exit sector, checksectors now\n", argv[2], n);
+		fi.checksectors(p);
+	}
+	if (!stricmp(argv[2], "secret") && sect == r.sect && sect->lotag == 32767)
+	{
+		// the arrival in the secret's sector, in the same tic: a narrow one
+		// (a strip in a doorway, Route 66's Flea Market) is crossed while
+		// walking, but a player put down in it is pushed out of its walls
+		// into the next sector before the game looks
+		Printf("rigtour go %s %u: in the secret's sector, checksectors now\n", argv[2], n);
 		fi.checksectors(p);
 	}
 	Printf("rigtour go %s %u: at %.0f %.0f %.0f sector %d facing %.0f %.0f\n", argv[2], n, at.X, at.Y, pact->spr.pos.Z, sectindex(sect), target.X, target.Y);
