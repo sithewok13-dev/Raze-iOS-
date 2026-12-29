@@ -419,8 +419,8 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   high, side and bottom insets; default the iPhone 14's 844 x 390) and
   `TOUCHRIG_DUMP=<file>`; `./raze -nosound -stdout -gamegrp DUKE3D.GRP -map
   E1L1` (REDNECK.GRP E1L1, SW.GRP `$bullet`, BLOOD.RFF E1M1, STUFF.DAT LEV1).
-- Script lines are `<seconds> <command>`, seconds from the first frame of
-  play; all lines due run in one frame, so leave a few seconds after a
+- Script lines are `<seconds> <command>` (at most 512 lines), seconds
+  from the first frame of play; all lines due run in one frame, so leave a few seconds after a
   `cmd give all` or an `xshot` (it takes over a second). Commands: `down /
   move / up <id> <x|@BUTTON> <y|@BUTTON>` (`@QUICKSAVE`, `@MENU`,
   `@TRAYHUD`, `@ITEM0`...), `log`, `buttons`, `items`, `hud <split|strip|

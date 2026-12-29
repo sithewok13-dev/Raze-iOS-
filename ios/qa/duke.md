@@ -273,6 +273,15 @@ as a change of DETAIL in play, which already frees every texture).
   burst. OK.
 - The game's own Load Game menu from LOAD's tap: listed, RETURN loads the
   first (an autosave, into E2L4). OK.
+- Under water (E1L4, `ios_rigwater_duke`): the scuba gear is used by
+  itself (6368 -> 6296 in a few seconds); looking up with the stick
+  pushed brings Duke up and out to the surface sector, as the original's
+  water does. OK.
+- Steroids (E2L1): from standing, the first ~0.6 s covered 70 units
+  walking normally and 162 with steroids running, about double, as the
+  game's code says. OK.
+- Not tried: an enemy setting off a trip mine (the rig can't steer an
+  enemy through the beam).
 - **Fixed (OpenGL ES only): the save's picture in Load Game was noise.**
   Raze read it with `GL_RGB`, which OpenGL ES doesn't read; the picture
   kept whatever was in memory. Now read as RGBA and kept as RGB (also the
