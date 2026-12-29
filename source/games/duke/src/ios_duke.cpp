@@ -317,6 +317,31 @@ CCMD(ios_rigwater_duke)
 	Printf("rigwater none\n");
 }
 
+// The Linux test rig's: the player put at x y (map units / 16) in whatever
+// sector is there, standing on its floor, facing yaw (degrees), with pitch:
+// the same spot for pictures before and after a change (warptocoords keeps
+// the old sector, and the view is drawn from it)
+CCMD(ios_rigwarp_duke)
+{
+	auto p = getPlayer(myconnectindex);
+	auto act = p ? p->GetActor() : nullptr;
+	if (!act || argv.argc() < 3) return;
+	const DVector2 pos(atof(argv[1]), atof(argv[2]));
+	for (auto& sect : sector)
+	{
+		if (!inside(pos.X, pos.Y, &sect)) continue;
+		act->spr.pos = DVector3(pos, sect.floorz - gs.playerheight);
+		if (argv.argc() > 3) act->spr.Angles.Yaw = DAngle::fromDeg(atof(argv[3]));
+		if (argv.argc() > 4) act->spr.Angles.Pitch = DAngle::fromDeg(atof(argv[4]));
+		ChangeActorSect(act, &sect);
+		p->cursector = &sect;
+		act->backuploc();
+		Printf("rigwarp sector %d at %.1f %.1f %.1f\n", sectindex(&sect), pos.X, pos.Y, act->spr.pos.Z);
+		return;
+	}
+	Printf("rigwarp: no sector there\n");
+}
+
 // The Linux test rig's: health and the ammo in hand set (the HUD's warnings)
 CCMD(ios_rigset_duke)
 {
