@@ -735,7 +735,14 @@ static unsigned RigHash(bool bSnap = false)
 		{
 			const unsigned char *a = (const unsigned char *)&r.spr, *b = (const unsigned char *)&r.act->spr;
 			for (size_t i = 0; i < sizeof(spritetype); i++)
-				if (a[i] != b[i]) { Printf("ioscam: changed: statnum %d tex %d at byte %d\n", r.act->spr.statnum, r.act->spr.spritetexture().GetIndex(), (int)i); break; }
+				if (a[i] != b[i])
+				{
+					const size_t o = i & ~(size_t)3;
+					int va, vb;
+					memcpy(&va, a + o, 4); memcpy(&vb, b + o, 4);
+					Printf("ioscam: changed: sprite %d statnum %d pic %d tex %d at byte %d (int at %d: %d -> %d)\n", r.act->GetIndex(), r.act->spr.statnum, r.act->spr.picnum, r.act->spr.spritetexture().GetIndex(), (int)i, (int)o, va, vb);
+					break;
+				}
 		}
 	}
 	_rigSnap.Clear();

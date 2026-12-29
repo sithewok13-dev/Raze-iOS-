@@ -423,7 +423,16 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   `movesreset` (MOVE BUTTONS' moves, applied as the app does; the editor's
   touches are the view's, not in the rig), `frames`, `lookstats`, `dump <name>`, `cheatrow <i>`, `cheatrows`, `xshot <png>`, `cmd <console
   command>` (`give all`, `ios_rigpos`, `ios_riginv_duke`, `ios_rigset_duke
-  health|ammo <n>`), `picklevel`, `quit`.
+  health|ammo <n>`), `picklevel`, `quit`. Shadow Warrior's level tools:
+  `ios_rigstat_sw` (map, place, health, kills, secrets, keys, RSS),
+  `ios_riglist_sw` / `ios_riggo_sw <exits|keys|items|secrets|enemies|bosses>
+  <i>` (a warp to it: facing a switch, then `down 1 @USE @USE`; in a
+  sector exit or secret it triggers), `ios_rigwarp_sw x y z [yaw]`,
+  `ios_rigset_sw health|ammo <n>`, `ios_rigactor_sw <sprite>`.
+- The rig's raze.ini wants `vid_preferbackend=2` and `gl_es=true` (OpenGL
+  ES: otherwise a black screen and GL errors); run it under `stdbuf -oL`,
+  or the last console lines are lost at `quit`. `@BUTTON` needs both
+  coordinates: `down 1 @USE @USE`.
 - The rig draws no overlay: `dump` writes its state (buttons, items, HUD)
   and the items' pictures, to draw it over an `xshot` outside the rig.
 - Objective-C (the overlay's view, `i_ios.mm`, the picker, `iosPhotos.mm`)
