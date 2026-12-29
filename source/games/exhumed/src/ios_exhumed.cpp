@@ -287,9 +287,9 @@ CCMD(ios_rigstate_exhumed)
 	for (int w = 0; w < 7; w++) s.AppendFormat(" %d", pPlayer->nAmmo[w]);
 	s.AppendFormat(" items");
 	for (int i = 0; i < 6; i++) s.AppendFormat(" %d", pPlayer->items[i]);
-	s.AppendFormat(" inv %d double %d invis %d torch %d mask %d air %d water %d mummy %d kills %d/%d secrets %d/%d rss %ld kB\n",
+	s.AppendFormat(" inv %d double %d invis %d torch %d mask %d air %d water %d mummy %d snakecam %d kills %d/%d secrets %d/%d rss %ld kB\n",
 	               pPlayer->invincibility, pPlayer->nDouble, pPlayer->nInvisible, pPlayer->nTorch, pPlayer->nMaskAmount, pPlayer->nAir,
-	               pPlayer->bUnderwater, pPlayer->bIsMummified, Level.kills.got, Level.kills.max, Level.secrets.got, Level.secrets.max,
+	               pPlayer->bUnderwater, pPlayer->bIsMummified, nSnakeCam, Level.kills.got, Level.kills.max, Level.secrets.got, Level.secrets.max,
 	               RigRSS());
 	Printf("%s", s.GetChars());
 }
@@ -421,6 +421,28 @@ CCMD(ios_rigsect_exhumed)
 	pActor->backuploc();
 	pPlayer->pPlayerViewSect = pActor->sector();
 	Printf("rigsect go %d -> in sect %d\n", found[n], sectindex(pActor->sector()));
+}
+
+// ...the energy towers of the last level (status 406) damaged as a shot
+// would, enough to blow each up: "ios_rigtowers_exhumed [n]" the first n
+// still standing (default all); the last one starts the finale
+CCMD(ios_rigtowers_exhumed)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	if (!pPlayer || !pPlayer->GetActor() || gamestate != GS_LEVEL) return;
+	int n = argv.argc() > 1 ? atoi(argv[1]) : 1000;
+	TArray<DExhumedActor*> towers;
+	ExhumedStatIterator it(406);
+	while (auto act = it.Next())
+		if (act->spr.intangle > 0) towers.Push(act);
+	Printf("rigtowers %d standing\n", towers.Size());
+	for (auto act : towers)
+	{
+		if (n-- <= 0) break;
+		lasthit = act->spr.pos;
+		lasthitsect = act->sector();
+		runlist_DamageEnemy(act, pPlayer->GetActor(), 4 * 1024);
+	}
 }
 
 // ...the player made a mummy, as a mummy's spell does (its bullet hitting the
