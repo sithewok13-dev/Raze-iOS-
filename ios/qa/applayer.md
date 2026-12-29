@@ -91,3 +91,94 @@ ARC: `IOSTouch.m`, `IOSPicker.mm` and `iosPhotos.mm` are built with
     The next level starts on foot, fly off, moving normally.
   - Suspect, not fixed: `FindLevels` runs every frame when no level
     qualifies (a set of user maps only): a per-frame cost, not a crash.
+
+## Batch 3: LAN on the rig
+
+Two instances on loopback (Xvfb :7 and :8), `+set net_checksums 1` (2
+for the every-tic check with sectors and walls), touches from the rig's
+scripts. A rig-only warp at a set game tic (`ios_rigwarpat_duke`,
+`_blood`, `_sw`) moves a player on both machines in the same tic, so
+pickups can be reached without breaking the sync.
+
+- **Fixed (proven): Duke and Redneck, the dead player's prompt and
+  respawn.** In a LAN game, a guest who died got "Press USE to restart"
+  on the host's screen, and the guest's own USE did nothing. Two causes,
+  both in upstream Raze:
+  - `premap.cpp` `resetplayerstats` zeroed `p->pnum` at every level start,
+    so to the CON every player was player 0 (`quote`, `ifhitspace`,
+    `resetplayer`, per-player variables). This is the old "second
+    player's pnum reset to 0" bug; it was still there.
+  - `actors.cpp` `TickActor` ran a player's CON for the nearest other
+    living player (`findotherplayer`). The original game ran it for the
+    player itself and used the other only for the distance.
+
+  Proof: with only the pnum fix, the host's prompt went to the guest and
+  the host couldn't respawn. With both fixes, Duke DM and co-op and
+  Redneck DM: each prompt only on the dead player, each player's own USE
+  respawns them, checksums the same.
+- **Duke** (E1L1, co-op and DukeMatch). Checksums the same all along.
+  - Both players move, turn and look; each view is its own (camera and
+    weapon right on both).
+  - Walk-over pickups: the host's medkit and the guest's ammo (48 to 60).
+  - The guest's elevator moved, seen the same on both.
+  - Level change by the host (`changemap`; the host's tap ends the
+    summary screen for both): both arrive in E1L2.
+  - Death each way: fixed, above.
+  - A guest leaving cleanly (`quit`; the app's GAMES uses `exit`, which
+    sends the leave): the host gets "Player 2 left the game" and plays on.
+    A killed process (`_exit`): the host waits 30 s, then drops the guest.
+  - 10 minutes: 609 of 609 checksums the same. RSS host 508 to 519 MB,
+    guest 512 to 519, flat over the last 4 minutes.
+- **Redneck** (E1L1). Checksums the same all along.
+  - DM: a death each way, the prompt only on the dead player, each one's
+    own USE respawns them.
+  - Co-op: whiskey and beer picked up; level change to E1L2 together;
+    each sees the other.
+  - Every tic, sectors and walls included: 385 of 385 the same.
+  - 10 minutes: 610 of 610 the same. RSS rises in the first 100 s, then
+    flat (host 593 to 644 MB, guest 585 to 615).
+- **Blood** (E1M1). Checksums the same all along.
+  - BloodBath: cheats are single player only in Blood, so real kills.
+    The host died to the guest and the guest to the host; each one's own
+    USE respawned them, and the other was untouched. Blood shows no
+    restart text, as the original.
+  - Co-op: TNT and body armour picked up, gone on both machines; level
+    change to E1M2 together.
+  - 10 minutes: 609 of 609 the same. RSS host 543 to 548 MB, guest 544,
+    flat.
+- **Fixed (proven): Shadow Warrior, the second player was player 0.**
+  The core player's `Clear()` (`coreplayer.h`) zeroed `pnum`, and SW's
+  new game calls it for every player (PowerSlave's too). With the old
+  zeroing, the guest's "Press 'Use' to continue" went to the host (host 3
+  prompts, guest 0) and the guest's rig line said pnum 0. After: the
+  guest is player 1 and each prompt shows on its own machine.
+- **Fixed (proven): Shadow Warrior, both players started in the same
+  spot.** At a level start `PlayerSpawnPosition` picked each player's
+  spot before the actors existed, so the pick was dropped and
+  `InitAllPlayerSprites` made everyone at the map's start (upstream).
+  Before: both at -5116,3838, in WangBang, co-op and after a level
+  change. After: host -5108,3872, guest -1696,3232, and apart in $dozer.
+- **Shadow Warrior** ($bullet). Checksums the same all along. Note: SW's
+  net_mode 0 is co-op; WangBang is 1.
+  - WangBang: a death each way (a rig-only kill at a set tic on both
+    machines, as if by the other's sword). The prompt only on the dead
+    player, each player's own USE respawns them.
+  - Co-op: armour (0 to 100) and shurikens (30 to 39) picked up; level
+    change to $dozer together.
+  - 10 minutes (WangBang): 608 of 608 the same. RSS host 619 to 634 MB
+    (one 10 MB step at about 7 minutes, then flat), guest 612 to 613.
+    Both players were killed by monsters early and lay dead (the script
+    pressed no USE), so this is mostly a long idle game.
+- **Not possible / not proven**
+  - LEVEL (the tray) is off in network games by design
+    (`IOSGame.cpp`: `!netgame`). The host's level change was tested with
+    `changemap`, which goes through the same `ChangeLevel`.
+  - Joining a game already running: the new guest waits at "Contacting
+    host" for good (no drop-in in Raze). On the desktop it also ignored
+    SIGTERM; the phone has the waiting box's Cancel.
+  - A door in Redneck: not hit on purpose (the warp missed it). The
+    every-tic check covers anything that moves.
+  - Unexplained: the host's starting pitch was not 0 in some rig runs
+    (19.98, 3.22), the guest's was. Probably the desktop's mouse.
+  - Cosmetic, upstream, only with `net_cheats`: another player's cheat
+    message prints "%s cheats:" with the `%s` left in.
