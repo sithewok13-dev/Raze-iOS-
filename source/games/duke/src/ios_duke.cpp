@@ -384,7 +384,7 @@ static void RigCollect(const char* kind, TArray<RigThing>& out)
 		for (auto& wal : wall)
 		{
 			if (wal.lotag == 0 || !(RigIsSwitchTex(wal.walltexture) || RigIsSwitchTex(wal.overtexture))) continue;
-			if (ex && wal.lotag != -1) continue;
+			if (ex && wal.lotag != -1 && !(isRRRA() && wal.hitag == 10001)) continue; // (10001: see the sprites' below)
 			out.Push({ &wal, nullptr, wal.sectorp() });
 		}
 	}
@@ -403,18 +403,23 @@ static void RigCollect(const char* kind, TArray<RigThing>& out)
 			// the exit switch or sprite; RR: Bubba, smacked with the crowbar
 			// (BUBBA.CON's smackbubba), and the touch plates that bring him
 			// (a respawn controller whose hitag is Bubba, the plate's lotag)
-			take = (a->spr.lotag == -1 && (RigIsSwitchTex(a->spr.spritetexture()) || (a->spr.cstat & CSTAT_SPRITE_ALIGNMENT_WALL)))
-				|| RigClassHas(a, "BubbaStand");
+			// (not the piano's notes: lotag -1 too, but only a tune), the
+			// nuke button (the hand that presses it: endoflevel)
+			take = (a->spr.lotag == -1 && !RigClassHas(a, "MusicNotes") && (RigIsSwitchTex(a->spr.spritetexture()) || (a->spr.cstat & CSTAT_SPRITE_ALIGNMENT_WALL)))
+				|| ((RigClassHas(a, "BubbaStand") || RigClassHas(a, "BubbaElvis")) && a->spr.pal != 105 /* FakeBubba (BUBBA.CON) */)
+				|| RigClassHas(a, "NukeButton")
+				|| (isRRRA() && a->spr.hitag == 10001 && RigIsSwitchTex(a->spr.spritetexture())); // (Rides Again's E2L2: the switch that brings Bubba, activators 668)
 			if (!take && RigClassHas(a, "TouchPlate"))
 			{
 				DukeSpriteIterator it2;
 				while (auto b = it2.Next())
-					if (RigClassHas(b, "RespawnController") && b->spr.lotag == a->spr.lotag && b->spr.hitag == 4504 /* BUBBASTAND */) take = true;
+					if (RigClassHas(b, "RespawnController") && b->spr.lotag == a->spr.lotag && (b->spr.hitag == 4504 /* BUBBASTAND */ || (isRRRA() && b->spr.hitag == 4770 /* BUBBAELVIS */))) take = true;
 			}
 		}
 		else if (!strcmp(kind, "key")) take = (RigClassHas(a, "Doorkey") || RigClassHas(a, "AccessCard")) && a->spr.scale.X != 0;
 		else if (!strcmp(kind, "monster")) take = (a->spr.statnum == STAT_ACTOR || a->spr.statnum == STAT_ZOMBIEACTOR) && badguy(a);
 		else if (!strcmp(kind, "item")) take = a->spr.statnum != STAT_PLAYER && a->spr.scale.X != 0 && a->GetClass()->IsDescendantOf(PClass::FindClass("DukeItemBase"));
+		else if (!strcmp(kind, "bubba")) take = (RigClassHas(a, "BubbaStand") || RigClassHas(a, "BubbaElvis")) && a->spr.pal != 105;
 		else if (!strcmp(kind, "boss")) take = (RigClassHas(a, "Boss") || (RigClassHas(a, "Vixen") && a->spr.pal == 34 /* QUEEN: her death ends the game */)) && badguy(a) && a->spr.scale.X != 0;
 		else if (!strcmp(kind, "vehicle")) take = (RigClassHas(a, "RedneckEmptyBike") || RigClassHas(a, "RedneckEmptyBoat")) && a->spr.scale.X != 0;
 		if (take) out.Push({ nullptr, a, a->sector() });
@@ -502,7 +507,7 @@ CCMD(ios_rigtour_duke)
 		auto& r = t[n];
 		FTextureID tex = r.wal ? (RigIsSwitchTex(r.wal->walltexture) ? r.wal->walltexture : r.wal->overtexture) : r.act ? r.act->spr.spritetexture() : FNullTextureID();
 		Printf("rigtour look %s %u: tex %s animating %d", argv[2], n, tex.isValid() ? TexMan.GetGameTexture(tex)->GetName().GetChars() : "-", (int)animates.Size());
-		if (r.act) Printf(" health %d stat %d", (int)r.act->spr.extra, (int)r.act->spr.statnum); // (Added: a monster's health, to see a boss go down)
+		if (r.act) Printf(" health %d stat %d cstat %x ang %.0f", (int)r.act->spr.extra, (int)r.act->spr.statnum, (int)r.act->spr.cstat, r.act->spr.Angles.Yaw.Degrees()); // (Added: a monster's health, to see a boss go down)
 		Printf("\n");
 		return;
 	}
@@ -515,6 +520,25 @@ CCMD(ios_rigtour_duke)
 		Printf("rigtour sect %d: floor %.1f ceil %.1f lotag %d hitag %d walls %d first %d player inside %d (player sector %d, z %.1f)\n", i,
 			sc->floorz, sc->ceilingz, sc->lotag, sc->hitag, sc->walls.Size(), wallindex(&sc->walls[0]),
 			inside(pact->spr.pos.X, pact->spr.pos.Y, sc), sectindex(p->cursector), pact->spr.pos.Z);
+		return;
+	}
+	if (!stricmp(argv[1], "goto") && argv.argc() >= 5)
+	{
+		// goto x y yaw [z]: a place by its numbers, facing yaw (degrees), in
+		// the sector at height z if given: to open a door first
+		const DVector2 at(atof(argv[2]), atof(argv[3]));
+		sectortype* sc = p->cursector;
+		if (argv.argc() >= 6) updatesectorz(DVector3(at, atof(argv[5])), &sc); // (a height: decks over decks)
+		else updatesector(at, &sc);
+		if (!sc) { Printf("rigtour goto: no sector there\n"); return; }
+		if (p->newOwner) clearcamera(p);
+		pact->spr.pos = DVector3(at, getflorzofslopeptr(sc, at.X, at.Y));
+		pact->spr.Angles.Yaw = DAngle::fromDeg(atof(argv[4]));
+		pact->spr.Angles.Pitch = nullAngle;
+		ChangeActorSect(pact, sc);
+		p->cursector = sc;
+		pact->backuploc();
+		Printf("rigtour goto %.0f %.0f: sector %d\n", at.X, at.Y, sectindex(sc));
 		return;
 	}
 	if (stricmp(argv[1], "go") || argv.argc() < 4) return;
@@ -538,23 +562,34 @@ CCMD(ios_rigtour_duke)
 	else if (r.act)
 	{
 		// a place 64-160 units off (its own angle first: a wall sprite faces out
-		// of its wall), in any sector whose floor is near the thing's and that
-		// sees it, to walk up to it from there
+		// of its wall), in any sector whose floor is near the thing's (up to 24
+		// above it, up to 64 below: a switch on a ledge is reached up to) and
+		// that sees it, to walk up to it from there
 		target = r.act->spr.pos.XY();
 		at = target;
 		const double tz = getflorzofslopeptr(sect, target.X, target.Y);
 		bool found = RigClassHas(r.act, "TouchPlate"); // (a plate: stand on it)
 		const double d0 = RigClassHas(r.act, "Bubba") ? 40 : 64; // (Bubba: in the crowbar's reach)
+		// (a wall sprite's middle can lie just behind its wall: seen from 8 in front of it)
+		DVector2 aim = target;
+		sectortype* aimsect = sect;
+		if (r.act->spr.cstat & CSTAT_SPRITE_ALIGNMENT_WALL)
+		{
+			aim = target + r.act->spr.Angles.Yaw.ToVector() * 8;
+			updatesector(aim, &aimsect);
+			if (!aimsect) { aim = target; aimsect = sect; }
+		}
 		for (double d = d0; d <= 160 && !found; d += 32)
 			for (int k = 0; k < 8 && !found; k++)
 			{
 				const DVector2 a = target + (r.act->spr.Angles.Yaw + DAngle::fromDeg(45. * k)).ToVector() * d;
 				sectortype* s2 = sect;
 				updatesector(a, &s2);
-				if (!s2 || !inside(a.X, a.Y, s2)) continue;
+				const bool v = argv.argc() > 4; // ("go <kind> <n> v": why each place was refused)
+				if (!s2 || !inside(a.X, a.Y, s2)) { if (v) Printf("rigtour place %.0f %.0f: no sector\n", a.X, a.Y); continue; }
 				const double fz = getflorzofslopeptr(s2, a.X, a.Y);
-				if (fabs(fz - tz) > 24 || s2->ceilingz > fz - 48) continue;
-				if (!cansee(DVector3(a, fz - 32), s2, DVector3(target, tz - 8), sect)) continue;
+				if (tz - fz > 24 || fz - tz > 64 || s2->ceilingz > fz - 48) { if (v) Printf("rigtour place %.0f %.0f: sector %d floor %.0f (thing's %.0f) ceiling %.0f\n", a.X, a.Y, sectindex(s2), fz, tz, s2->ceilingz); continue; }
+				if (!cansee(DVector3(a, fz - gs.playerheight), s2, DVector3(aim, min(tz, r.act->spr.pos.Z) - 16), aimsect)) { if (v) Printf("rigtour place %.0f %.0f: can't see it\n", a.X, a.Y); continue; }
 				at = a; sect = s2; found = true;
 			}
 	}
