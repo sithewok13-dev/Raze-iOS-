@@ -10,6 +10,7 @@
 #include "gamefuncs.h"
 #include "../../../../ios/IOSGame.h"
 
+extern int gametic; // Added: the rig's LAN tests
 BEGIN_DUKE_NS
 
 // A weapon's alternate shares its slot with it (Duke's shrinker and
@@ -321,25 +322,56 @@ CCMD(ios_rigwater_duke)
 // sector is there, standing on its floor, facing yaw (degrees), with pitch:
 // the same spot for pictures before and after a change (warptocoords keeps
 // the old sector, and the view is drawn from it)
-CCMD(ios_rigwarp_duke)
+static bool RigWarp(DDukePlayer* p, double x, double y, double yaw, double pitch, bool angles)
 {
-	auto p = getPlayer(myconnectindex);
 	auto act = p ? p->GetActor() : nullptr;
-	if (!act || argv.argc() < 3) return;
-	const DVector2 pos(atof(argv[1]), atof(argv[2]));
+	if (!act) return false;
+	const DVector2 pos(x, y);
 	for (auto& sect : sector)
 	{
 		if (!inside(pos.X, pos.Y, &sect)) continue;
 		act->spr.pos = DVector3(pos, sect.floorz - gs.playerheight);
-		if (argv.argc() > 3) act->spr.Angles.Yaw = DAngle::fromDeg(atof(argv[3]));
-		if (argv.argc() > 4) act->spr.Angles.Pitch = DAngle::fromDeg(atof(argv[4]));
+		if (angles) act->spr.Angles.Yaw = DAngle::fromDeg(yaw), act->spr.Angles.Pitch = DAngle::fromDeg(pitch);
 		ChangeActorSect(act, &sect);
 		p->cursector = &sect;
 		act->backuploc();
-		Printf("rigwarp sector %d at %.1f %.1f %.1f\n", sectindex(&sect), pos.X, pos.Y, act->spr.pos.Z);
-		return;
+		Printf("rigwarp player %d sector %d at %.1f %.1f %.1f\n", (int)p->pnum, sectindex(&sect), pos.X, pos.Y, act->spr.pos.Z);
+		return true;
 	}
 	Printf("rigwarp: no sector there\n");
+	return false;
+}
+
+CCMD(ios_rigwarp_duke)
+{
+	if (argv.argc() < 3) return;
+	auto p = getPlayer(myconnectindex);
+	RigWarp(p, atof(argv[1]), atof(argv[2]), argv.argc() > 3 ? atof(argv[3]) : 0, argv.argc() > 4 ? atof(argv[4]) : 0, argv.argc() > 3);
+}
+
+// The rig's LAN tests: player n warped at game tic t (given on every
+// machine, so all of them warp the same player in the same tic and stay in
+// sync): ios_rigwarpat_duke <tic> <player> x y yaw
+static struct { int tic, pnum; double x, y, yaw; } rigWarps[8];
+static int rigWarpCount;
+
+CCMD(ios_rigwarpat_duke)
+{
+	if (argv.argc() < 6 || rigWarpCount >= 8) return;
+	rigWarps[rigWarpCount++] = { atoi(argv[1]), atoi(argv[2]), atof(argv[3]), atof(argv[4]), atof(argv[5]) };
+}
+
+void IOSDuke_RigTic()
+{
+	for (int i = 0; i < rigWarpCount; i++)
+	{
+		if (rigWarps[i].tic != gametic) continue;
+		if (rigWarps[i].pnum < MAXPLAYERS && playeringame[rigWarps[i].pnum])
+		{
+			Printf("rigwarp at tic %d: ", gametic);
+			RigWarp(getPlayer(rigWarps[i].pnum), rigWarps[i].x, rigWarps[i].y, rigWarps[i].yaw, 0, true);
+		}
+	}
 }
 
 // The Linux test rig's: health and the ammo in hand set (the HUD's warnings)
@@ -370,7 +402,8 @@ CCMD(ios_riginv_duke)
 		monsters++;
 		if (act->spr.cstat == CSTAT_SPRITE_INVISIBLE) hidden++;
 	}
-	Printf("riginv monsters %d hidden %d actor_tog %d\n", monsters, hidden, actor_tog);
+	Printf("riginv monsters %d hidden %d actor_tog %d pnum %d weapon %d ammo %d %d\n", monsters, hidden, actor_tog,
+		(int)p->pnum, (int)p->curr_weapon, (int)p->ammo_amount[1], (int)p->ammo_amount[p->curr_weapon]);
 }
 #endif
 
