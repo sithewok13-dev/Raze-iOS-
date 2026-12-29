@@ -728,7 +728,13 @@ extern "C" void IOS_Present(SDL_Window* window, int frame)
 	while (glGetError() != GL_NO_ERROR) {}
 	glBindRenderbuffer(GL_RENDERBUFFER, rb);
 	const uint64_t tPresent = IOS_Ns();
-	const BOOL ok = [[EAGLContext currentContext] presentRenderbuffer:GL_RENDERBUFFER];
+	BOOL ok;
+	// (a pool of its own: this runs every frame in the game's loop, where
+	// nothing drains what Core Animation autoreleases for the present)
+	@autoreleasepool
+	{
+		ok = [[EAGLContext currentContext] presentRenderbuffer:GL_RENDERBUFFER];
+	}
 	iosPresentNs += IOS_Ns() - tPresent;
 	const GLenum err = glGetError();
 	if (report || (int)ok != lastOk)
