@@ -422,6 +422,11 @@ bool IOSPad_Event(const SDL_Event& ev)
 			}
 			return true;
 		}
+		// (two pads: one letting go of a button the other still holds
+		// leaves it held)
+		if (!down)
+			for (auto g : pads)
+				if (SDL_GameControllerGetButton(g, (SDL_GameControllerButton)b)) return true;
 		PostKey(key, down);
 		return true;
 	}

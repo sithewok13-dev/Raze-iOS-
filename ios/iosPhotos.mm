@@ -300,8 +300,17 @@ static void iosPhotos_Save(NSArray<NSData *> *aData, NSArray<NSString *> *aName,
 	if (st == PHAuthorizationStatusNotDetermined)
 	{
 		// the first photo: the system asks, then it is saved as answered
-		[PHPhotoLibrary requestAuthorizationForAccessLevel:PHAccessLevelAddOnly handler:^(PHAuthorizationStatus) {
-			dispatch_async(iosPhotos_Queue(), ^{ iosPhotos_Save(aData, aName, when, numBad, bytes, t0); });
+		[PHPhotoLibrary requestAuthorizationForAccessLevel:PHAccessLevelAddOnly handler:^(PHAuthorizationStatus answer) {
+			dispatch_async(iosPhotos_Queue(), ^{
+				// (asked again only if the answer settled it: an answer that
+				// leaves it undetermined, no prompt shown, asked forever)
+				if (answer == PHAuthorizationStatusNotDetermined)
+				{
+					int k = iosPhotos_SaveToFiles(aData, aName);
+					iosPhotos_Finish(0, k, n - k + numBad, 1, bytes, t0);
+				}
+				else iosPhotos_Save(aData, aName, when, numBad, bytes, t0);
+			});
 		}];
 		return;
 	}
