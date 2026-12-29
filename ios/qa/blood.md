@@ -191,3 +191,48 @@ used by hand; the secret exits by their own objects other than E1M4's
 (E1M4 -> E1M8 by its dial lock 3/1/5 and the 8 s timer: worked, the kit
 carried); Cryptic BloodBath (multiplayer maps); touch feel; Metal / MoltenVK; iOS
 memory limits.
+
+## Round 3: real fights, the void, akimbo, the diving suit, secret exits, Vulkan (sha after c23295a)
+
+Real fights (no god mode; the touch FIRE button and the weapon wheel; the
+rig only turns the view to the nearest monster it can see and puts the
+player near one; sound on through OpenAL to a file), on E1M1 and every
+boss level:
+- E1M1: shotgun, tommy and flare kills; cultists shoot back (100 -> 28);
+  the napalm launcher fired at a monster 30 units away killed the player
+  by its own splash (the game's rule); USE after death restarts the level.
+- E1M7 (Cheogh): the stone gargoyle killed the player again and again; it
+  was never brought down (the rig stands still). Every restart worked.
+- E2M8 (spider mother): hurt 100 -> 43, she kept spawning spiders, and a
+  later run killed her: the episode's end cutscene played.
+- E3M7: Cerberus stayed asleep (he wakes on the map's trigger; the rig
+  doesn't walk there); fought in E4M8 instead.
+- E4M8: Cerberus brought down by real shots (two heads -> one head ->
+  dead); Tchernobog attacked and killed the player; the restart worked.
+- E6M8: cultists killed in the fight turn into beasts (249 -> 251), which
+  kill the player.
+- CP09: cultists and bats fought, the player killed and restarted.
+- Sounds in the fights: Caleb's lines (PLAY1106, 1108, 1118, 1119), his
+  death cry, every weapon, cultists firing, the spider's call, Cerberus'
+  call and death; no missing-sound messages.
+
+- Noclip into the void (the cheat menu's Noclip, walked through the walls
+  out of the map): USE, the item buttons, NEXT / PREV WPN, FIRE, a CAMERA
+  photo, a selfie ("Can't take a selfie here"), every cheat row, quick
+  save and quick load: no crash, no hang.
+- Guns akimbo over a fight (the power-up as its item gives it, not the
+  cheat, which keeps the ammo full): two guns drawn for the shotgun,
+  tommy, flare and tesla, the akimbo timer at the top left, the ammo pill
+  following the shots (shells 100 -> 88, bullets 500 -> 402, tesla 250 ->
+  177, napalm 100 -> 86).
+- The diving suit: on by itself under water, its charge 100 -> 0 in 30 s,
+  no harm; without it the player drowns from about 15 s (100 -> 76).
+- Every secret exit by its own object, with the touch USE button looking
+  at the switch: E1M4 -> E1M8 (the dial lock 3/1/5), E2M4 -> E2M9 (walked
+  into its sector), E3M4 -> E3M8, E4M4 -> E4M9, E6M6 -> E6M9, CP06 -> CPSL.
+- Every boss level on Vulkan (lavapipe): drawn right (fire, explosions,
+  the classic bar), no Vulkan errors; E1M7's grey sky is the same on
+  OpenGL ES. Memory on Vulkan: 580-670 MB, CP09 816 MB (the most seen).
+
+Not proven: Cheogh and Tchernobog killed by real shots; E3M7's Cerberus
+woken; fights by a person's hands (aiming, dodging); touch feel; Metal.
