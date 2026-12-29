@@ -534,7 +534,8 @@ int IOSTouch_Update(void *pSDLWindow, int iMode, const IOSTouchHud *pHud, unsign
     IOSTouch_ResetTouches(iMode == IOSTOUCH_GAMEPLAY);
   }
   const double now = IOSTouchRig_Now();
-  if (iMode == IOSTOUCH_GAMEPLAY && _rigT0 < 0) _rigT0 = now;
+  // (TOUCHRIG_ANYMODE: from the first frame, menus too: to drive the main menu)
+  if ((iMode == IOSTOUCH_GAMEPLAY || getenv("TOUCHRIG_ANYMODE")) && _rigT0 < 0) _rigT0 = now;
   if (_rigInit && IOSTouch_LayoutKey() != _iLaidOutKey) RigLayout(); // (the HUD, CAMERA or CHEAT changed: as the view's setNeedsLayout)
   if (iMode != IOSTOUCH_HIDDEN) {
     IOSTouch_TickHolds(now);

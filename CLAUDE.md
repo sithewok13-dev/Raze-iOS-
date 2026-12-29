@@ -409,7 +409,7 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   `win_h` there for the window's size), `TOUCHRIG_SCRIPT=<script>`,
   `TOUCHRIG_LOG=<log>`, `TOUCHRIG_SCREEN="956 440 62 21"` (points wide,
   high, side and bottom insets; default the iPhone 14's 844 x 390) and
-  `TOUCHRIG_DUMP=<file>`; `./raze -nosound -stdout -gamegrp DUKE3D.GRP -map
+  `TOUCHRIG_DUMP=<file>` (`TOUCHRIG_ANYMODE=1`: the script's clock from the first frame, menus too, to drive the main menu); `./raze -nosound -stdout -gamegrp DUKE3D.GRP -map
   E1L1` (REDNECK.GRP E1L1, SW.GRP `$bullet`, BLOOD.RFF E1M1, STUFF.DAT LEV1).
 - Script lines are `<seconds> <command>`, seconds from the first frame of
   play; all lines due run in one frame, so leave a few seconds after a

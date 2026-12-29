@@ -54,7 +54,12 @@ reproduced; NC = not checked.
 | 4 $garden | reached by the exit; 7/7; exit -> 5 | OK | walking; AI |
 | 5 $outpost | reached by the exit; 8/8; exit -> 6 | OK | walking; AI |
 | 6 $hidtemp | reached by the exit; 3/3; exit -> 7 | OK | walking; AI |
-| 7 $plax1 | reached by the exit; 6/6 | stopped here: its exit is a boss's | the boss; levels 8-12 ($bath, $airport, $volcano, $shore, $auto) |
+| 7 $plax1 | reached by the exit; 6/6 | OK; its exit is a boss's, not used | the boss |
+| 8 $bath | loaded by `-map`; 4/4; exit -> 9 | OK | walking; AI |
+| 9 $airport | reached by the exit; 8/8; exit -> 10 | OK | walking; AI |
+| 10 $volcano Skyline | reached by the exit; 3/3; the Sumo (500), the Serpent (1000) and Zilla (6000) killed: the summary (the end) | OK | walking; AI |
+| 11 $shore Redwood Forest (secret) | loaded; 5/5; exit -> $boat | OK | walking; AI |
+| 12 $auto The Docks (secret) | loaded; 5/5; exit -> $hidtemp | OK | walking; AI |
 
 ## Twin Dragon (GOG's loose files in "dragon"; found only after 0e9fdb2)
 
@@ -62,7 +67,17 @@ reproduced; NC = not checked.
 |---|---|---|---|
 | 1 $WHIRL Home Sweet Home | `-rigpick twin -map $WHIRL`; 3/3 secrets; exit -> 2; its own art seen | OK | walking; AI |
 | 2 $tank City of Dispair | reached by the exit; 5/5; exit -> 3 | OK | walking; AI |
-| 3 $BOAT Emergency Room | reached by the exit | OK | the rest of the level and levels 4-13 |
+| 3 $BOAT Emergency Room | reached by the exit | OK | its secrets and exit (the chain started again at 4) |
+| 4 $GARDEN Hide and Seek | loaded; 4/4; exit -> 5 | OK | walking; AI |
+| 5 $OUTPOST Warehouse Madness | reached by the exit; 6/6; exit -> 6 | OK | walking; AI |
+| 6 $HIDTEMP Weapons Research Center | reached by the exit; 5/5; exit -> 7 | OK | walking; AI |
+| 7 $plax1 Toxic Waste Facility | reached by the exit; 3/3; exit -> 8 | OK | walking; AI |
+| 8 $BATH Silver Bullet | reached by the exit; 5/5; exit -> 9 | OK | walking; AI |
+| 9 $AIRPORT Fishing Village | reached by the exit; 3/3; exit -> 10 | OK | walking; AI |
+| 10 $refiner Secret Garden | reached by the exit; 5/5; exit -> 11 | OK | walking; AI |
+| 11 $newmine Hung Lo's Fortress | reached by the exit; 4/4; exit -> 12 | OK | walking; AI |
+| 12 $SHORE Prison Camp | reached by the exit; 5/5; exit -> 13 | OK | walking; AI |
+| 13 $volcano Hung Lo's Palace | reached by the exit | OK as far as tried | no exit tagged and no boss of the usual three found by the rig: its end not reached; secrets |
 
 ## Features (rig)
 
@@ -73,6 +88,10 @@ reproduced; NC = not checked.
 | Flash bomb | item button: count 2 -> 1 -> 0, the screen washed white, the row closed up | OK |
 | Dying | health 1 near a coolie: dead, "Press 'Use' to continue", USE: the level again, health 100 | OK |
 | LEVEL | the tray's LEVEL, levels 9 and 21 loaded; the list has 27: the 22 and five DM-only maps (marked "(DM only)") | OK |
+| Saves across levels | quick save on $bullet (a secret found), LEVEL to $shrine, quick load: back on $bullet, the secret kept | OK |
+| Load from the main menu | after the intro, the main menu's Load Game (its list with the save pictures), the first save loaded into its level ($yamato) | OK |
+| Sound | OpenAL on a null device: no sound errors with fire, items, a switch; the music falls back to the GOG CD tracks (the "Music ... not found" lines are its tries) | OK (nothing heard: no speaker) |
+| $yamato boat and mgun | the boat (object 5): USE in, the stick drove it (x -6824 -> -5688); the mgun (object 0, sector 245): the rig couldn't stand the player in its sector (moved out at once), USE did nothing there | boat OK; mgun not tested |
 | Missile, head, riot gun modes | the wheel picks the missiles; a second pick of the weapon in hand does nothing (by design in IOSTouch.m) | **gap**: the heat seekers, the nuke, the head's napalm and ring of fire, the riot gun's grenade shells and the uzi's single / double are only reached by pressing the weapon's key again: not on touch |
 
 ## Memory (rig, desktop RSS and malloc heap)
