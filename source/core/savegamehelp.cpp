@@ -257,6 +257,7 @@ bool WriteSavegame(const char* filename, const char *name)
 	for (unsigned i = 0; i < savegame_content.Size(); i++)
 		savegame_content[i].filename = savegame_filenames[i].GetChars();
 
+	bool ok = false;
 	if (WriteZip(filename, savegame_content.Data(), savegame_content.Size()))
 	{
 		// Check whether the file is ok by trying to open it.
@@ -264,10 +265,15 @@ bool WriteSavegame(const char* filename, const char *name)
 		if (test != nullptr)
 		{
 			delete test;
-	return true;
+			ok = true;
 		}
 	}
-	return false;
+	// Added: free the two JSON buffers made above (GetCompressedOutput
+	// allocates them; as GZDoom's G_DoSaveGame does). Each save leaked them,
+	// some 200 KB in a Shadow Warrior level.
+	savegame_content[1].Clean();
+	savegame_content[2].Clean();
+	return ok;
 }
 
 //=============================================================================
