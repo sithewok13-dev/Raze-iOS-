@@ -22,6 +22,7 @@ ARC: `IOSTouch.m`, `IOSPicker.mm` and `iosPhotos.mm` are built with
 | 7 | `IOSPad.cpp` button up | With two pads, one letting go of a button released it while the other still held it. | Read | 11462f1 |
 | 8 | `iosPhotos.mm` permission | The handler ignored its answer and could ask forever. | Read (suspect) | 11462f1 |
 | 9 | `i_ios.mm` `IOS_Present` | The OpenGL ES present runs every frame with no pool and no ARC. Now in its own `@autoreleasepool`. | Read (suspect, not measured) | 74f876e |
+| 10 | `source/core/rendering/scene/hw_drawinfo.cpp` `ClearBuffers` | **A memory leak in every game and both renderers.** `SlopeSpriteVertices` was never emptied: each flat sprite drawn added 4 vertices, every frame, for the whole session. That was about 10 MB a minute in SW's first level standing still, and more where there are many flat sprites. Upstream has the same code. Now emptied with the scene. | Proven. heaptrack diff (60 s run vs 120 s run): +10.65 MB from `hw_flats.cpp:176`, the whole growth. VmRSS over 140 s idle: before 587.0 to 611.5 MB, rising; after 586.3 to 588.0, flat. With touches, wheel, HUD switching and saves for 240 s, it levels off at about 598 MB (before, about 11 MB a minute). | see git log |
 
 ## Open
 
@@ -30,13 +31,10 @@ ARC: `IOSTouch.m`, `IOSPicker.mm` and `iosPhotos.mm` are built with
   multiplayer at start, and LAN picked in "Switch game" is lost
   (`IOSPicker_StartsWithLan` is read only in `I_PickIWad_Cocoa`). Fixing it
   is a visible change (a one-card picker): waiting for the owner's call.
-- **B. Rig: the script stops at 90.2 s.** In a long scripted run (SW
-  `$bullet`, give all, wheel, FIRE, HUD looks) the game keeps drawing but
-  the overlay's frame (RigRun, IOSGame_Frame) stops. It happened twice, at
-  the same place. Under investigation with a debug build.
-- **C. Rig: memory grows idle.** VmRSS rises about 1 MB / 10 s with no
-  touches (587 to 611 MB in 140 s), and about 1.8 MB / 10 s with touches. Not
-  yet known whether this is the engine, the rig's GLES path or Mesa.
+- **B. (withdrawn)** The "script stops at 90 s" was the rig: it read at most
+  512 script lines and dropped the rest silently. It now reads up to 8192
+  and warns when it cuts a script short.
+- **C. (found: fix 10)** The idle growth was the flat-sprite vertices.
 - **D. Minor.** A MOVE & SIZE drag that iOS cancels (a call, Control
   Centre) is saved as a drop. `IOSTouch_Hide` is never called (motion
   updates are only stopped by the per-frame state check).
