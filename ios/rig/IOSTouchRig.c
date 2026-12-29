@@ -90,7 +90,7 @@ static void RigLayout(void)
 static FILE *_rigLog = NULL;
 static int _rigInit = 0;
 static double _rigT0 = -1.0;
-static char _rigLines[512][400];
+static char _rigLines[4096][400];
 static int _rigCount = 0, _rigNext = 0;
 static unsigned int _rigReqs = 0;
 static int _rigTouchIds[64];
@@ -122,7 +122,7 @@ static void RigInit(void)
   const char *sf = getenv("TOUCHRIG_SCRIPT");
   FILE *f = sf ? fopen(sf, "r") : NULL;
   if (f) {
-    while (_rigCount < 512 && fgets(_rigLines[_rigCount], sizeof(_rigLines[0]), f)) {
+    while (_rigCount < 4096 && fgets(_rigLines[_rigCount], sizeof(_rigLines[0]), f)) {
       if (_rigLines[_rigCount][0] == '#' || _rigLines[_rigCount][0] == '\n') continue;
       _rigCount++;
     }
