@@ -46,7 +46,7 @@ extend class DukeActor
 			if (aimed)
 			{
 				double dal = ((aimed.scale.X * aimed.spriteHeight()) * 0.5);
-				double dist = (p.actor.pos.XY - aimed.pos.XY).Length();
+				double dist = max((p.actor.pos.XY - aimed.pos.XY).Length(), 1. / 16); // Added (iOS port): never 0, as the original (ldist + 1): a division by 0 aborts the game
 
 				zvel = ((aimed.pos.Z - pos.Z - dal) * vel) / dist;
 				ang = (aimed.pos.XY - pos.XY).Angle();
@@ -67,7 +67,7 @@ extend class DukeActor
 			else
 				ang += frandom(-self.projectilespread / 2, self.projectilespread / 2);
 
-			double dist = (j.actor.pos.XY - actor.pos.XY).Length();
+			double dist = max((j.actor.pos.XY - actor.pos.XY).Length(), 1. / 16); // Added (iOS port): never 0, as the original (ldist + 1): a division by 0 aborts the game
 			zvel = ((j.actor.opos.Z + j.actor.viewzoffset - pos.Z + 3) * vel) / dist;
 		}
 

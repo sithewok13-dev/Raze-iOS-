@@ -137,7 +137,7 @@ class DukeFlamethrowerFlame : DukeActor
 			else if (actor is 'DukeBoss3')
 				spos.Z -= 32;
 
-			double dist = (j.actor.pos.XY - actor.pos.XY).Length();
+			double dist = max((j.actor.pos.XY - actor.pos.XY).Length(), 1. / 16); // Added (iOS port): never 0, as the original (ldist + 1): a division by 0 aborts the game
 			if (dist != 0)
 				zvel = (((j.actor.opos.Z + j.actor.oviewzoffset - spos.Z) * vel) / dist);
 
@@ -467,7 +467,7 @@ class DukeFireball : DukeProjectile // WorldTour only
 		{
 			ang += 22.5 / 8 - frandom(0, 22.5 / 4);
 			let j = actor.findplayer();
-			double dist = (j.actor.pos.XY - actor.pos.XY).Length();
+			double dist = max((j.actor.pos.XY - actor.pos.XY).Length(), 1. / 16); // Added (iOS port): never 0, as the original (ldist + 1): a division by 0 aborts the game
 			zvel = ((j.actor.opos.z + j.actor.oviewzoffset - pos.Z + 3) * vel) / dist;
 		}
 		else
