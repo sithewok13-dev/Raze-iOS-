@@ -80,7 +80,7 @@ Vulkan memory, iOS's limits and jetsam are NOT measured here.
 |---|---|
 | $bullet/$dozer x20 laps | Flat from lap 4: RSS 639.2-640.5 MB, heap 654-655, 3047 hardware textures. |
 | Whole game walk (28 maps incl. the DM maps) | RSS 586 -> 812 MB, textures 69 -> 220 MB. `$shotgun.map` is defined but not in the data: "map file not found", the load throws, back to the menu, and the heap rose 85-117 MB (each try ~25-30 MB). heaptrack: inside Mesa's driver under DrawIndexed (rig noise, see below). The LEVEL picker skips levels without their file, so the phone doesn't offer it. |
-| Save/load | 20 loads: flat (629.0 -> 630.2). The pairs were not tested: the player was dead by then (no god mode), saves refused ("not in level"), loads of the missing saves failed; heap +114 MB while dead, Mesa again (same stacks). Cross-level loads flat (774-779). Redo with god mode. |
+| Save/load (with the app's CHEAT on: god mode kept across loads) | 20 loads: flat (628.9-629.4); 10 save+load pairs: +0.1 MB a pair (629.5 -> 630.4); 20 cross-level loads: flat (654.1-659.3). (First tries without it: the player dies in $bullet within ~6 s, each load turns `god` off, so saves were refused and loads failed; not a save bug.) |
 
 ## PowerSlave
 
