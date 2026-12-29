@@ -463,6 +463,7 @@ static TArray<int> sweepList;
 static bool sweepAll = false;
 static void RigSweepStart(const char* kind);
 static double sweepZ[2];
+static int sweepBusy;
 
 static void RigPlace(DBloodActor* act, const DVector3& pos)
 {
@@ -559,7 +560,8 @@ static void RigSweepTick()
 		{
 			auto& sect = sector[t];
 			// (a decoupled sector only sends its channel; a locked one waits for the level's script)
-			const bool moved = sect.floorz != sweepZ[0] || sect.ceilingz != sweepZ[1] || sect.xs().busy != 0 || sect.xs().decoupled || sect.xs().locked;
+			const bool moved = sect.floorz != sweepZ[0] || sect.ceilingz != sweepZ[1] || sect.xs().busy != 0 || sect.xs().decoupled || sect.xs().locked
+				|| sweepBusy != 0; // (already moving, set going by a door linked to it: the push reversed it)
 			if (moved || sect.type == kSectorSlide || sect.type == kSectorRotate || sect.type == kSectorSlideMarked || sect.type == kSectorRotateMarked)
 				sweepOK += moved, sweepBad += !moved;
 			else sweepBad++;
@@ -602,6 +604,7 @@ static void RigSweepTick()
 		auto& sect = sector[t];
 		sweepZ[0] = sect.floorz;
 		sweepZ[1] = sect.ceilingz;
+		sweepBusy = sect.xs().busy;
 		trTriggerSector(&sect, kCmdSectorPush, act);
 		sweepNext = gametic + 8;
 	}
@@ -733,6 +736,32 @@ CCMD(ios_rigwater_blood)
 	DCoreActor* up = act->sector() ? act->sector()->lowerLink.Get() : nullptr; // (the water surface: a low-water marker at its ceiling)
 	Printf("rigwater sectors %d: surface link %d ceil %.1f: player sect %d underwater %d posture %d z %.1f pitch %.1f vel z %.2f soar %.2f\n", list.Size(), up ? (int)up->spr.type : -1, act->sector() ? act->sector()->ceilingz : 0., act->sector() ? sectindex(act->sector()) : -1,
 		act->sector() && act->sector()->hasX() ? act->sector()->xs().Underwater : 0, pPlayer->posture, act->spr.pos.Z, act->spr.Angles.Pitch.Degrees(), act->vel.Z, Soar(1.f));
+}
+
+// A sound by its resource id, as the game starts its lines (channel 2):
+// found or not, then what plays (ios_rigsnd_blood <id>)
+CCMD(ios_rigsnd_blood)
+{
+	if (argv.argc() < 2) return;
+	const int id = atoi(argv[1]);
+	auto snd = soundEngine->FindSoundByResID(id);
+	auto sfx = snd.isvalid() ? soundEngine->GetSfx(snd) : nullptr;
+	Printf("rigsnd %d: valid %d enabled %d name %s lump %s size %d\n", id, (int)snd.isvalid(), (int)SoundEnabled(), sfx ? soundEngine->GetSoundName(snd) : "-",
+		sfx && sfx->lumpnum >= 0 ? fileSystem.GetFileFullName(sfx->lumpnum) : "-", sfx && sfx->lumpnum >= 0 ? (int)fileSystem.FileLength(sfx->lumpnum) : -1);
+	sndStartSample(id, 255, 2, false, CHANF_UI);
+	C_DoCommand("ios_rigsounds");
+}
+
+// One sector's state (a door's): floor, ceiling, busy, state, its first wall
+CCMD(ios_rigsect_blood)
+{
+	if (argv.argc() < 2) return;
+	const int i = atoi(argv[1]);
+	if (i < 0 || i >= (int)sector.Size()) return;
+	auto& sect = sector[i];
+	Printf("rigsect %d type %d floor %.1f ceil %.1f wall0 %.1f %.1f busy %d state %d busyA %d busyB %d interrupt %d\n", i, sect.type, sect.floorz, sect.ceilingz,
+		sect.walls[0].pos.X, sect.walls[0].pos.Y, sect.hasX() ? sect.xs().busy : -1, sect.hasX() ? sect.xs().state : -1, sect.hasX() ? sect.xs().busyTimeA : -1,
+		sect.hasX() ? sect.xs().busyTimeB : -1, sect.hasX() ? sect.xs().interruptable : -1);
 }
 
 // The Linux test rig's: the player's items, for its log (ITEM)
