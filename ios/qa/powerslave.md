@@ -75,6 +75,18 @@ Suspect, not reproduced: one long batch run stalled drawing at LEV15 (Mesa
 llvmpipe threads busy in CopyToBackbuffer, no frame for 20+ s). Alone,
 LEV15 was fine. Likely the rig's software GL; not seen on any other run.
 
+## Round 3: fights, sound, the void, the other games' HUD
+
+| Check | What was done | Result | Not checked |
+|---|---|---|---|
+| Fights, LEV1 | no god mode; the rig faces the nearest monster in sight, FIRE (M60); sound to a file | Anubis and mummies move, attack and hurt (800 -> 320), die (7 kills, count matches); CRASH found and fixed (FIX 8) | aiming by hand; the fish (out of reach) |
+| Set, LEV10 | the same, restarts with USE | Set 8000 -> 0 on the third life (kills 1/9); he kills the player in about 15 s a life | the level's exit after him by hand |
+| Kilmaatikahn, LEV19 | the same, the player topped up to 800 every 0.7 s (she does 800 in a few seconds; not god mode: still killed twice) | her phases refill her health (520 -> 3040...); beaten on the third life, no crash | a fight without the top-up; the level's exit after her |
+| Sound | OpenAL to a wave file, LEV1, LEV10, LEV19 | effects and level music recorded throughout; no "Unable to open sound" or "Invalid sound" in the log; music from MUSIC/TrackNN.ogg (the GOG copy), as the game falls back to it | listening by ear; the cutscenes' sound |
+| Noclip into the void | LEV1, noclip, 9000 units out of the map ("inside 0"), then USE, items, NEXT / PREV, FIRE, CAMERA (photo, burst, freeze, cinema), cheat rows, snake cam, quick save / load | no crash, no hang | |
+| "PAUSED" | weapon wheel open | was drawn in the middle while the controls hold the game: FIX 7 | the pause key after the fix |
+| Other games' HUD (FIX 5) | Duke E1L1, Redneck E1L1, Blood E1M1, SW $bullet: give all, slots 1-10 in SPLIT and STRIP, six looks | no VM abort; pills and bars right | Rides Again, NAM / WW2GI |
+
 ## Fixes
 
 1. A tap ends Ramses' speech (touch controls hidden while he talks).
@@ -84,10 +96,12 @@ LEV15 was fine. Likely the rig's software GL; not seen on any other run.
 5. The pills' plate colours stay in step with their parts (shared HUD:
    a VM abort "array access out of bounds" in STRIP / SPLIT).
 6. The pills show the Ring of Ra's ammo.
+7. No "PAUSED" while the touch controls hold the game.
+8. No crash when a mummified player is hit after the staff attack
+   (upstream's code).
 
 ## Not checked
 
-Sounds and music (-nosound), the Vulkan renderer (phone only), touch feel,
+Sound by ear (recorded to a file only), the Vulkan renderer (phone only), touch feel,
 the iOS memory limit, walking each level to its end by hand, every door,
-switch, lift and key by hand, enemy AI by eye, the boss fights (Set, Kilmaatikahn) by hand, LEV20's
-lose ending, LAN.
+switch, lift and key by hand, aiming by hand, LEV20's lose ending, LAN.
