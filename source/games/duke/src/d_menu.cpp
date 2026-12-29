@@ -92,6 +92,20 @@ bool GameInterface::CanSave()
 {
 	if (ud.recstat == 2) return false;
 	auto pActor = getPlayer(myconnectindex)->GetActor();
+#ifdef RAZE_TOUCH
+	// Added (iOS port): not while dying or dead by the player's action either. God mode keeps
+	// the health up, but a crush, a squeeze or Noclip switched off outside the map still kills
+	// (as in the original); a save made then was a dead Duke, and loading it, USE ("restart")
+	// loaded that same save again, over and over. These actions are set only once dead.
+	// Nor outside the map (Noclip through a wall): loaded, Noclip is off, he dies at once, and USE
+	// loads that save again.
+	if (getPlayer(myconnectindex)->cursector == nullptr) return false;
+	if (pActor && pActor->curAction)
+	{
+		static const FName dying[] = { FName("PLYINGDEAD"), FName("PEXPLODE"), FName("PEXPLODEAD"), FName("PTHROWNBACK"), FName("PGROWING") };
+		for (auto& n : dying) if (pActor->curAction->name == n) return false;
+	}
+#endif
 	return (pActor && pActor->spr.extra > 0);
 }
 

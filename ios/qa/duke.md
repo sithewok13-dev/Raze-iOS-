@@ -294,3 +294,31 @@ save + quick load (SAVE / LOAD held) every 5 min, 598 -> 653 MB in the
 first 11 minutes, then flat at 654-659 MB. Each quick load landed on the
 tic and spot it saved. No leak found in play. NOT proven: the phone (the
 rig's RSS counts Mesa's copies), sound on (these ran with -nosound).
+
+## Noclip into the void, and saving while dead
+
+The lead's check (from sw's crash): cheat on, the cheat menu's Noclip,
+walk through E1L1's rooftop fence out of the map (no sector), then USE,
+the item buttons, a weapon change, CAMERA photo and selfie, the jetpack
+and the soar, cheat rows, a quick save, Noclip off.
+
+- **Fixed: the HoloDuke used outside the map crashed the game** (signal
+  11 in `hud_input`, input.cpp:286): with no sector, no HoloDuke is
+  made, and the code used it anyway. Now nothing happens. Duke's pipe
+  bomb thrown out there had the same unchecked use (player_d.cpp; Redneck's
+  dynamite checks): now checked too. Before: the crash at the second item
+  button; after: the whole list runs through.
+- **Fixed: a dead Duke could be saved, and loading it trapped you.** The
+  game refuses a save at 0 health (as the original), but god mode keeps
+  the health at 100 while a crush, a squeeze or Noclip switched off out
+  of the map still kills (`quickkill`, as the original). Duke lay dead
+  (PEXPLODEAD) at 100 health, SAVE's hold saved him, and after loading,
+  USE ("restart") loaded that save again, over and over. Duke's
+  `CanSave` (d_menu.cpp, every save: SAVE's hold, the Save menu, the
+  console) now also says no while his action is a death's (PLYINGDEAD,
+  PEXPLODE, PEXPLODEAD, PTHROWNBACK, PGROWING: set only once dead), and
+  while he is outside the map (a save made there loads with Noclip off,
+  so he dies at once, and USE loads it again). Before: "Quick save" twice
+  (alive in the void, then dead), the load dead, USE reloading it. After:
+  "Can't save now" twice, "No quick save yet", USE restarts the level
+  alive. Redneck shares this code: not tried there (no data here).
