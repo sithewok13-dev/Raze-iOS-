@@ -197,3 +197,62 @@ Redneck's ripsaw and Vixen attacks) is now at least 1/16 unit. Before:
 Duke put on each of 15 enemies in turn (`ios_rigtour_duke onto`), the
 third enemy's shot aborted the game. After: two runs, about 30 shots each
 at distance 0, no abort. Redneck's two not tried.
+
+E4 by its real exits, inventory carried (from E4L2): E4L2 -> L3 -> L4 ->
+L5 secret exit -> E4L11 -> L6 -> L7 -> L8 -> L9 -> L10; the Queen killed:
+summary. The ending (separately, from E4L10): the Queen's death, then the
+"Thanks to all our fans" screen, then the title. OK.
+
+## Episode 5: Alien World Order (World Tour)
+
+Started with `-map maps/E5L1.map` (World Tour's maps are in a folder).
+
+| Level | Result | Checked | Notes |
+|---|---|---|---|
+| E5L1 High Times | OK | 2 keys, 4/4 secrets, 34/51 kills, 1028 sectors | exit behind the VIP door (a keycard panel the tour doesn't press): not reached |
+| E5L2 Red Ruckus | OK | 3 keys, 5/5 secrets, 136/143 kills, exit: summary | |
+| E5L3 Bloody Hell | OK | 3 keys, 5/5 secrets, 99/101 kills, 2101 sectors, RSS 822 MB (the largest), exit: summary (see below) | |
+| E5L4 Mirage Barrage | OK | 1 key, 6/6 secrets, 93/105 kills, exit: summary | |
+| E5L5 Tour De Nukem | OK | 2 keys, 5/5 secrets, 105/112 kills, exit: summary | |
+| E5L6 Golden Carnage | OK | 2 keys, 5/5 secrets, 138/146 kills, exit (nuke button, lotag 32767) pressed 4 units off its middle: summary | first tour missed it |
+| E5L7 Hollywood Inferno (boss) | OK | 2/3 secrets, 56/62 kills; the bosses (Boss5 and the old ones) die, the level ends: summary | ending below |
+| E5L8 Prima Arena (secret) | OK | 3 keys, 5/5 secrets, 52/55 kills | its secret exit button is out of the tour's reach: not reached |
+
+RSS 629-822 MB. No VM aborts, no errors.
+
+E5L3's exit: a World Tour light (a sector effector) stands just in front
+of the button's middle, so USE from dead centre finds the light; 4 units
+to a side, the button is pressed and the level ends (summary). The same search as the original's (sprites with a tag are found);
+likely not a port bug. (The tour now tries 4
+units off as well: `ios_rigtour_duke nudge`.)
+
+The E5 ending: Raze shows an episode's ending before the level's summary.
+After the Boss5 kill: World Tour's campfire picture, then the summary,
+then the title. OK.
+
+Seen, not a port bug (rig only): one early rig run (before any level was
+toured) stopped drawing at its first screenshot and ignored timeout's
+SIGTERM for hours; killed. Not seen again in hundreds of runs.
+
+## Memory across levels
+
+**Fixed (all games): memory grew with every level played and was never
+given back.** Raze kept every texture it ever drew. Rig RSS, going to
+each level in turn with `map` (8 E5 levels, then E1L1-E4L1, then more):
+
+| | fresh | after 13-24 level loads |
+|---|---|---|
+| DETAIL original, before | 611 MB | 944 MB, 998 MB on a second pass |
+| DETAIL original, after | 610 MB | 852-855 MB, flat on the second pass |
+| DETAIL 4X, before | 716 MB | 2961 MB, still climbing (2626 MB after 7 levels) |
+| DETAIL 4X, after | 716 MB | 1129-1238 MB, flat |
+
+Not a leak per load: E5L2 <-> E5L3 eight times stays at 706 MB (before
+the fix too). Now at a level's start the textures the new level doesn't
+use are freed (`precache.cpp`); a freed one drawn again loads again. The
+pictures after 13 loads at 4X are the same before and after. Smoke test
+in Blood (E1M1 -> E1M2 -> E1M1), PowerSlave (LEV1 -> LEV2 -> LEV1) and
+Shadow Warrior ($bullet -> $dozer -> $bullet): levels, HUD and menus
+draw right, no errors. NOT proven: the phone's own memory (the rig's RSS
+counts Mesa's software GPU copies), and Vulkan / MoltenVK (the same calls
+as a change of DETAIL in play, which already frees every texture).

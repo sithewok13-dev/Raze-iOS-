@@ -131,9 +131,57 @@ void markTextureForPrecache(const char* texname, int palnum)
 }
 
 
+#ifdef RAZE_TOUCH
+// Added (iOS port): at a level's start, free the textures of earlier levels that this one doesn't use.
+// Raze kept every texture it ever drew, so memory grew level by level to the art of every level played
+// (on the rig 611 MB -> 998 MB over the Duke levels; with GRAPHICS' DETAIL 4X past 2.6 GB, where iOS
+// closes the app). As GZDoom's precache does. A freed texture drawn again is simply loaded again,
+// as after TexMan.FlushAll (a change of GRAPHICS' DETAIL does that in play).
+static void freeUnusedTextures(TMap<FString, bool>& cachetexmap)
+{
+	TMap<FTexture*, bool> used;
+	auto useGameTex = [&](FGameTexture* gtex)
+	{
+		if (!gtex) return;
+		if (auto b = gtex->GetTexture()) used.Insert(b, true);
+		for (auto t : { gtex->GetBrightmap(), gtex->GetGlowmap(), gtex->GetDetailmap(), gtex->GetNormalmap(), gtex->GetSpecularmap() })
+			if (t) used.Insert(t, true);
+		for (int m = 0; m < 5; m++)
+		{
+			auto mat = gtex->GetMaterial(m);
+			if (mat) for (auto& layer : mat->GetLayerArray()) if (layer.layerTexture) used.Insert(layer.layerTexture, true);
+		}
+	};
+	decltype(cachemap)::Iterator it(cachemap);
+	decltype(cachemap)::Pair* pair;
+	while (it.NextPair(pair)) useGameTex(TexMan.GetGameTexture(FSetTextureID(int(pair->Key & 0x7fffffff))));
+	TMap<FString, bool>::Iterator it2(cachetexmap);
+	TMap<FString, bool>::Pair* pair2;
+	while (it2.NextPair(pair2)) useGameTex(TexMan.FindGameTexture(pair2->Key.GetChars(), ETextureType::Any));
+	if (used.CountUsed() == 0) return;
+
+	for (int i = TexMan.NumTextures() - 1; i > 0; i--)
+	{
+		auto gtex = TexMan.GameByIndex(i);
+		if (!gtex) continue;
+		auto base = gtex->GetTexture();
+		if (!base || used.CheckKey(base)) continue;
+		gtex->CleanHardwareData(true);
+	}
+	Printf("precache: the level's %d textures kept, the others freed\n", int(used.CountUsed()));
+}
+#endif
+
 void precacheMarkedTiles()
 {
 	screen->StartPrecaching();
+#ifdef RAZE_TOUCH // Added (iOS port)
+	{
+		TMap<FString, bool> cachetexmap;
+		for (auto& tex : currentLevel->PrecacheTextures) cachetexmap.Insert(tex, true);
+		freeUnusedTextures(cachetexmap);
+	}
+#endif
 	decltype(cachemap)::Iterator it(cachemap);
 	decltype(cachemap)::Pair* pair;
 	while (it.NextPair(pair))
@@ -147,7 +195,7 @@ void precacheMarkedTiles()
 	TMap<FString, bool> cachetexmap;
 	for (auto& tex : currentLevel->PrecacheTextures) cachetexmap.Insert(tex, true);
 
-	decltype(cachetexmap)::Iterator it2(cachetexmap);
+	TMap<FString, bool>::Iterator it2(cachetexmap);
 	decltype(cachetexmap)::Pair* pair2;
 	while (it2.NextPair(pair2))
 	{
