@@ -7025,6 +7025,10 @@ bool SpawnPositionUsed[MAX_SW_PLAYERS_REG+1];
 //
 //---------------------------------------------------------------------------
 
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+DSWActor* iosSpawnSpot[MAX_SW_PLAYERS_REG]; // Added: see PlayerSpawnPosition
+#endif
+
 void PlayerSpawnPosition(DSWPlayer* pp)
 {
     short pnum = short(pp->pnum);
@@ -7088,6 +7092,14 @@ void PlayerSpawnPosition(DSWPlayer* pp)
     ASSERT(spawn_sprite != nullptr);
 
     pp->setcursector(spawn_sprite->sector());
+
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+    // Added: at a level's start this runs before the player's actor is
+    // made (InitMultiPlayerInfo, then InitAllPlayerSprites), so the spot
+    // was dropped and every player was made at the map's start, inside
+    // each other in a LAN game. Kept for InitAllPlayerSprites.
+    if (!pp->GetActor() && pp->pnum < MAX_SW_PLAYERS_REG) iosSpawnSpot[pp->pnum] = spawn_sprite;
+#endif
 
     if (pp->GetActor())
     {

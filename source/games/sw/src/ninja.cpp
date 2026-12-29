@@ -2162,10 +2162,23 @@ void InitAllPlayerSprites(const DVector3& spawnpos, const DAngle startang)
 {
     short i;
 
+#if defined(RAZE_IOS) || defined(RAZE_GLES_RIG)
+    // Added: each player made at the spot PlayerSpawnPosition chose for it
+    // (in a network game; alone it is the map's start, as before)
+    extern DSWActor* iosSpawnSpot[MAX_SW_PLAYERS_REG];
+    TRAVERSE_CONNECT(i)
+    {
+        DSWActor* spot = numplayers > 1 && i < MAX_SW_PLAYERS_REG ? iosSpawnSpot[i] : nullptr;
+        iosSpawnSpot[i] = nullptr;
+        if (spot) InitPlayerSprite(getPlayer(i), spot->spr.pos.plusZ(-PLAYER_HEIGHTF), spot->spr.Angles.Yaw);
+        else InitPlayerSprite(getPlayer(i), spawnpos, startang);
+    }
+#else
     TRAVERSE_CONNECT(i)
     {
         InitPlayerSprite(getPlayer(i), spawnpos, startang);
     }
+#endif
 }
 
 
