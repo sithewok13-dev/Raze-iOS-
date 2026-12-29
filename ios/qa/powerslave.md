@@ -51,16 +51,43 @@ starts along the chain LEV1 -> LEV11: 492, 499, 508, 512, 537, 542, 547,
 load x6 in one level: flat at 519.6 MB, actor count flat (523-526). No leak
 seen; caches fill once.
 
+## Episode 2: LEV11 - LEV20, the ending, LEV21 - LEV32
+
+As episode 1: each level loads (-map) and is reached from the previous one
+by its real exit in one run (LEV11 -> LEV20 chain, weapons carried, travel
+map between), state and memory logged at each start.
+
+| Level | Checked | Result | Not checked |
+|---|---|---|---|
+| LEV11 Kom Ombo | loads (its intro cutscene first); reached from LEV10; Ramses floor exit | ok | walked, AI, items |
+| LEV12 - LEV18 | each loads and is reached from the one before; exit | ok | walked, AI, items |
+| LEV19 Kilmaatikahn boss | from LEV18; exit (sets lives to 0 for LEV20: upstream's rule, the countdown level) | ok | the boss fight itself |
+| LEV20 the mothership | from LEV19 (intro); the energy towers destroyed (rig command) -> finale -> good ending ("Kilmaat have been defeated") -> credits -> title | ok | the countdown running out (lose ending); destroying the towers by hand |
+| LEV21 - LEV32 (multiplayer maps) | each loads single player | ok (no monsters, no exits: as designed) | LAN (no LAN in PowerSlave on iOS) |
+| Snake cam | the Cobra's snake cam ("SERPENT CAM"); a level exit and a quick load while a snake flies: no crash, snake cam off after the load | ok | the cheat menu's Snake cam row in long play |
+| HUD, Ring of Ra | weapon 6 in hand, SPLIT / STRIP / CLASSIC | ok after FIX 5 and FIX 6 | |
+
+Memory along LEV11 -> LEV20: 496, 501, 513, 520, 522, 522, 521, 538, 545,
+553 MB (level starts; RSS on software GL). No growth beyond the new levels'
+own data.
+
+Suspect, not reproduced: one long batch run stalled drawing at LEV15 (Mesa
+llvmpipe threads busy in CopyToBackbuffer, no frame for 20+ s). Alone,
+LEV15 was fine. Likely the rig's software GL; not seen on any other run.
+
 ## Fixes
 
 1. A tap ends Ramses' speech (touch controls hidden while he talks).
 2. No crash when a rat eats (upstream's code).
 3. Action Freeze and the cinematic burst work in PowerSlave.
 4. OpenGL ES: save pictures no longer noise (shared renderer).
+5. The pills' plate colours stay in step with their parts (shared HUD:
+   a VM abort "array access out of bounds" in STRIP / SPLIT).
+6. The pills show the Ring of Ra's ammo.
 
-## Not checked (episode 1)
+## Not checked
 
 Sounds and music (-nosound), the Vulkan renderer (phone only), touch feel,
 the iOS memory limit, walking each level to its end by hand, every door,
-switch, lift and key by hand, enemy AI by eye, the snake cam and the
-cheat's snake-cam row in use, LAN.
+switch, lift and key by hand, enemy AI by eye, the boss fights (Set, Kilmaatikahn) by hand, LEV20's
+lose ending, LAN.
