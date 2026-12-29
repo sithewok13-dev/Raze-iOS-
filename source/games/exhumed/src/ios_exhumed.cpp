@@ -394,6 +394,44 @@ CCMD(ios_rigexit_exhumed)
 	pPlayer->pPlayerViewSect = pActor->sector();
 	Printf("rigexit go sect %d -> in sect %d\n", ramses[n], sectindex(pActor->sector()));
 }
+
+// ...the sectors with a flag (0x2000 under water, 0x4000 lava): "ios_rigsect_exhumed
+// 2000" lists them, "ios_rigsect_exhumed 2000 go n" puts the player in the n-th
+// (in the middle of its walls, half way up)
+CCMD(ios_rigsect_exhumed)
+{
+	if (argv.argc() < 2) return;
+	const int flag = (int)strtol(argv[1], nullptr, 16);
+	TArray<int> found;
+	for (auto& sect : sector)
+		if (sect.Flag & flag) found.Push(sectindex(&sect));
+	FString s;
+	for (unsigned k = 0; k < found.Size() && k < 40; k++) s.AppendFormat(" %d", found[k]);
+	Printf("rigsect 0x%x: %d:%s\n", flag, found.Size(), s.GetChars());
+	auto pPlayer = getPlayer(myconnectindex);
+	if (argv.argc() < 4 || strcmp(argv[2], "go") || !pPlayer || !pPlayer->GetActor() || gamestate != GS_LEVEL) return;
+	const unsigned n = atoi(argv[3]);
+	if (n >= found.Size()) return;
+	auto pSect = &sector[found[n]];
+	DVector2 c(0, 0);
+	for (auto& wal : pSect->walls) c += wal.pos;
+	c /= (double)pSect->walls.Size();
+	auto pActor = pPlayer->GetActor();
+	SetActor(pActor, DVector3(c, (pSect->floorz + pSect->ceilingz) * 0.5));
+	pActor->backuploc();
+	pPlayer->pPlayerViewSect = pActor->sector();
+	Printf("rigsect go %d -> in sect %d\n", found[n], sectindex(pActor->sector()));
+}
+
+// ...the player made a mummy, as a mummy's spell does (its bullet hitting the
+// player: SetNewWeapon(kWeaponMummified)); the game turns him back itself
+CCMD(ios_rigmummy_exhumed)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	if (!pPlayer || !pPlayer->GetActor() || gamestate != GS_LEVEL) return;
+	SetNewWeapon(pPlayer, kWeaponMummified);
+	Printf("rigmummy %d weapon %d\n", pPlayer->bIsMummified, pPlayer->nCurrentWeapon);
+}
 #endif
 
 END_PS_NS
