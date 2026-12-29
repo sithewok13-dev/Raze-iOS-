@@ -133,6 +133,9 @@ bool r_NoInterpolate;
 int entertic;
 int oldentertics;
 int gametic;
+#ifdef RAZE_GLES_RIG
+void (*iosRigTicHook)() = nullptr; // Added: the rig's LAN tests (a warp at a set tic)
+#endif
 int nextwipe = wipe_None;
 
 FString savename;
@@ -399,6 +402,9 @@ static void GameTicker()
 		gameupdatetime.Reset();
 		gameupdatetime.Clock();
 		gameInput.ResetInputSync();
+#ifdef RAZE_GLES_RIG
+		{ extern void (*iosRigTicHook)(); if (iosRigTicHook) iosRigTicHook(); } // Added: the rig's LAN tests
+#endif
 		gi->Ticker();
 		Net_LogChecksum();	// Added: LAN games (the rig's check)
 		TickStatusBar();

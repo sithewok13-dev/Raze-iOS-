@@ -14,6 +14,13 @@
 #include "automap.h"
 #include "../../../../ios/IOSGame.h"
 
+#ifndef RAZE_IOS
+extern int gametic; // Added: the rig's LAN tests
+#ifdef RAZE_GLES_RIG
+extern void (*iosRigTicHook)();
+#endif
+#endif
+
 BEGIN_SW_NS
 
 // The wheel's weapons: the fists (0), the sword (13, sharing the fists'
@@ -311,31 +318,85 @@ CCMD(ios_riginv_sw)
 	if (!pp || !pp->GetActor()) return;
 	FString s;
 	for (int i = 0; i < MAX_INVENTORY; i++) s.AppendFormat(" %d:%d/%d%s", i, pp->InventoryAmount[i], pp->InventoryPercent[i], pp->InventoryActive[i] ? "on" : "");
-	Printf("riginv item %d health %d%s\n", pp->InventoryNum, pp->GetActor()->user.Health, s.GetChars());
+	Printf("riginv item %d health %d armor %d stars %d uzi %d pnum %d%s\n", pp->InventoryNum, pp->GetActor()->user.Health, (int)pp->Armor,
+		(int)pp->WpnAmmo[WPN_STAR], (int)pp->WpnAmmo[WPN_UZI], (int)pp->pnum, s.GetChars());
 }
 
 // The Linux test rig's: the player put at x y in the sector there, on its
 // floor, facing yaw (degrees), with pitch: the same spot for pictures before
 // and after a change (as ios_rigwarp_duke)
-CCMD(ios_rigwarp_sw)
+static void RigWarp(DSWPlayer* pp, double x, double y, int argc, double yaw, double pitch)
 {
-	auto pp = getPlayer(myconnectindex);
 	auto act = pp ? pp->GetActor() : nullptr;
-	if (!act || argv.argc() < 3) return;
-	const DVector2 pos(atof(argv[1]), atof(argv[2]));
+	if (!act) return;
+	const DVector2 pos(x, y);
 	for (auto& sect : sector)
 	{
 		if (!inside(pos.X, pos.Y, &sect)) continue;
 		act->spr.pos = DVector3(pos, sect.floorz - PLAYER_HEIGHTF);
-		if (argv.argc() > 3) act->spr.Angles.Yaw = DAngle::fromDeg(atof(argv[3]));
-		if (argv.argc() > 4) act->spr.Angles.Pitch = DAngle::fromDeg(atof(argv[4]));
+		if (argc > 3) act->spr.Angles.Yaw = DAngle::fromDeg(yaw);
+		if (argc > 4) act->spr.Angles.Pitch = DAngle::fromDeg(pitch);
 		ChangeActorSect(act, &sect);
 		pp->setcursector(&sect);
 		act->backuploc();
-		Printf("rigwarp sector %d at %.1f %.1f %.1f\n", sectindex(&sect), pos.X, pos.Y, act->spr.pos.Z);
+		Printf("rigwarp player %d sector %d at %.1f %.1f %.1f\n", (int)pp->pnum, sectindex(&sect), pos.X, pos.Y, act->spr.pos.Z);
 		return;
 	}
 	Printf("rigwarp: no sector there\n");
+}
+
+CCMD(ios_rigwarp_sw)
+{
+	if (argv.argc() < 3) return;
+	RigWarp(getPlayer(myconnectindex), atof(argv[1]), atof(argv[2]), argv.argc(), argv.argc() > 3 ? atof(argv[3]) : 0, argv.argc() > 4 ? atof(argv[4]) : 0);
+}
+
+// The rig's LAN tests: player n warped at game tic t on every machine (as
+// ios_rigwarpat_duke): ios_rigwarpat_sw <tic> <player> x y yaw
+static struct { int tic, pnum; double x, y, yaw; } rigWarps[8];
+static int rigWarpCount;
+
+static struct { int tic, pnum, killer; } rigKills[8];
+static int rigKillCount;
+void PlayerUpdateHealth(DSWPlayer* pp, short value);
+int PlayerCheckDeath(DSWPlayer* pp, DSWActor* weapActor);
+
+static void RigTic()
+{
+	for (int i = 0; i < rigWarpCount; i++)
+		if (rigWarps[i].tic == ::gametic && rigWarps[i].pnum < MAXPLAYERS && playeringame[rigWarps[i].pnum])
+			RigWarp(getPlayer(rigWarps[i].pnum), rigWarps[i].x, rigWarps[i].y, 4, rigWarps[i].yaw, 0);
+	for (int i = 0; i < rigKillCount; i++)
+	{
+		auto& k = rigKills[i];
+		if (k.tic != ::gametic || k.pnum >= MAXPLAYERS || !playeringame[k.pnum] || k.killer >= MAXPLAYERS || !playeringame[k.killer]) continue;
+		auto pp = getPlayer(k.pnum);
+		if (!pp->GetActor() || (pp->Flags & PF_DEAD)) continue;
+		// as if the killer's sword had struck
+		Printf("rigkill at tic %d: player %d by player %d\n", ::gametic, k.pnum, k.killer);
+		PlayerUpdateHealth(pp, -500);
+		PlayerCheckDeath(pp, getPlayer(k.killer)->GetActor());
+	}
+}
+
+// The rig's LAN tests: player n killed by player m at game tic t, on every
+// machine: ios_rigkillat_sw <tic> <player> <killer>
+CCMD(ios_rigkillat_sw)
+{
+	if (argv.argc() < 4 || rigKillCount >= 8) return;
+	rigKills[rigKillCount++] = { atoi(argv[1]), atoi(argv[2]), atoi(argv[3]) };
+#ifdef RAZE_GLES_RIG
+	iosRigTicHook = RigTic;
+#endif
+}
+
+CCMD(ios_rigwarpat_sw)
+{
+	if (argv.argc() < 6 || rigWarpCount >= 8) return;
+	rigWarps[rigWarpCount++] = { atoi(argv[1]), atoi(argv[2]), atof(argv[3]), atof(argv[4]), atof(argv[5]) };
+#ifdef RAZE_GLES_RIG
+	iosRigTicHook = RigTic;
+#endif
 }
 #endif
 

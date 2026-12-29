@@ -17,6 +17,13 @@
 #include "messages.h"
 #include "../../../../ios/IOSGame.h"
 
+#ifndef RAZE_IOS
+extern int gametic; // Added: the rig's LAN tests
+#ifdef RAZE_GLES_RIG
+extern void (*iosRigTicHook)();
+#endif
+#endif
+
 BEGIN_BLD_NS
 
 // A weapon's ammo type (weapon.cpp's weaponModes: the flare gun's is 1 up
@@ -361,6 +368,59 @@ CCMD(ios_riginv_blood)
 	FString s;
 	for (int i = 0; i < 5; i++) s.AppendFormat(" %d:%d%s", i, pPlayer->packSlots[i].curAmount, pPlayer->packSlots[i].isActive ? "on" : "");
 	Printf("riginv item %d (shown %d) health %d%s\n", pPlayer->packItemId, pPlayer->packItemTime, pPlayer->GetActor()->xspr.health >> 4, s.GetChars());
+}
+
+// The rig's LAN tests: player n warped at game tic t on every machine (as
+// ios_rigwarpat_duke), standing on the floor there: ios_rigwarpat_blood
+// <tic> <player> x y yaw
+static struct { int tic, pnum; double x, y, yaw; } rigWarps[8];
+static int rigWarpCount;
+
+static void RigTic()
+{
+	for (int i = 0; i < rigWarpCount; i++)
+	{
+		auto& w = rigWarps[i];
+		if (w.tic != ::gametic || w.pnum >= MAXPLAYERS || !playeringame[w.pnum]) continue;
+		auto act = getPlayer(w.pnum)->GetActor();
+		if (!act) continue;
+		for (auto& sect : sector)
+		{
+			if (!inside(w.x, w.y, &sect)) continue;
+			act->spr.pos = DVector3(w.x, w.y, sect.floorz);
+			double top, bottom;
+			GetActorExtents(act, &top, &bottom);
+			act->spr.pos.Z -= bottom - act->spr.pos.Z;
+			act->spr.Angles.Yaw = DAngle::fromDeg(w.yaw);
+			ChangeActorSect(act, &sect);
+			act->backuploc();
+			Printf("rigwarp player %d sector %d at %.1f %.1f %.1f\n", w.pnum, sectindex(&sect), w.x, w.y, act->spr.pos.Z);
+			break;
+		}
+	}
+}
+
+// The rig's LAN tests: the items lying in the level (type, place), nearest
+// to player 0 first, for a pickup test
+CCMD(ios_rigitems_blood)
+{
+	auto p0 = getPlayer(0)->GetActor();
+	if (!p0) return;
+	TArray<std::pair<double, DBloodActor*>> list;
+	BloodStatIterator it(kStatItem);
+	while (auto act = it.Next()) list.Push({ (act->spr.pos.XY() - p0->spr.pos.XY()).Length(), act });
+	std::sort(list.begin(), list.end(), [](auto& a, auto& b) { return a.first < b.first; });
+	for (unsigned i = 0; i < list.Size() && i < 12; i++)
+		Printf("rigitem type %d at %.0f %.0f %.0f (%.0f away)\n", list[i].second->spr.type, list[i].second->spr.pos.X, list[i].second->spr.pos.Y, list[i].second->spr.pos.Z, list[i].first);
+}
+
+CCMD(ios_rigwarpat_blood)
+{
+	if (argv.argc() < 6 || rigWarpCount >= 8) return;
+	rigWarps[rigWarpCount++] = { atoi(argv[1]), atoi(argv[2]), atof(argv[3]), atof(argv[4]), atof(argv[5]) };
+#ifdef RAZE_GLES_RIG
+	iosRigTicHook = RigTic;
+#endif
 }
 #endif
 
