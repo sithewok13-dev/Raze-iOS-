@@ -81,7 +81,14 @@ void pickrandomspot(DDukePlayer* const p)
 static void resetplayerstats(DDukePlayer* const p)
 {
 	gFullMap = 0; 
+#if !(defined(RAZE_IOS) || defined(RAZE_GLES_RIG))
 	p->pnum             = 0;
+#endif
+	// Added (iOS): pnum is the player's own number, set as the player is
+	// made; zeroed here at each level start, every player was player 0 to
+	// the CON ("quote", "ifhitspace", "resetplayer" and the per-player
+	// game variables): in a LAN game the second player's death prompt
+	// showed on the first player's screen and its USE never respawned it
 	p->dead_flag        = 0;
 	p->wackedbyactor    = nullptr;
 	p->falling_counter  = 0;
