@@ -2357,7 +2357,11 @@ void PlayerOperateEnv(DSWPlayer* pp)
 
     if (pp->cmd.ucmd.actions & SB_OPEN)
     {
-        if (pp->KeyPressBits & SB_OPEN)
+        // Added: nothing to operate outside every sector (noclip through a
+        // wall into the void): NearThings, the near tag lists and the
+        // trigger switch below all read the player's sector (USE there
+        // crashed)
+        if ((pp->KeyPressBits & SB_OPEN) && pp->insector())
         {
             // if space bar pressed
             short nt_ndx;
