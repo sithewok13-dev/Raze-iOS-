@@ -258,8 +258,16 @@ void SerializeAutomap(FSerializer& arc)
 
 void ClearAutomap()
 {
+#ifdef RAZE_TOUCH
+	// Added: Blood clears the map before the arrays are sized; Zero() of an
+	// empty BitArray takes &bytes[0] of an empty TArray (a null reference,
+	// fatal under the rig's UBSan; a memset of 0 bytes otherwise)
+	if (show2dsector.Storage().Size()) show2dsector.Zero();
+	if (show2dwall.Storage().Size()) show2dwall.Zero();
+#else
 	show2dsector.Zero();
 	show2dwall.Zero();
+#endif
 	min_bounds.X = INT_MAX;
 }
 
