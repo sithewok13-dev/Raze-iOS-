@@ -288,3 +288,14 @@ as a change of DETAIL in play, which already frees every texture).
   `screenshot` command's read). Before / after on the rig: a new save's
   picture noise / the spot where it was made. The phone draws with Vulkan
   unless that fails, so this is the fallback renderer's (and the rig's).
+
+## A long session (E5L2, rig, god mode)
+
+RSS each minute: standing still for 10 min, 596 -> 597 MB (nothing grows
+per frame, the touch overlay's core included); shooting and moving every
+20 s for 10 min, 596 -> 655 MB while the sprites went 1475 -> 2596 (holes,
+casings, debris, as the game makes them); 21 minutes of play with a quick
+save + quick load (SAVE / LOAD held) every 5 min, 598 -> 653 MB in the
+first 11 minutes, then flat at 654-659 MB. Each quick load landed on the
+tic and spot it saved. No leak found in play. NOT proven: the phone (the
+rig's RSS counts Mesa's copies), sound on (these ran with -nosound).
