@@ -162,6 +162,14 @@ static double RigCoord(const char *s, int bY, int *pBtn)
   return 0.0;
 }
 
+// (the touch slots in use: a slot whose touch never ended stays)
+static int RigSlotsUsed(void)
+{
+  int n = 0;
+  for (int i = 0; i < IOSTOUCH_MAX_TOUCHES; i++) n += _aSlots[i].touch != NULL;
+  return n;
+}
+
 static void RigState(const char *text)
 {
   char sl[256] = "";
@@ -173,10 +181,10 @@ static void RigState(const char *text)
     }
   }
   RigLog("state %s: mode %d wheel %d(tap %d hot %d map %d) tray %d levels %d(open %d) cheat %d/show %d cheatmenu %d(rows %d on %x) hud(items %d sec %d nosave %d) "
-         "inhand %d canselect %d owned[%s] stick %d move %.2f,%.2f holds %d",
+         "inhand %d canselect %d owned[%s] stick %d move %.2f,%.2f holds %d held %x slots %d",
          text, _iMode, _bWheelOpen, _bWheelTapMode, IOSTouch_WheelHot(), _iWheelMap, _bTrayOpen, _hud.ctLevels, _bLevelListOpen,
          _bCheatOn, _bShowCheat, _bCheatMenuOpen, IOSTouch_CheatRowCount(), _hud.uCheatSwitches, _items.ctItems, _hud.iSecondary, _hud.bNoSaves,
-         _wpn.iWanted, _wpn.bCanSelect, sl, _bStickActive, _fMoveX, _fMoveY, IOSTouch_HoldsGame());
+         _wpn.iWanted, _wpn.bCanSelect, sl, _bStickActive, _fMoveX, _fMoveY, IOSTouch_HoldsGame(), IOSTouch_HeldButtons(), RigSlotsUsed());
 }
 
 // The overlay's state as one JSON line (for pictures of it made outside):

@@ -3370,8 +3370,14 @@ static int IOSTouch_WheelNeedle(double *px0, double *py0, double *px1, double *p
 // A finger came down at (x,y) on a screen W points wide; now: when it
 // reached us (as IOSTouch_TickHolds counts), tTouch: when it went down by
 // the touch's own clock
+static void IOSTouch_TouchEnded(const void *touch, double x, double y, int bCancelled, double tTouch);
 static void IOSTouch_TouchBegan(const void *touch, double x, double y, double W, double now, double tTouch)
 {
+  // A touch begins once: a slot still holding it is one whose end never
+  // came (lifted while MOVE & SIZE had the screen, or a new touch at a
+  // freed one's address): it ends now, cancelled, or the stale slot took
+  // this touch's moves and lift and its own (the stick, FIRE) stayed held
+  if (touch && IOSTouch_FindSlot(touch)) IOSTouch_TouchEnded(touch, x, y, 1, tTouch);
   IOSTouchSlot *s = IOSTouch_FindSlot(NULL);
   if (!s || !touch) return;
   memset(s, 0, sizeof(*s));
@@ -6467,7 +6473,15 @@ static void IOSTouch_DrawWheelTheme(const IOSTouchWheelTheme *t, CGPoint c, doub
 {
   if (bMovingShown || moveTouch) {
     [self moveTouchesEnded:touches];
-    if (bMovingShown) return;
+    if (bMovingShown) {
+      // (the core still lets go of the touches it had when the editor
+      // opened, ignored since: their slots would stay taken)
+      for (UITouch *t in touches) {
+        CGPoint p = [t locationInView:self];
+        IOSTouch_TouchEnded((__bridge const void *)t, p.x, p.y, 1, t.timestamp);
+      }
+      return;
+    }
   }
   for (UITouch *t in touches) {
     CGPoint p = [t locationInView:self];
