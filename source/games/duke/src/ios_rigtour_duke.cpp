@@ -3,12 +3,13 @@
 // without playing it by hand. Rig only (not in the app).
 //
 //   ios_rigtour_duke info              the level, its counts, the memory
-//   ios_rigtour_duke list <kind>       every key / exit / secret / enemy / item
+//   ios_rigtour_duke list <kind>       every key / exit / secret / enemy / item / spawner
 //   ios_rigtour_duke goto <kind> <n> [distance]
 //                                      the player put at the n-th of them
 //                                      (onto a key or an item: it is picked
 //                                      up; before an exit switch, facing it,
 //                                      so a USE presses it; into a sector)
+//   ios_rigtour_duke trigger <lotag>   what a switch or touchplate of that lotag does
 //   ios_rigtour_duke killall           every enemy dies (the game's own damage)
 //   ios_rigtour_duke exit              the level's normal exit taken now
 
@@ -29,8 +30,8 @@ static long RigRssKb()
 	return kb;
 }
 
-enum { TOUR_KEY, TOUR_EXIT, TOUR_SECRET, TOUR_ENEMY, TOUR_ITEM, TOUR_KINDS };
-static const char* const tourKinds[TOUR_KINDS] = { "key", "exit", "secret", "enemy", "item" };
+enum { TOUR_KEY, TOUR_EXIT, TOUR_SECRET, TOUR_ENEMY, TOUR_ITEM, TOUR_SPAWNER, TOUR_KINDS };
+static const char* const tourKinds[TOUR_KINDS] = { "key", "exit", "secret", "enemy", "item", "spawner" };
 
 struct TourThing
 {
@@ -46,14 +47,25 @@ static bool IsClass(DDukeActor* act, const char* name)
 	return cls && act->IsKindOf(cls);
 }
 
+static TArray<int> tourSecrets;
+
 static void TourCollect(int kind, TArray<TourThing>& out)
 {
 	out.Clear();
-	if (kind == TOUR_SECRET || kind == TOUR_EXIT)
+	if (kind == TOUR_SECRET)
+	{
+		// (a found secret's lotag is cleared: the ones seen by info or list
+		// stay in the list, so its numbers don't move)
+		for (auto& sect : sector)
+			if (sect.lotag == 32767 && tourSecrets.Find(sectindex(&sect)) == tourSecrets.Size()) tourSecrets.Push(sectindex(&sect));
+		for (auto i : tourSecrets)
+			if (i < (int)sector.Size())
+				out.Push({ nullptr, &sector[i], nullptr, FStringf("secret sector %d%s", i, sector[i].lotag == 32767 ? "" : " (found)") });
+	}
+	if (kind == TOUR_EXIT)
 	{
 		for (auto& sect : sector)
 		{
-			if (kind == TOUR_SECRET && sect.lotag == 32767) out.Push({ nullptr, &sect, nullptr, FStringf("secret sector %d", sectindex(&sect)) });
 			if (kind == TOUR_EXIT && (sect.lotag == -1 || sect.lotag == -2))
 				out.Push({ nullptr, &sect, nullptr, FStringf("exit sector %d (lotag %d)", sectindex(&sect), sect.lotag) });
 		}
@@ -81,6 +93,14 @@ static void TourCollect(int kind, TArray<TourThing>& out)
 		case TOUR_ENEMY:
 			if (badguy(act) && (act->spr.statnum == STAT_ACTOR || act->spr.statnum == STAT_ZOMBIEACTOR) && act->spr.extra > 0)
 				out.Push({ act, nullptr, nullptr, FStringf("%s hp %d", cls, act->spr.extra) });
+			break;
+		case TOUR_SPAWNER:
+			// (what comes later: monsters, a boss, made by a switch or a touchplate of its lotag)
+			if (IsClass(act, "DukeRespawnController"))
+			{
+				auto tex = TexMan.GetGameTexture(tileGetTextureID(act->spr.hitag));
+				out.Push({ act, nullptr, nullptr, FStringf("spawner lotag %d makes %s (tile %d)", act->spr.lotag, tex ? tex->GetName().GetChars() : "-", act->spr.hitag) });
+			}
 			break;
 		case TOUR_ITEM:
 			if (IsClass(act, "DukeItemBase") && !IsClass(act, "DukeAccessCard"))
@@ -134,8 +154,9 @@ static DVector3 TourPlace(const TourThing& t, DAngle* face)
 	{
 		// a wall sprite: 32 units out from its face, looking at it
 		const DVector2 out = act->spr.Angles.Yaw.ToVector();
-		const DVector2 at = act->spr.pos.XY() + out * (tourDist > 0 ? tourDist : 32);
-		*face = act->spr.Angles.Yaw + DAngle180;
+		// (a negative distance: from behind it, for one that faces the other way)
+		const DVector2 at = act->spr.pos.XY() + out * (tourDist != 0 ? tourDist : 32);
+		*face = (act->spr.pos.XY() - at).Angle();
 		return DVector3(at, act->sector()->floorz);
 	}
 	if (badguy(act))
@@ -188,6 +209,14 @@ CCMD(ios_rigtour_duke)
 	auto p = getPlayer(myconnectindex);
 	if (!p || !p->GetActor() || argv.argc() < 2) return;
 	const char* sub = argv[1];
+	if (!stricmp(sub, "info") || !stricmp(sub, "list"))
+	{
+		static MapRecord* level = nullptr;
+		static int loads = -1;
+		if (level != currentLevel || sector.Size() != (unsigned)loads) tourSecrets.Clear();
+		level = currentLevel;
+		loads = sector.Size();
+	}
 	if (!stricmp(sub, "info"))
 	{
 		int counts[TOUR_KINDS];
@@ -198,7 +227,7 @@ CCMD(ios_rigtour_duke)
 		while (it.Next()) sprites++;
 		Printf("rigtour info level %s sectors %d walls %d sprites %d keys %d exits %d secrets %d (found %d of %d) enemies %d (kills %d of %d) items %d health %d access %d rss %ld kB\n",
 			currentLevel ? currentLevel->labelName.GetChars() : "-", (int)sector.Size(), (int)wall.Size(), sprites,
-			counts[TOUR_KEY], counts[TOUR_EXIT], counts[TOUR_SECRET], Level.secrets.got, Level.secrets.max, counts[TOUR_ENEMY],
+			counts[TOUR_KEY], counts[TOUR_EXIT], Level.secrets.max - Level.secrets.got, Level.secrets.got, Level.secrets.max, counts[TOUR_ENEMY],
 			Level.kills.got, Level.kills.max, counts[TOUR_ITEM], p->GetActor()->spr.extra, p->got_access, RigRssKb());
 		return;
 	}
@@ -239,6 +268,16 @@ CCMD(ios_rigtour_duke)
 			n++;
 		}
 		Printf("rigtour killall %d\n", n);
+		return;
+	}
+	if (!stricmp(sub, "trigger") && argv.argc() >= 3)
+	{
+		// what a switch or a touchplate of that lotag does (respawns, activators, master switches)
+		const int lo = atoi(argv[2]);
+		operaterespawns(lo);
+		operateactivators(lo, p);
+		operatemasterswitches(lo);
+		Printf("rigtour trigger %d\n", lo);
 		return;
 	}
 	if (!stricmp(sub, "exit"))

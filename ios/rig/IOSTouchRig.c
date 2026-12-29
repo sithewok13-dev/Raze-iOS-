@@ -35,7 +35,9 @@
      xshot <png>       the X screen (RIGDISPLAY) as a picture
      quit              ends the run
    The HUD's settings are kept in $HOME/.iosrig-hud.
-   TOUCHRIG_LOG=file: where the log goes (stdout without). */
+   TOUCHRIG_LOG=file: where the log goes (stdout without).
+   TOUCHRIG_CLOCK=first: the script's seconds count from the first frame
+   (the menus too), not from the level's. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -534,7 +536,9 @@ int IOSTouch_Update(void *pSDLWindow, int iMode, const IOSTouchHud *pHud, unsign
     IOSTouch_ResetTouches(iMode == IOSTOUCH_GAMEPLAY);
   }
   const double now = IOSTouchRig_Now();
-  if (iMode == IOSTOUCH_GAMEPLAY && _rigT0 < 0) _rigT0 = now;
+  // (TOUCHRIG_CLOCK=first: the script's clock from the first frame, menus
+  // and all, to drive the game's own menus before any level)
+  if ((iMode == IOSTOUCH_GAMEPLAY || (getenv("TOUCHRIG_CLOCK") && !strcmp(getenv("TOUCHRIG_CLOCK"), "first"))) && _rigT0 < 0) _rigT0 = now;
   if (_rigInit && IOSTouch_LayoutKey() != _iLaidOutKey) RigLayout(); // (the HUD, CAMERA or CHEAT changed: as the view's setNeedsLayout)
   if (iMode != IOSTOUCH_HIDDEN) {
     IOSTouch_TickHolds(now);
