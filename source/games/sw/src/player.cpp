@@ -3054,7 +3054,9 @@ void DoPlayerFall(DSWPlayer* pp)
 
             PlayerSectorBound(pp, 1);
 
-            if (sectp->hasU() && ((sectp->extra & SECTFX_LIQUID_MASK) != SECTFX_LIQUID_NONE))
+            // Added: sectp checked: a failed pushmove (pushed off the map) leaves
+            // the player in no sector, and this crashed as he fell.
+            if (sectp && sectp->hasU() && ((sectp->extra & SECTFX_LIQUID_MASK) != SECTFX_LIQUID_NONE))
             {
                 PlaySound(DIGI_SPLASH1, pp, v3df_dontpan);
             }
@@ -5974,7 +5976,7 @@ void DoPlayerHeadDebris(DSWPlayer* pp)
 {
     sectortype* sectp = pp->cursector;
 
-    if ((sectp->extra & SECTFX_SINK))
+    if (sectp && (sectp->extra & SECTFX_SINK))  // Added: sectp checked (dead in no sector: see DoPlayerRun)
     {
         DoPlayerSpriteBob(pp, 8, 4, 3);
     }
@@ -6473,6 +6475,13 @@ void DoPlayerRun(DSWPlayer* pp)
 
     // Move about
     DoPlayerMove(pp);
+
+    // Added: killed in DoPlayerMove (a failed pushmove: crushed, or pushed off the
+    // map): its death routine stays. Going on, the fall test below put him back in
+    // DoPlayerFall, dead but never asked to press USE, and with no sector that fall
+    // crashed.
+    if (pp->Flags & PF_DEAD)
+        return;
 
     if (plActor->user.Rot != sg_PlayerNinjaSword && plActor->user.Rot != sg_PlayerNinjaPunch)
     {
