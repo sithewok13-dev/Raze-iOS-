@@ -34,7 +34,7 @@ saved place, the level's state as saved.
 | E1L4 Drive-In | OK | 1 of 1 OK | 3 of 3 | 1 of 1 OK | OK: Bubba | OK | 580 / 652 / E1L5 717 |
 | E1L5 Dairyair Farms | OK | 6 of 6 OK | 1 of 3 (no place found to walk up from) | 1 of 3 OK | OK: exit sector | OK | 590 / 618 / E1L6 640 |
 | E1L6 Sewers | OK | 4 of 4 OK | none | 8 of 16 OK (others: same lotag groups, one-shots, aim) | OK: the exit pit (reached through a sector teleporter) | OK | 540 / 615 / E1L7 600 |
-| E1L7 Smeltin' Plant | OK | 5 of 5 OK | 0 of 3 (ledges) | 4 of 10 OK (access switches NO even with all keys: suspect the tour's aim, not proven) | NOT FOUND: no exit sector, switch, Bubba or exit sprite in the map; how the episode ends here is still open | OK | 597 / 700 / - |
+| E1L7 Smeltin' Plant | OK | 5 of 5 OK | 0 of 3 (ledges) | 4 of 10 OK (access switches NO even with all keys: suspect the tour's aim, not proven) | OK: the boss (the turd boss, TURDBOSS.CON, included by GAME.CON): killed with the alien arm gun (1500 -> 0), the level's summary follows (`endofgame 2`) | OK | 597 / 700 / - |
 
 Checked once in the episode (E1L1, E1L7):
 
@@ -62,7 +62,6 @@ Suspects (not proven yet):
 
 - Slot 9 (powder keg) with `give all`: ammo 1, gotweapon set, but `slot 9`
   left the shotgun in hand. To check in the original.
-- E1L7's ending (above).
 - RSS climbs about 25-50 MB per level in one session (590 MB at E1L1 to
   866 MB at E1L6 in the chain). Checked in episode 2: NOT a leak (see
   "Memory" there): it is the art of each new level cached, and it stops
@@ -131,3 +130,55 @@ Memory (the special weight):
 Not checked in episode 2: the same as E1 apart from the five above (the
 fighting itself, sounds by ear, swimming, the jetpack, every door by
 hand, the overlay's look, anything on the phone).
+
+## Route 66: Suckin' Grits (`-route66`, Dec 29 2026)
+
+Both halves in one run each, through every map's real exit: Hit the Road
+-> Carnival of Terror -> Big Bertha's -> Big Billy's Brewery -> Flea
+Market -> Slaughterhouse -> Fun Park -> Gassin' Up, and Gassin' Up ->
+House of Ill Repute -> Mystery Dino Cave -> Campy Crystal Lake ->
+Bigfoot Convention -> Hoover Dam -> Oddity Museum. God mode, give all
+at the start of each half. Quick save + quick load on every map OK.
+
+| Map | Secrets (tour) | Keys (tour) | Exit | RSS at start |
+|---|---|---|---|---|
+| Hit the Road (Start) | none | none | OK: the exit sector | 479 MB |
+| Carnival of Terror | 6 of 6 | 3 of 3 | OK: Bubba | 595 MB |
+| Big Bertha's (Truckstp) | 2 of 2 | not picked up | OK: touch plate (846), Bubba | 739 MB |
+| Big Billy's Brewery | 3 of 3 | not picked up | OK: Bubba | 762 MB |
+| Flea Market | 4 of 4 (1 in the chain; 3 more by the fixed tour, see below) | not picked up | OK: Bubba | 809 MB |
+| Slaughterhouse | 4 of 4 | not picked up | OK: Bubba | 834 MB |
+| Fun Park (Minigolf) | 4 of 4 | not picked up | OK: Bubba (pal 3: `endofgame`, the half's end, then Gassin' Up) | 877 MB |
+| Gassin' Up | none | none | OK: the exit sector | (new run) |
+| House of Ill Repute (Ranch) | 5 of 5 | 3 of 3 | OK: Bubba | |
+| Mystery Dino Cave (Coffin) | 4 of 4 | not picked up | OK: Bubba | |
+| Campy Crystal Lake | 4 of 4 | not picked up | OK: the exit sector | |
+| Bigfoot Convention | 4 of 4 | not picked up | OK: Bubba | |
+| Hoover Dam | 1 of 1 | not picked up | OK: Bubba | |
+| Oddity Museum (Alien) | 1 of 1 | not picked up | OK: the queen vixen (pal 34) killed (3000 -> 0): the summary, `endofgame` | |
+
+- Flea Market: three secret sectors are narrow strips; the tour put the
+  player down in them and the game pushed him out of their walls before
+  it looked. The tour now counts the arrival in the same tic (commit
+  11b1fe0); a walking player crosses them. Not proven by walking.
+- HUD looks, CAMERA, cheat rows (House of Ill Repute): as in E1/E2, OK.
+- Switches: not toured in Route 66 (the tour's count only).
+- Not checked: as E1/E2 (fighting, sounds by ear, swimming, the overlay's
+  look, the phone).
+
+## Rides Again (`AGAIN/REDNECK.GRP`), in progress
+
+- Every map loads (E1L1-E1L7, E2L1-E2L7; there is no E1L8/E2L8). RSS from
+  766 MB at E1L1 (more art than Redneck) to 1239 MB after the 14 maps in
+  one session (the cache again; boundedness to check here too).
+- Vehicles: bikes in E1L1, E1L2, E1L7, E2L5, E2L6; boats in E2L1, E2L3,
+  E2L6. No map starts on one. Bike (E1L2) and boat (E2L1) with the touch
+  controls: USE gets on, the stick drives (speed 114 bike, 59 boat), a
+  drag turns, FIRE fires the vehicle's gun (ammo 200 -> 188), USE gets off
+  once stopped, on again OK; a quick save made riding loads back riding,
+  and the throttle works after it. OK.
+- Items with give all at full health (god mode): whiskey, beer and cow
+  pie dimmed and inactive (the healing ones, by design); moonshine runs.
+- Swimming by the view (`ios_rigwater_duke`): the player moved a few
+  units and stopped, in Rides Again and in Redneck alike: the rig's
+  water spot looks cramped; not concluded.
