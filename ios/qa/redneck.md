@@ -12,6 +12,15 @@ means the player is put in front of the thing and the rig presses the
 real USE / FIRE / stick touches. God mode on (console `godon`), so enemies
 were present but not fought through.
 
+The tour's commands (console, rig only): `ios_rigtour_duke list [kind]`,
+`go <kind> <n> [v]` (v: why each place was refused), `look <kind> <n>`
+(picture, a monster's health), `state` (a hash of the level's sectors and
+walls), `sect <n>`, `goto x y yaw [z]`, `transports`; kinds `switch exit
+secret key monster item vehicle boss bubba`. Also `ios_riginv_duke` (items;
+Rides Again's vehicles, gut, sea sickness), `ios_rigmem` (RSS),
+`ios_rigmusic`, `ios_rigwater_duke [n|big]`. Script times are fixed, so in
+a long chain a slow summary screen can push a level past its own lines.
+
 Words used: OK = seen working in the log and/or a screenshot; NO = the tour
 tried and it didn't happen (with the likely reason); not checked = not
 tried.
@@ -98,7 +107,7 @@ a game fault. The level names are the game's own.)
 Checked once in the episode:
 
 - HUD looks (E2L1, E2L7): all six, numbers right. OK.
-- Weapons (E2L1): slots 1-10 as in E1; slot 9 the same suspect.
+- Weapons (E2L1): slots 1-10 as in E1; slot 9 the same (the tour's timing, closed at the end).
 - CAMERA (E2L7): level hash and the player the same after. OK.
 - Cheat menu rows (E2L1, E2L7): OK.
 - Item buttons used (E1L1, give all): whiskey (1) +10 health, its charge
