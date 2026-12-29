@@ -4873,7 +4873,7 @@ static CAShapeLayer *IOSTouch_MakeHoldRing(CGFloat r)
     // and FACE's choices, or the HUD's opacity slider with its value; laid out as the rows shown change (layoutHudPanel)
     IOSTouch_HudPrefs();
     iHudLabels = -1;
-    opacityBack = [[UIView alloc] initWithFrame:CGRectMake(0, 0, IOSTOUCH_OPACITY_PANEL_W,
+    opacityBack = [[IOSTouchLevelPanel alloc] initWithFrame:CGRectMake(0, 0, IOSTOUCH_OPACITY_PANEL_W,
                                                            IOSTOUCH_HUDROWS * IOSTOUCH_OPACITY_ROW_H + 2 * IOSTOUCH_OPACITY_PANEL_PAD)];
     opacityBack.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.55];
     opacityBack.layer.cornerRadius = 22.0;
@@ -4956,7 +4956,7 @@ static CAShapeLayer *IOSTouch_MakeHoldRing(CGFloat r)
     [self makeButtonsPanel];
     // GRAPHICS' panel: as HUD's (its look), a row each: the name (a tap: that
     // row's default), two choices, what the chosen one does (layoutGfxPanel)
-    gfxBack = [[UIView alloc] initWithFrame:CGRectMake(0, 0, IOSTOUCH_OPACITY_PANEL_W,
+    gfxBack = [[IOSTouchLevelPanel alloc] initWithFrame:CGRectMake(0, 0, IOSTOUCH_OPACITY_PANEL_W,
                                                        IOSTOUCH_GFXROWS * IOSTOUCH_GFX_ROW_H + 2 * IOSTOUCH_OPACITY_PANEL_PAD)];
     gfxBack.backgroundColor = opacityBack.backgroundColor;
     gfxBack.layer.cornerRadius = 22.0;
@@ -6935,7 +6935,7 @@ static NSString *IOSTouch_IconInUse(void)
   }
   const CGFloat w = IOSTOUCH_BUTTONS_PANEL_W, rowH = IOSTOUCH_OPACITY_ROW_H, pad = IOSTOUCH_OPACITY_PANEL_PAD;
   const CGFloat x0 = IOSTOUCH_OPACITY_LABEL_W;
-  buttonsBack = [[UIView alloc] initWithFrame:CGRectMake(0, 0, w, [self buttonsPanelRows] * rowH + 2 * pad)];
+  buttonsBack = [[IOSTouchLevelPanel alloc] initWithFrame:CGRectMake(0, 0, w, [self buttonsPanelRows] * rowH + 2 * pad)];
   buttonsBack.backgroundColor = opacityBack.backgroundColor;
   buttonsBack.layer.cornerRadius = 22.0;
   buttonsBack.layer.borderWidth = 1.5;
