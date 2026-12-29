@@ -242,3 +242,38 @@ count, the fighting itself, sounds by ear, the overlay's look, the phone.
   with firing between, faster than the weapon change: the tour's timing.
 - E1L7's ending: the boss (above).
 - Memory: bounded in Redneck and Rides Again (above); not a leak.
+
+## The lead's four last checks (Dec 29 2026)
+
+Done with other members' commits applied to the working tree only (not
+committed here), the rig rebuilt without them afterwards.
+
+1. Rides Again's 14 maps in one session with team/memory's c3b9f94 and
+   1392669 (with c6de506, which they need): peak RSS 969 MB (1239 MB
+   without them), and from E1L7 on it holds at 929-962 MB: the texture
+   budget (256 MB) drops the old level's textures at a precache ("all
+   dropped, 1540 -> 0 hardware textures") and stops the precache at it.
+2. Noclip into the void (cheat menu Noclip, walked through walls until
+   the player is in no sector), Redneck E1L1 and Rides Again E1L1: USE,
+   the four item buttons, NEXT WPN, slot 3 and FIRE, CAMERA photo (taken;
+   the level's hash the same after), selfie ("Can't take a selfie here",
+   nothing else), the cheat rows (Full map, Third-person view on and
+   off), quick save and quick load there: no crash, no hang, the run went
+   on to its end. OK.
+3. The duke member's 2e283d8 (shots at distance 0), the player put on an
+   enemy's own x and y every half second (`onto`):
+   - Vixen's attack (Route 66's Oddity Museum): before, "VM execution
+     aborted: division by zero" (vixenatk.zs:100 -> projectiles.zs:71)
+     and the game dropped out of the level; after, 2 runs of 40 times,
+     no abort.
+   - The ripsaw: the player's own saw didn't reach the division (the
+     autoaim doesn't pick a target at distance 0); the cheerleaders'
+     saws (Rides Again E2L3) do: before, the abort (ripsaw.zs:103) in 1
+     of 2 runs; after, none in 2 runs.
+4. Real fights, no god mode, sound on (OpenAL's null device), the alien
+   arm gun at Billy Rays, Coots, Hulks, Minions (Redneck) and Bikers,
+   Dogs, Billy Rays, Rabbits (Rides Again), 36 bursts each: Redneck E1L1
+   18 kills, 5 deaths; E2L1 15 kills, 4 deaths; Rides Again E1L1 12
+   kills, 8 deaths; the enemies hurt the player (health down to 0), each
+   death restarted the level on USE. The log has no missing sound, no
+   abort. The sounds themselves not listened to.
