@@ -76,11 +76,12 @@ static void Pick(int w)
 
 #ifndef RAZE_IOS
 static void RigSweepTick();
+static void RigAimTick();
 #endif
 static void PickTick()
 {
 #ifndef RAZE_IOS
-	RigSweepTick();
+	RigAimTick(); RigSweepTick();
 #endif
 	if (pending < 0) return;
 	auto pPlayer = getPlayer(myconnectindex);
@@ -383,10 +384,10 @@ CCMD(ios_rigstat_blood)
 	decltype(types)::Iterator ti(types);
 	decltype(types)::Pair* pair;
 	while (ti.NextPair(pair)) t.AppendFormat(" %d:%d", pair->Key, pair->Value);
-	Printf("rigstat level %s health %d armor %d %d %d weapon %d has%s ammo%s kills %d/%d secrets %d/%d dudes %d alive %d types%s sect %d pos %.1f %.1f %.1f keys %d%d%d%d%d%d\n",
+	Printf("rigstat level %s health %d armor %d %d %d weapon %d has%s ammo%s kills %d/%d secrets %d/%d dudes %d alive %d types%s sect %d%s pos %.1f %.1f %.1f keys %d%d%d%d%d%d\n",
 		currentLevel ? currentLevel->labelName.GetChars() : "-", act->xspr.health >> 4, pPlayer->armor[0] >> 4, pPlayer->armor[1] >> 4, pPlayer->armor[2] >> 4,
 		pPlayer->curWeapon, w.GetChars(), a.GetChars(), Level.kills.got, Level.kills.max, Level.secrets.got, Level.secrets.max, dudes, alive, t.GetChars(),
-		act->sector() ? sectindex(act->sector()) : -1, act->spr.pos.X, act->spr.pos.Y, act->spr.pos.Z,
+		act->sector() ? sectindex(act->sector()) : -1, act->sector() && !inside(act->spr.pos.X, act->spr.pos.Y, act->sector()) ? " VOID" : "", act->spr.pos.X, act->spr.pos.Y, act->spr.pos.Z,
 		pPlayer->hasKey[1], pPlayer->hasKey[2], pPlayer->hasKey[3], pPlayer->hasKey[4], pPlayer->hasKey[5], pPlayer->hasKey[6]);
 }
 
@@ -548,6 +549,136 @@ static void RigSweepStart(const char* kind)
 	Printf("rigsweep %s: %d targets (secrets %d/%d)\n", kind, sweepList.Size(), Level.secrets.got, Level.secrets.max);
 }
 
+// Rig: aim the view at the nearest living monster the player can see
+// (ios_rigaim_blood 1 / 0), each tic, so a fight is fought with the real
+// FIRE button and the game's own weapons, monsters and damage; and list the
+// nearest monsters (ios_rignear_blood [n]) to go and find a fight
+static bool rigAim;
+static DBloodActor* RigNearest(bool visible, int skip = 0, bool print = false)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	auto act = pPlayer ? pPlayer->GetActor() : nullptr;
+	if (!act) return nullptr;
+	DVector3 eye(act->spr.pos.XY(), pPlayer->zView);
+	TArray<std::pair<double, DBloodActor*>> list;
+	BloodStatIterator it(kStatDude);
+	while (auto a = it.Next())
+	{
+		if (!a->hasX() || a->xspr.health <= 0 || a == act) continue;
+		int t = a->GetType();
+		if (t == kDudeZombieAxeBuried || t == kDudeZombieAxeLaying || t == kDudeGargoyleStatueFlesh || t == kDudeGargoyleStatueStone) continue;
+		double top, bottom;
+		GetActorExtents(a, &top, &bottom);
+		DVector3 mid(a->spr.pos.XY(), (top + bottom) * 0.5);
+		bool see = cansee(eye, act->sector(), mid, a->sector());
+		if (visible && !see) continue;
+		list.Push({ (mid - eye).Length(), a });
+	}
+	std::sort(list.begin(), list.end(), [](auto& x, auto& y) { return x.first < y.first; });
+	if (print) for (unsigned i = 0; i < list.Size() && i < (unsigned)max(skip, 1); i++)
+	{
+		auto a = list[i].second;
+		Printf("rignear %d: p %d type %d dist %.0f health %d sect %d at %.1f %.1f %.1f\n", i, a->GetIndex(), a->GetType(), list[i].first, a->xspr.health >> 4,
+			sectindex(a->sector()), a->spr.pos.X, a->spr.pos.Y, a->spr.pos.Z);
+	}
+	return list.Size() ? list[0].second : nullptr;
+}
+
+static void RigAimTick()
+{
+	if (!rigAim || gamestate != GS_LEVEL) return;
+	auto pPlayer = getPlayer(myconnectindex);
+	auto act = pPlayer ? pPlayer->GetActor() : nullptr;
+	if (!act || act->xspr.health <= 0) return;
+	auto a = RigNearest(true);
+	if (!a) return;
+	double top, bottom;
+	GetActorExtents(a, &top, &bottom);
+	DVector3 d = DVector3(a->spr.pos.XY(), (top + bottom) * 0.5) - DVector3(act->spr.pos.XY(), pPlayer->zView);
+	act->spr.Angles.Yaw = d.XY().Angle();
+	DAngle pitch = DAngle::fromRad(atan2(d.Z, d.XY().Length()));
+	pitch = clamp(pitch, gi->playerPitchMax(), gi->playerPitchMin());
+	act->spr.Angles.Pitch = pPlayer->ViewAngles.Pitch = pitch;
+}
+
+CCMD(ios_rigaim_blood)
+{
+	rigAim = argv.argc() > 1 ? atoi(argv[1]) != 0 : !rigAim;
+	Printf("rigaim %d\n", rigAim);
+}
+
+// Go and find a fight: the player put about dist (200) from the nearest
+// living monster (n: the n-th nearest; type: only that type), on open floor
+// with a clear view of it, facing it (ios_riggo_blood [dist] [n] [type]);
+// buried and lying zombies and the statues are left out (they can't fight)
+CCMD(ios_riggo_blood)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	auto act = pPlayer ? pPlayer->GetActor() : nullptr;
+	if (!act) return;
+	if (act->xspr.health <= 0) { Printf("riggo: the player is dead\n"); return; }
+	double dist = argv.argc() > 1 ? atof(argv[1]) : 200;
+	int n = argv.argc() > 2 ? atoi(argv[2]) : 0;
+	int type = argv.argc() > 3 ? atoi(argv[3]) : 0;
+	TArray<DBloodActor*> dudes;
+	BloodStatIterator it(kStatDude);
+	while (auto a = it.Next())
+	{
+		if (!a->hasX() || a->xspr.health <= 0 || a == act) continue;
+		int t = a->GetType();
+		if (type ? t != type : (t == kDudeZombieAxeBuried || t == kDudeZombieAxeLaying || t == kDudeGargoyleStatueFlesh || t == kDudeGargoyleStatueStone)) continue;
+		dudes.Push(a);
+	}
+	DVector2 me = act->spr.pos.XY();
+	std::sort(dudes.begin(), dudes.end(), [&](auto x, auto y) { return (x->spr.pos.XY() - me).LengthSquared() < (y->spr.pos.XY() - me).LengthSquared(); });
+	static const double scale[] = { 1, 1.5, 0.6, 2, 2.5, 0.4 };
+	for (unsigned i = n; i < dudes.Size(); i++)
+	{
+		auto a = dudes[i];
+		double top, bottom;
+		GetActorExtents(a, &top, &bottom);
+		DVector3 mid(a->spr.pos.XY(), (top + bottom) * 0.5);
+		for (double sc : scale) for (int k = 0; k < 16; k++)
+		{
+			DVector2 p = a->spr.pos.XY() + DAngle::fromDeg(k * 22.5).ToVector() * dist * sc;
+			sectortype* sect = a->sector();
+			updatesector(p, &sect);
+			if (!sect || !inside(p.X, p.Y, sect)) continue;
+			double fz = getflorzofslopeptr(sect, p), cz = getceilzofslopeptr(sect, p);
+			if (fz - cz < 60) continue;
+			if (sect->hasX() && sect->xs().Underwater) continue;
+			DVector3 eye(p, fz - 48);
+			if (!cansee(eye, sect, mid, a->sector())) continue;
+			RigPlaceIn(act, DVector3(p, fz - 1), sect);
+			act->spr.Angles.Yaw = (a->spr.pos.XY() - p).Angle();
+			Printf("riggo near p %d type %d health %d: at %.1f %.1f sect %d dist %.0f\n", a->GetIndex(), a->GetType(), a->xspr.health >> 4, p.X, p.Y, sectindex(sect), dist * sc);
+			return;
+		}
+	}
+	Printf("riggo: no place found\n");
+}
+
+// Rig: a power-up as its item gives it (ios_rigpower_blood <n>: 17 guns
+// akimbo, 18 diving suit...), or only shown (ios_rigpower_blood <n> show):
+// its time left, its pack slot's amount and whether it is on
+CCMD(ios_rigpower_blood)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	if (!pPlayer || argv.argc() < 2) return;
+	int n = atoi(argv[1]);
+	if (n < 0 || n >= kMaxPowerUps) return;
+	if (argv.argc() < 3) powerupActivate(pPlayer, n);
+	int nPack = powerupToPackItem(n);
+	Printf("rigpower %d: time %d pack %d amount %d on %d health %d underwater %d\n", n, pPlayer->pwUpTime[n], nPack,
+		nPack >= 0 ? pPlayer->packSlots[nPack].curAmount : -1, nPack >= 0 ? pPlayer->packSlots[nPack].isActive : -1,
+		pPlayer->GetActor()->xspr.health >> 4, pPlayer->GetActor()->xspr.medium);
+}
+
+CCMD(ios_rignear_blood)
+{
+	RigNearest(false, argv.argc() > 1 ? atoi(argv[1]) : 5, true);
+}
+
 static void RigSweepTick()
 {
 	if (!sweepKind || gamestate != GS_LEVEL || gametic < sweepNext) return;
@@ -671,6 +802,24 @@ CCMD(ios_rigto_blood)
 		act->sector() ? act->sector()->floorz : 0., act->sector() ? act->sector()->ceilingz : 0.);
 }
 
+// Rig: turn the view to a sprite (ios_riglook_blood <idx>): yaw and pitch
+// from the eye, as a player looks at a switch before USE
+CCMD(ios_riglook_blood)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	auto act = pPlayer ? pPlayer->GetActor() : nullptr;
+	if (!act || argv.argc() < 2) return;
+	auto a = RigSprite(atoi(argv[1]));
+	if (!a) return;
+	double top, bottom;
+	GetActorExtents(a, &top, &bottom);
+	DVector3 d = DVector3(a->spr.pos.XY(), (top + bottom) * 0.5) - DVector3(act->spr.pos.XY(), pPlayer->zView);
+	act->spr.Angles.Yaw = d.XY().Angle();
+	DAngle pitch = clamp(DAngle::fromRad(atan2(d.Z, d.XY().Length())), gi->playerPitchMax(), gi->playerPitchMin());
+	act->spr.Angles.Pitch = pPlayer->ViewAngles.Pitch = pitch;
+	Printf("riglook p %d: dist %.1f pitch %.1f\n", a->GetIndex(), d.XY().Length(), pitch.Degrees());
+}
+
 // End the level through its own exit, as the player: the first object
 // sending to the normal exit (or the secret one: ios_rigexit_blood 1)
 // pushed or entered (n: the n-th such object)
@@ -710,7 +859,7 @@ CCMD(ios_rigset_blood)
 	auto pPlayer = getPlayer(myconnectindex);
 	auto act = pPlayer ? pPlayer->GetActor() : nullptr;
 	if (!act || argv.argc() < 2) return;
-	if (!stricmp(argv[1], "health") && argv.argc() > 2) act->xspr.health = atoi(argv[2]) << 4;
+	if (!stricmp(argv[1], "health") && argv.argc() > 2 && act->xspr.health > 0) act->xspr.health = atoi(argv[2]) << 4;
 	else if (!stricmp(argv[1], "die"))
 	{
 		pPlayer->godMode = 0;
@@ -775,6 +924,10 @@ CCMD(ios_rigsect_blood)
 	Printf("rigsect %d type %d floor %.1f ceil %.1f wall0 %.1f %.1f busy %d state %d busyA %d busyB %d interrupt %d\n", i, sect.type, sect.floorz, sect.ceilingz,
 		sect.walls[0].pos.X, sect.walls[0].pos.Y, sect.hasX() ? sect.xs().busy : -1, sect.hasX() ? sect.xs().state : -1, sect.hasX() ? sect.xs().busyTimeA : -1,
 		sect.hasX() ? sect.xs().busyTimeB : -1, sect.hasX() ? sect.xs().interruptable : -1);
+	if (sect.hasX()) Printf("rigsect %d flags push %d wallpush %d enter %d exit %d key %d locked %d tx %d rx %d cmd %d\n", i, sect.xs().Push, sect.xs().Wallpush,
+		sect.xs().Enter, sect.xs().Exit, sect.xs().Key, sect.xs().locked, sect.xs().txID, sect.xs().rxID, sect.xs().command);
+	for (auto& w : sect.walls) if (w.twoSided())
+		Printf("rigsect %d wall %d next wall %d sect %d (floor %.1f ceil %.1f)\n", i, wallindex(&w), w.nextwall, w.nextsector, w.nextSector()->floorz, w.nextSector()->ceilingz);
 }
 
 // The Linux test rig's: the player's items, for its log (ITEM)
