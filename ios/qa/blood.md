@@ -128,7 +128,39 @@ change form (the two-headed Cerberus becomes one-headed).
 | E4M8 The Hall of the Epiphany (Tchernobog) | 1/1 | 1 found of 0 | 29/29 | 4/4 in a clean run | the sweep's run ended the game early (the rig's sweeps on the boss level) | no exit object: with the bosses dead the end movie plays | 528 / - / - |
 | E4M9 Mall of the Dead (secret) | 5/5 | 5/5 | 48/48 | 91/94 (statues) | same | E4M5 | 557 / 572 / 595 |
 
-Also checked, E2-E4 and generally:
+## Episode 6: Post Mortem (sha 181d1c2)
+
+| Level | Doors | Secrets | Items | Kills after kill-all | Save/load | Exit -> | RSS start / after load / next |
+|---|---|---|---|---|---|---|---|
+| E6M1 | 8/8 | 4/4 | 38/38 | 46/46 | same | E6M2 | 548 / 559 / 580 |
+| E6M2 | 2/2 | 2/2 | 52/52 | 60/60 | same | E6M3 | 552 / 571 / 602 |
+| E6M3 | 14/14 | 7/7 | 65/65 | 79/80 (statue) | same | E6M4 | 570 / 575 / 603 |
+| E6M4 | 19/19 | 5/5 by the end (4 by the sweep) | 90/90 | 99/99 | same | E6M5 | 572 / 591 / 601 |
+| E6M5 | 15/15 | 5/5 | 68/68 | 109/109 | same | E6M6 | 570 / 602 / 620 |
+| E6M6 | 25/25 | 10/10 | 98/99 (the crystal ball: single player can't pick it up, the original rule) | 112/113 (statue) | same | E6M7 (INI: EndingB 9) | 588 / 623 / 632 |
+| E6M7 | 9/9 | 3/3 | 108/108 | 178/181 (statues) | same | E6M8 | 592 / 611 / 626 |
+| E6M8 Beauty and the Beast | 0 | 0 | 106/106 | 10/13: the three cultists that turn into beasts when killed (one kill pass) | same | the episode's end, then the credits | 514 / 525 / - |
+| E6M9 (secret) | 9/9 | 5/5 | 77/77 | 68/69 (statue) | same | E6M7 | 556 / 569 / 607 |
+
+## Cryptic Passage (started with -cryptic; sha c695bb6)
+
+| Level | Doors | Secrets | Items | Kills after kill-all | Save/load | Exit -> | RSS start / after load / next |
+|---|---|---|---|---|---|---|---|
+| CP01 Boat Docks | 2/2 | 5/5 | 137/137 | 73/73 | same | CP02 | 608 / 626 / 648 |
+| CP02 Old Opera House | 15/15 | 3/4: the map has only 3 secret senders (map data) | 65/65 | 94/94 | same | CP03 | 592 / 613 / 646 |
+| CP03 | 5/5 | 4 found of 3 | 53/53 | 30/32 (statues) | same | CP04 | 580 / 585 / 620 |
+| CP04 | 3/3 | 10 found of 6 | 97/97 | 86/86 | same | CP05 | 604 / 613 / 620 |
+| CP05 | 5/5 | 4 found of 1 | 92/95 (suspect rig: items in low sectors 237-241 and 392 by a closed one; other items missed on a second run, so the sweep's timing, not reproduced as a game fault) | 41/41 | same | CP06 | 573 / 592 / 653 |
+| CP06 | 15/15 | 7 found of 6 | 106/106 | 112/112 | same | CP07 | 631 / 634 / 643 |
+| CP07 | 7/7 | 3/3 | 67/67 | 52/52 | same | CP08 | 566 / 578 / 602 |
+| CP08 | 0 | 0/2: the map has no secret senders (map data) | 53/53 | 58/58 | same | CP09 | 577 / 609 / 711 |
+| CP09 (Cerberus) | 16/16 | 7 found of 5 | 175/176 (the death mask, as E1M6's: the sweep's timing) | 140/145 (Cerberus' second form after one kill pass; statues) | same | the ending text and stats | 675 / 701 / - |
+| CPSL (secret) | 5/5 | 0 | 57/57 | 18/18 | same | CP07 | 546 / 563 / 593 |
+
+"N found of M" with N > M: the maps send the same secret from more than
+one place (the game counts each sender), as in E2M4 and E3M1.
+
+Also checked, E2-E6, CP and generally:
 - A save made in E1M2 loaded from E1M5 (console `load`): back in E1M2 with
   what was carried. A save loaded from the main menu by taps (LOAD GAME, a
   tap on the save): loads.
@@ -143,11 +175,19 @@ Also checked, E2-E4 and generally:
   degrees with the stick forward rises to the surface and out into the air
   (then sinks back, as JUMP does); looking down sinks to the bottom; level
   swims level. JUMP still swims up.
-- Every episode's end: the end cutscene plays (E1M7, E2M8, E3M7, E4M8).
+- Every episode's end: the end cutscene plays (E1M7, E2M8, E3M7, E4M8;
+  E6M8 ends in the credits).
 
-Not checked on E1: sounds and Caleb's lines; fighting and the monsters'
-AI by play; guns akimbo firing (row on only); swimming by the view and the
-diving suit; the crystal ball's effect; selfie / burst / freeze / cinema
-camera modes; a save loaded from another level and from the main menu;
-the secret exit E1M4 -> E1M8 by its own object; touch feel; the phone's
-Vulkan path; iOS memory limits.
+Checked after E1's first pass (see above): Caleb's lines and sounds;
+swimming by the view; a save loaded from another level and from the main
+menu; the Vulkan path (lavapipe); the selfie, burst, freeze and cinema
+camera modes (E1M1: the level's state the same before and after).
+
+Not checked anywhere: fighting and the monsters' AI by real play (the
+rig kills with damage, it doesn't fight); guns akimbo firing for long
+(the row turns on, the tommy picks; the ammo count wasn't followed); the
+crystal ball's effect (single player can't pick it up); the diving suit
+used by hand; the secret exits by their own objects other than E1M4's
+(E1M4 -> E1M8 by its dial lock 3/1/5 and the 8 s timer: worked, the kit
+carried); Cryptic BloodBath (multiplayer maps); touch feel; Metal / MoltenVK; iOS
+memory limits.

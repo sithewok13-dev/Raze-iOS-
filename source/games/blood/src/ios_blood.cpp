@@ -422,6 +422,7 @@ static void RigListTx(int chan, int depth)
 
 CCMD(ios_rigexits_blood)
 {
+	if (argv.argc() > 1) { RigListTx(atoi(argv[1]), 0); return; } // another channel (2: the secrets)
 	RigListTx(4, 0);
 	RigListTx(5, 0);
 }
@@ -562,7 +563,7 @@ static void RigSweepTick()
 			auto a = RigSprite(t);
 			const bool gone = !a || a->spr.statnum != kStatItem || (a->spr.flags & 32) || (a->spr.cstat & CSTAT_SPRITE_INVISIBLE);
 			if (gone) sweepOK++;
-			else { sweepBad++; Printf("rigsweep item NOT picked: p %d type %d at %.1f %.1f %.1f sect %d\n", t, a->GetType(), a->spr.pos.X, a->spr.pos.Y, a->spr.pos.Z, sectindex(a->sector())); }
+			else { sweepBad++; Printf("rigsweep item NOT picked: p %d type %d at %.1f %.1f %.1f sect %d flags %d cstat %d stat %d\n", t, a->GetType(), a->spr.pos.X, a->spr.pos.Y, a->spr.pos.Z, sectindex(a->sector()), a->spr.flags, (int)a->spr.cstat, a->spr.statnum); }
 		}
 		else if (sweepKind == 2)
 		{
