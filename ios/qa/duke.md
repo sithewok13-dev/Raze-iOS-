@@ -218,7 +218,16 @@ Started with `-map maps/E5L1.map` (World Tour's maps are in a folder).
 | E5L7 Hollywood Inferno (boss) | OK | 2/3 secrets, 56/62 kills; the bosses (Boss5 and the old ones) die, the level ends: summary | ending below |
 | E5L8 Prima Arena (secret) | OK | 3 keys, 5/5 secrets, 52/55 kills | its secret exit button is out of the tour's reach: not reached |
 
-RSS 629-822 MB. No VM aborts, no errors.
+RSS 629-822 MB. No VM aborts, no errors. The monsters left after the
+tour's `killall` (E5L1's 16, and a few elsewhere) are fireflies while
+shrunk: World Tour makes them unhurtable at that size (`minhitscale`),
+so the rig's kill misses them too; not a bug.
+
+E5 by its real exits, inventory carried (the jetpack): E5L2 -> L3 -> L4
+secret exit -> E5L8 (its exit button is out of the tour's reach), and
+E5L4 normal exit -> L5 -> L6 -> L7, the bosses killed, the ending, the
+summary, the title. Features once (E5L2): all as in E3/E4, CAMERA the
+same before and after (3 of 3).
 
 E5L3's exit: a World Tour light (a sector effector) stands just in front
 of the button's middle, so USE from dead centre finds the light; 4 units
