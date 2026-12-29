@@ -90,7 +90,8 @@ static void RigLayout(void)
 static FILE *_rigLog = NULL;
 static int _rigInit = 0;
 static double _rigT0 = -1.0;
-static char _rigLines[512][400];
+#define RIG_MAX_LINES 8192
+static char _rigLines[RIG_MAX_LINES][400];
 static int _rigCount = 0, _rigNext = 0;
 static unsigned int _rigReqs = 0;
 static int _rigTouchIds[64];
@@ -122,10 +123,15 @@ static void RigInit(void)
   const char *sf = getenv("TOUCHRIG_SCRIPT");
   FILE *f = sf ? fopen(sf, "r") : NULL;
   if (f) {
-    while (_rigCount < 512 && fgets(_rigLines[_rigCount], sizeof(_rigLines[0]), f)) {
+    while (_rigCount < RIG_MAX_LINES && fgets(_rigLines[_rigCount], sizeof(_rigLines[0]), f)) {
       if (_rigLines[_rigCount][0] == '#' || _rigLines[_rigCount][0] == '\n') continue;
       _rigCount++;
     }
+    // (said out loud: a longer script used to stop at line 512 without a
+    // word, and looked like the game stuck)
+    char extra[400];
+    if (_rigCount == RIG_MAX_LINES && fgets(extra, sizeof(extra), f))
+      RigLog("rig: WARNING: the script is longer than %d lines: the rest is left out", RIG_MAX_LINES);
     fclose(f);
   }
   RigLog("rig: %d script lines", _rigCount);
