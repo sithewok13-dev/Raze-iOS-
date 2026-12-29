@@ -11,7 +11,7 @@ class DukeShrinker : DukeActor
 			if (aimed)
 			{
 				double dal = ((aimed.scale.X * aimed.spriteHeight()) * 0.5); // note the incorrect scale this uses!
-				double dist = (p.actor.pos.XY - aimed.pos.XY).Length();
+				double dist = max((p.actor.pos.XY - aimed.pos.XY).Length(), 1. / 16); // Added (iOS port): never 0, as the original (ldist + 1): a division by 0 aborts the game
 				zvel = ((aimed.pos.Z - pos.Z - dal - 4) * 48) / dist;
 				ang = (aimed.pos.XY - pos.XY).Angle();
 			}
@@ -23,7 +23,7 @@ class DukeShrinker : DukeActor
 			double x;
 			DukePlayer j;
 			[j, x] = shooter.findplayer();
-			double dist = (j.actor.pos.XY - shooter.pos.XY).Length();
+			double dist = max((j.actor.pos.XY - shooter.pos.XY).Length(), 1. / 16); // Added (iOS port): never 0, as the original (ldist + 1): a division by 0 aborts the game
 			zvel = ((j.actor.pos.Z + j.actor.viewzoffset - pos.Z) * 32) / dist;
 		}
 		else zvel = 0;

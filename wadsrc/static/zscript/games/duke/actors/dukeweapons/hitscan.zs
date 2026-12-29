@@ -53,7 +53,7 @@ extend class DukeActor
 				else
 				{
 					double dal = ((aimed.scale.X * aimed.spriteHeight()) * 0.5) + aimed.sparkoffset;
-					double dist = (p.actor.pos.XY - aimed.pos.XY).Length();
+					double dist = max((p.actor.pos.XY - aimed.pos.XY).Length(), 1. / 16); // Added (iOS port): never 0, as the original (ldist + 1): a division by 0 aborts the game
 					zvel = ((aimed.pos.Z - pos.Z - dal) * 16) / dist;
 				}
 				ang = (aimed.pos - pos).Angle();
@@ -71,7 +71,7 @@ extend class DukeActor
 		{
 			let j = actor.findplayer();
 			pos.Z -= 4;
-			double dist = (j.actor.pos.XY - actor.pos.XY).Length();
+			double dist = max((j.actor.pos.XY - actor.pos.XY).Length(), 1. / 16); // Added (iOS port): never 0, as the original (ldist + 1): a division by 0 aborts the game
 			zvel = ((j.actor.pos.Z + j.actor.viewzoffset - pos.Z) * 16) / dist;
 			zvel += frandom(-0.5, 0.5);
 			if (!actor.bALTHITSCANDIRECTION)

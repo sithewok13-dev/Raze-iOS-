@@ -65,6 +65,16 @@ repository or anywhere public.
   `UIApplication sendEvent:`, every screen): "touch check: a touch N ms
   late" for each one 150 ms late or more, and a summary every 5 s with
   touches.
+- **Textures at each level start** (`source/core/precache.cpp` with
+  `ios/IOSMem.cpp`, `RAZE_TOUCH`; all games): Raze kept every texture it
+  ever drew, so memory grew with each level played (rig: past 2.9 GB with
+  DETAIL 4X, where iOS closes the app). Over `ios_texbudget` (256 MB) the
+  hardware textures (brightmap layers too) are dropped as a level's
+  precache starts, and the precache stops at the budget (the rest made when
+  first drawn); in a level, over `ios_texmax` (1024 MB) or with the phone
+  low (`os_proc_available_memory` under `ios_memlow`, 768 MB) or an iOS
+  memory warning they are dropped too, at most once every 10 s. The log's
+  memory line (phys_footprint, peak, available) at each level start.
 - **iOS code:** `ios/`: `i_ios.mm` (main, paths, the log, alerts, the frame
   pace `IOS_FrameCap`), `IOSPacer.h`, `IOSPicker.mm`, `IOSTouch.m`/`.h` (the overlay: a C
   core plus a UIKit view), `IOSGame.cpp`/`.h` (the game side for every
@@ -380,7 +390,9 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   just `CSTAT_SPRITE_INVISIBLE`, made solid as the game's 2 does in a tic,
   and `actor_tog` 0: 2 kept went on setting every monster's cstat, new ones
   too, until the app closed; a save keeps them hidden, not `actor_tog`, so
-  all monsters about hidden that way reads as on), Cashman (`ud.cashman`), Third-person view
+  all monsters about hidden that way reads as on, leaving out the ones the
+  game hides itself: the dead and LizTroopers hiding, `AITROOPHIDE`;
+  those were taken for the switch's and a load turned it on), Cashman (`ud.cashman`), Third-person view
   (`over_shoulder_on`). Redneck: the same as Noclip, Full map, Critters
   off, Cluck, Third-person view; Rides Again adds Drug mode (`DrugMode`),
   Instadrunk (`drink_amt` 90, topped up under 80; off: the drink he had
@@ -419,8 +431,8 @@ as the DOOM 3, Half-Life and Jedi Knight ports).
   high, side and bottom insets; default the iPhone 14's 844 x 390) and
   `TOUCHRIG_DUMP=<file>`; `./raze -nosound -stdout -gamegrp DUKE3D.GRP -map
   E1L1` (REDNECK.GRP E1L1, SW.GRP `$bullet`, BLOOD.RFF E1M1, STUFF.DAT LEV1).
-- Script lines are `<seconds> <command>`, seconds from the first frame of
-  play; all lines due run in one frame, so leave a few seconds after a
+- Script lines are `<seconds> <command>` (at most 8192 lines), seconds
+  from the first frame of play; all lines due run in one frame, so leave a few seconds after a
   `cmd give all` or an `xshot` (it takes over a second). Commands: `down /
   move / up <id> <x|@BUTTON> <y|@BUTTON>` (`@QUICKSAVE`, `@MENU`,
   `@TRAYHUD`, `@ITEM0`...), `log`, `buttons`, `items`, `hud <split|strip|

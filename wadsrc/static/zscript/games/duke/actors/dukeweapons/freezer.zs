@@ -92,7 +92,7 @@ class DukeFreezeBlast : DukeProjectile
 			if (aimed)
 			{
 				double dal = ((aimed.scale.X * aimed.spriteHeight()) * 0.5) + 8;
-				double dist = (p.actor.pos.XY - aimed.pos.XY).Length();
+				double dist = max((p.actor.pos.XY - aimed.pos.XY).Length(), 1. / 16); // Added (iOS port): never 0, as the original (ldist + 1): a division by 0 aborts the game
 				zvel = ((aimed.pos.Z - pos.Z - dal) * vel) / dist;
 				if (!(aimed.bSPECIALAUTOAIM))
 					ang = (aimed.pos.XY - pos.XY).Angle();
@@ -106,7 +106,7 @@ class DukeFreezeBlast : DukeProjectile
 			let j = actor.findplayer();
 			ang = (j.actor.opos.XY - pos.XY).Angle();
 
-			double dist = (j.actor.pos.XY - actor.pos.XY).Length();
+			double dist = max((j.actor.pos.XY - actor.pos.XY).Length(), 1. / 16); // Added (iOS port): never 0, as the original (ldist + 1): a division by 0 aborts the game
 			zvel = ((j.actor.opos.Z + j.actor.viewzoffset - pos.Z) * vel) / dist;
 
 			if (actor.bBADGUY && (actor.hitag & face_player_smart))

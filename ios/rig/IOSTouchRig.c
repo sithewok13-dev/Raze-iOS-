@@ -37,7 +37,9 @@
      xshot <png>       the X screen (RIGDISPLAY) as a picture
      quit              ends the run
    The HUD's settings are kept in $HOME/.iosrig-hud.
-   TOUCHRIG_LOG=file: where the log goes (stdout without). */
+   TOUCHRIG_LOG=file: where the log goes (stdout without).
+   TOUCHRIG_CLOCK=first: the script's seconds count from the first frame
+   (the menus too), not from the level's. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -566,9 +568,10 @@ int IOSTouch_Update(void *pSDLWindow, int iMode, const IOSTouchHud *pHud, unsign
   }
   const double now = IOSTouchRig_Now();
   // (the script's clock starts at the first frame of play, or with
-  // TOUCHRIG_NOW or TOUCHRIG_EARLY set at the first frame of all: the title
-  // screen and menus)
-  if ((iMode == IOSTOUCH_GAMEPLAY || (getenv("TOUCHRIG_NOW") && *getenv("TOUCHRIG_NOW")) || (getenv("TOUCHRIG_EARLY") && *getenv("TOUCHRIG_EARLY"))) && _rigT0 < 0) _rigT0 = now;
+  // TOUCHRIG_NOW, TOUCHRIG_EARLY or TOUCHRIG_CLOCK=first set at the first
+  // frame of all: the title screen and menus)
+  if ((iMode == IOSTOUCH_GAMEPLAY || (getenv("TOUCHRIG_NOW") && *getenv("TOUCHRIG_NOW")) || (getenv("TOUCHRIG_EARLY") && *getenv("TOUCHRIG_EARLY"))
+       || (getenv("TOUCHRIG_CLOCK") && !strcmp(getenv("TOUCHRIG_CLOCK"), "first"))) && _rigT0 < 0) _rigT0 = now;
   if (_rigInit && IOSTouch_LayoutKey() != _iLaidOutKey) RigLayout(); // (the HUD, CAMERA or CHEAT changed: as the view's setNeedsLayout)
   if (iMode != IOSTOUCH_HIDDEN) {
     IOSTouch_TickHolds(now);

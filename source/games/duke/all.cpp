@@ -23,5 +23,6 @@
 #include "src/vmexports.cpp"
 #ifdef RAZE_TOUCH
 #include "src/ios_duke.cpp" // Added: the iOS touch controls' part for this game
+#include "src/ios_rigtour_duke.cpp" // Added: the Linux test rig's level tour (rig only)
 #endif
 #include "src/ios_pose_d.cpp"

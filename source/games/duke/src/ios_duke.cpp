@@ -412,8 +412,9 @@ CCMD(ios_riginv_duke)
 {
 	auto p = getPlayer(myconnectindex);
 	if (!p || !p->GetActor()) return;
-	Printf("riginv god %d icon %d health %d firstaid %d steroids %d holoduke %d (on %d) jetpack %d (on %d) heat %d (on %d) scuba %d boots %d drink %d view %d\n",
-		(int)ud.god, (int)p->inven_icon, (int)p->GetActor()->spr.extra, (int)p->firstaid_amount, (int)p->steroids_amount, (int)p->holoduke_amount,
+	Printf("riginv cursector %d sector %d (lotag %d) action %s god %d icon %d health %d firstaid %d steroids %d holoduke %d (on %d) jetpack %d (on %d) heat %d (on %d) scuba %d boots %d drink %d view %d\n",
+		p->insector() ? sectindex(p->cursector) : -1, p->GetActor()->insector() ? sectindex(p->GetActor()->sector()) : -1, p->GetActor()->insector() ? (int)p->GetActor()->sector()->lotag : 0,
+		p->GetActor()->curAction ? p->GetActor()->curAction->name.GetChars() : "-", (int)ud.god, (int)p->inven_icon, (int)p->GetActor()->spr.extra, (int)p->firstaid_amount, (int)p->steroids_amount, (int)p->holoduke_amount,
 		p->holoduke_on != nullptr, (int)p->jetpack_amount, (int)p->jetpack_on, (int)p->heat_amount, (int)p->heat_on, (int)p->scuba_amount,
 		(int)p->boot_amount, (int)p->drink_amt, (int)p->over_shoulder_on);
 	if (isRRRA()) // (Added: Rides Again's vehicles, the gut and the sea sickness)
@@ -425,7 +426,12 @@ CCMD(ios_riginv_duke)
 	{
 		if (!badguy(act)) continue;
 		monsters++;
-		if (act->spr.cstat == CSTAT_SPRITE_INVISIBLE) hidden++;
+		if (act->spr.cstat == CSTAT_SPRITE_INVISIBLE)
+		{
+			hidden++;
+			Printf("riginv hidden %s extra %d ai %s action %s\n", act->GetClass()->TypeName.GetChars(), (int)act->spr.extra, act->curAI.GetChars(),
+				act->curAction ? act->curAction->name.GetChars() : "-");
+		}
 	}
 	Printf("riginv monsters %d hidden %d actor_tog %d pnum %d weapon %d ammo %d %d\n", monsters, hidden, actor_tog,
 		(int)p->pnum, (int)p->curr_weapon, (int)p->ammo_amount[1], (int)p->ammo_amount[p->curr_weapon]);
@@ -801,7 +807,15 @@ static int CheatRows(const IOSTouchCheatRow** ppRows)
 	return isRRRA() ? (int)countof(rrRows) : (int)SW_DRUGS;
 }
 
-// (every monster about hidden as actor_tog 1 hides it: cstat just
+// (the monsters the game hides by itself, which tell nothing: the dead,
+// and LizTroopers hiding (AITROOPHIDE: invisible until the player is near))
+static bool HiddenByGame(DDukeActor* act)
+{
+	static const FName hide("AITROOPHIDE");
+	return act->spr.extra <= 0 || act->curAI == hide;
+}
+
+// (every other monster about hidden as actor_tog 1 hides it: cstat just
 // CSTAT_SPRITE_INVISIBLE; a save keeps that, not actor_tog)
 static bool MonstersHidden()
 {
@@ -809,19 +823,20 @@ static bool MonstersHidden()
 	DukeStatIterator it(STAT_ACTOR);
 	while (auto act = it.Next())
 	{
-		if (!badguy(act)) continue;
+		if (!badguy(act) || HiddenByGame(act)) continue;
 		if (act->spr.cstat != CSTAT_SPRITE_INVISIBLE) return false;
 		n++;
 	}
 	return n > 0;
 }
 
-// (back on: the ones hidden made solid again, as actor_tog 2 does in a tic)
+// (back on: the ones hidden made solid again, as actor_tog 2 does in a tic;
+// the game's own hidden ones left as they are)
 static void MonstersBack()
 {
 	DukeStatIterator it(STAT_ACTOR);
 	while (auto act = it.Next())
-		if (badguy(act) && act->spr.cstat == CSTAT_SPRITE_INVISIBLE) act->spr.cstat = CSTAT_SPRITE_BLOCK_ALL;
+		if (badguy(act) && !HiddenByGame(act) && act->spr.cstat == CSTAT_SPRITE_INVISIBLE) act->spr.cstat = CSTAT_SPRITE_BLOCK_ALL;
 }
 
 static bool CheatSwitchOn(int i)

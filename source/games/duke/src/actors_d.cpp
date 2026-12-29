@@ -158,7 +158,11 @@ int ifhitbyweapon_d(DDukeActor *actor)
 		{
 			if (actor->isPlayer())
 			{
+#ifdef RAZE_TOUCH // Added: as the original, god mode lets only the shrinker through (LIGHTDAMAGE is the bullets' spark)
+				if (ud.god && actor->attackertype != DukeShrinkSparkClass) return -1;
+#else
 				if (ud.god && !(adef->flags3 & SFLAG3_LIGHTDAMAGE)) return -1;
+#endif
 
 				const auto p = getPlayer(actor->PlayerIndex());
 

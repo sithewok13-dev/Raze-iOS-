@@ -23,7 +23,7 @@ class DukeGrowSpark : DukeActor
 			if (aimed)
 			{
 				double dal = ((aimed.scale.Y * aimed.spriteHeight()) * 0.5) + aimed.sparkoffset; // originally used aimed.scale.X which is not correct.
-				double dist = (p.actor.pos.XY - aimed.pos.XY).Length();
+				double dist = max((p.actor.pos.XY - aimed.pos.XY).Length(), 1. / 16); // Added (iOS port): never 0, as the original (ldist + 1): a division by 0 aborts the game
 				zvel = ((aimed.pos.Z - pos.Z - dal) * 16) / dist;
 				ang = (aimed.pos.XY - pos.XY).Angle();
 			}
@@ -42,7 +42,7 @@ class DukeGrowSpark : DukeActor
 			DukePlayer j;
 			[j, x] = self.findplayer();
 			pos.Z -= 4;
-			double dist = (j.actor.pos.XY - shooter.pos.XY).Length();
+			double dist = max((j.actor.pos.XY - shooter.pos.XY).Length(), 1. / 16); // Added (iOS port): never 0, as the original (ldist + 1): a division by 0 aborts the game
 			zvel = ((j.actor.pos.Z + j.actor.viewzoffset - pos.Z) * 16) / dist;
 			zvel += 0.5 - frandom(0, 1);
 			ang += 22.5 / 4 - frandom(0, 22.5 / 2);
