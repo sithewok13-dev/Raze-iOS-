@@ -244,6 +244,146 @@ CCMD(ios_riginv_exhumed)
 	for (int i = 0; i < 8; i++) s.AppendFormat(" %d:%d", i, pPlayer->items[i]);
 	Printf("riginv item %d health %d%s\n", pPlayer->nItem, pPlayer->nHealth, s.GetChars());
 }
+
+// The QA pass's: the player's state in one line (the level, place, health,
+// lives, mana, keys, weapons and ammo, the items, the effects running, the
+// level's kills and secrets) and the process's memory (VmRSS)
+static long RigRSS()
+{
+	long kb = -1;
+	FILE* f = fopen("/proc/self/status", "r");
+	if (!f) return -1;
+	char line[256];
+	while (fgets(line, sizeof(line), f))
+		if (!strncmp(line, "VmRSS:", 6)) { kb = atol(line + 6); break; }
+	fclose(f);
+	return kb;
+}
+
+CCMD(ios_rigstate_exhumed)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	if (!pPlayer || !pPlayer->GetActor())
+	{
+		Printf("rigstate no player rss %ld kB\n", RigRSS());
+		return;
+	}
+	auto pActor = pPlayer->GetActor();
+	FString s;
+	s.AppendFormat("rigstate %s pos %.1f %.1f %.1f yaw %.0f sect %d health %d lives %d magic %d keys 0x%x weapons 0x%x cur %d ammo",
+	               currentLevel ? currentLevel->labelName.GetChars() : "-", pActor->spr.pos.X, pActor->spr.pos.Y, pActor->spr.pos.Z,
+	               pActor->spr.Angles.Yaw.Degrees(), pActor->sector() ? sectindex(pActor->sector()) : -1, pPlayer->nHealth,
+	               pPlayer->nLives, pPlayer->nMagic, pPlayer->keys, pPlayer->nPlayerWeapons, pPlayer->nCurrentWeapon);
+	for (int w = 0; w < 7; w++) s.AppendFormat(" %d", pPlayer->nAmmo[w]);
+	s.AppendFormat(" items");
+	for (int i = 0; i < 6; i++) s.AppendFormat(" %d", pPlayer->items[i]);
+	s.AppendFormat(" inv %d double %d invis %d torch %d mask %d air %d water %d mummy %d kills %d/%d secrets %d/%d rss %ld kB\n",
+	               pPlayer->invincibility, pPlayer->nDouble, pPlayer->nInvisible, pPlayer->nTorch, pPlayer->nMaskAmount, pPlayer->nAir,
+	               pPlayer->bUnderwater, pPlayer->bIsMummified, Level.kills.got, Level.kills.max, Level.secrets.got, Level.secrets.max,
+	               RigRSS());
+	Printf("%s", s.GetChars());
+}
+
+// ...the actors by status (900 + n are the pickups of type n, as in
+// doPlayerItemPickups: 45-48 the keys, 59 a checkpoint scarab, 60 the golden
+// sarcophagus that ends the level): "ios_riglist_exhumed" counts each status
+// in use, "ios_riglist_exhumed <stat>" lists where its actors are
+CCMD(ios_riglist_exhumed)
+{
+	if (argv.argc() < 2)
+	{
+		FString s = "riglist";
+		int total = 0;
+		for (int st = 0; st < MAXSTATUS; st++)
+		{
+			int n = 0;
+			ExhumedStatIterator it(st);
+			while (it.Next()) n++;
+			if (n) s.AppendFormat(" %d:%d", st, n);
+			total += n;
+		}
+		Printf("%s total %d\n", s.GetChars(), total);
+		return;
+	}
+	const int st = atoi(argv[1]);
+	if (st < 0 || st >= MAXSTATUS) return;
+	ExhumedStatIterator it(st);
+	int k = 0;
+	while (auto act = it.Next())
+	{
+		Printf("riglist %d #%d pos %.1f %.1f %.1f sect %d pic %d\n", st, k++, act->spr.pos.X, act->spr.pos.Y, act->spr.pos.Z,
+		       act->sector() ? sectindex(act->sector()) : -1, act->spr.picnum);
+	}
+	if (!k) Printf("riglist %d none\n", st);
+}
+
+// ...and the player put onto the n-th actor of a status (default the
+// first): "ios_riggo_exhumed 960" goes to the level's exit; a pickup is
+// picked up as the game would at the next tic. With a third argument the
+// player stands that many units short of it, facing it (to try a door or a
+// switch by hand)
+CCMD(ios_riggo_exhumed)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	if (argv.argc() < 2 || !pPlayer || !pPlayer->GetActor() || gamestate != GS_LEVEL) return;
+	const int st = atoi(argv[1]);
+	const int want = argv.argc() > 2 ? atoi(argv[2]) : 0;
+	if (st < 0 || st >= MAXSTATUS) return;
+	ExhumedStatIterator it(st);
+	int k = 0;
+	while (auto act = it.Next())
+	{
+		if (k++ != want) continue;
+		auto pActor = pPlayer->GetActor();
+		DVector3 pos = act->spr.pos;
+		if (argv.argc() > 3)
+		{
+			const double back = atof(argv[3]);
+			pos.XY() -= pActor->spr.Angles.Yaw.ToVector() * back;
+		}
+		pos.Z = act->sector()->floorz - pPlayer->nStandHeight;
+		SetActor(pActor, pos);
+		pActor->backuploc();
+		pPlayer->pPlayerViewSect = pActor->sector();
+		Printf("riggo %d #%d to %.1f %.1f %.1f sect %d\n", st, want, pos.X, pos.Y, pos.Z, sectindex(pActor->sector()));
+		return;
+	}
+	Printf("riggo %d #%d: none\n", st, want);
+}
+
+// ...the level's exits: the sectors whose floor calls Ramses' head (flag
+// 0x8000: stepping on it ends the level after his speech) and the golden
+// sarcophagus (pickup status 960); "ios_rigexit_exhumed go [n]" puts the
+// player in the n-th Ramses sector (its first wall's corner nudged in)
+CCMD(ios_rigexit_exhumed)
+{
+	TArray<int> ramses;
+	for (auto& sect : sector)
+		if (sect.Flag & 0x8000) ramses.Push(sectindex(&sect));
+	int sarc = 0;
+	{
+		ExhumedStatIterator it(960);
+		while (it.Next()) sarc++;
+	}
+	FString s;
+	for (auto i : ramses) s.AppendFormat(" %d", i);
+	Printf("rigexit %s ramses %d:%s sarcophagus %d\n", currentLevel ? currentLevel->labelName.GetChars() : "-", ramses.Size(),
+	       s.GetChars(), sarc);
+	auto pPlayer = getPlayer(myconnectindex);
+	if (argv.argc() < 2 || strcmp(argv[1], "go") || !pPlayer || !pPlayer->GetActor() || gamestate != GS_LEVEL) return;
+	const unsigned n = argv.argc() > 2 ? atoi(argv[2]) : 0;
+	if (n >= ramses.Size()) return;
+	auto pSect = &sector[ramses[n]];
+	// the middle of the sector's walls (a good guess for a plain room)
+	DVector2 c(0, 0);
+	for (auto& wal : pSect->walls) c += wal.pos;
+	c /= (double)pSect->walls.Size();
+	auto pActor = pPlayer->GetActor();
+	SetActor(pActor, DVector3(c, pSect->floorz - pPlayer->nStandHeight));
+	pActor->backuploc();
+	pPlayer->pPlayerViewSect = pActor->sector();
+	Printf("rigexit go sect %d -> in sect %d\n", ramses[n], sectindex(pActor->sector()));
+}
 #endif
 
 END_PS_NS
