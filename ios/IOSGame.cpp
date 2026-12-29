@@ -47,6 +47,7 @@ SDL_Window* IOS_GetGameWindow(); // sdlglvideo.cpp: the game's window (OpenGL ES
 #include "buildtiles.h"
 #include "bitmap.h"
 #include "s_soundinternal.h"
+#include "s_music.h"
 #include "statusbar.h"
 #include "v_draw.h"
 #include "gamecvars.h"
@@ -1137,6 +1138,27 @@ CCMD(ios_rigmenu)
 	}
 	Printf("rigmenu active %d depth %d class %s desc %s sel %d\n", (int)M_Active(), depth,
 		CurrentMenu ? CurrentMenu->GetClass()->TypeName.GetChars() : "-", desc.GetChars(), sel);
+}
+
+// The process's memory now (VmRSS, VmHWM from /proc/self/status), for the
+// QA pass's per-level and per-load notes
+CCMD(ios_rigmem)
+{
+	FILE* f = fopen("/proc/self/status", "r");
+	if (!f) return;
+	char line[256];
+	FString s;
+	while (fgets(line, sizeof(line), f))
+		if (!strncmp(line, "VmRSS:", 6) || !strncmp(line, "VmHWM:", 6)) { line[strcspn(line, "\n")] = 0; s.AppendFormat(" %s", line); }
+	fclose(f);
+	Printf("rigmem tic %d level %s:%s\n", gametic, currentLevel ? currentLevel->labelName.GetChars() : "-", s.GetChars());
+}
+
+// The music playing now (its name as asked for, and whether it plays)
+CCMD(ios_rigmusic)
+{
+	Printf("rigmusic level %s: %s (%s)\n", currentLevel ? currentLevel->labelName.GetChars() : "-", mus_playing.name.GetChars(),
+		mus_playing.handle ? "playing" : "none");
 }
 
 CCMD(ios_rigpos)
