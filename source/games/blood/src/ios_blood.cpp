@@ -392,26 +392,38 @@ CCMD(ios_rigstat_blood)
 
 // What ends the level: every object sending to the exit channels (4 normal,
 // 5 secret), and the ones sending to what they receive on (one step back)
+// Lists the exits' objects, then who sends to them (their rx channel's
+// senders, three steps back), so an exit worked by a switch is found
+static void RigListTx(int chan, int depth)
+{
+	if (chan <= 0 || depth > 3) return;
+	const char* ind = depth == 0 ? "" : depth == 1 ? "  <- " : depth == 2 ? "    <- " : "      <- ";
+	TArray<int> next;
+	for (auto& sect : sector) if (sect.hasX() && sect.xs().txID == chan)
+	{
+		Printf("%srigexit ch %d s %d at %.1f %.1f floor %.1f rx %d cmd %d\n", ind, chan, sectindex(&sect), sect.walls[0].pos.X, sect.walls[0].pos.Y, sect.floorz, sect.xs().rxID, sect.xs().command);
+		next.Push(sect.xs().rxID);
+	}
+	for (auto& wal : wall) if (wal.hasX() && wal.xw().txID == chan)
+	{
+		auto c = wal.center();
+		Printf("%srigexit ch %d w %d at %.1f %.1f sect %d rx %d cmd %d push %d\n", ind, chan, wallindex(&wal), c.X, c.Y, sectindex(wal.sectorp()), wal.xw().rxID, wal.xw().command, wal.xw().triggerPush);
+		next.Push(wal.xw().rxID);
+	}
+	BloodSpriteIterator it;
+	while (auto actor = it.Next()) if (actor->hasX() && actor->xspr.txID == chan)
+	{
+		Printf("%srigexit ch %d p %d type %d at %.1f %.1f %.1f sect %d rx %d cmd %d push %d data %d %d %d state %d on %d off %d vec %d lock %d wait %d\n", ind, chan, actor->GetIndex(), actor->GetType(), actor->spr.pos.X, actor->spr.pos.Y, actor->spr.pos.Z,
+			actor->sector() ? sectindex(actor->sector()) : -1, actor->xspr.rxID, actor->xspr.command, actor->xspr.Push, actor->xspr.data1, actor->xspr.data2, actor->xspr.data3, actor->xspr.state, actor->xspr.triggerOn, actor->xspr.triggerOff, actor->xspr.Vector, actor->xspr.locked, actor->xspr.waitTime);
+		next.Push(actor->xspr.rxID);
+	}
+	for (int rx : next) if (rx != chan && rx >= 100) RigListTx(rx, depth + 1);
+}
+
 CCMD(ios_rigexits_blood)
 {
-	auto list = [](int chan, int depth)
-	{
-		for (auto& sect : sector) if (sect.hasX() && sect.xs().txID == chan)
-		{
-			Printf("rigexit ch %d s %d at %.1f %.1f floor %.1f rx %d cmd %d\n", chan, sectindex(&sect), sect.walls[0].pos.X, sect.walls[0].pos.Y, sect.floorz, sect.xs().rxID, sect.xs().command);
-		}
-		for (auto& wal : wall) if (wal.hasX() && wal.xw().txID == chan)
-		{
-			auto c = wal.center();
-			Printf("rigexit ch %d w %d at %.1f %.1f sect %d rx %d cmd %d push %d\n", chan, wallindex(&wal), c.X, c.Y, sectindex(wal.sectorp()), wal.xw().rxID, wal.xw().command, wal.xw().triggerPush);
-		}
-		BloodSpriteIterator it;
-		while (auto actor = it.Next()) if (actor->hasX() && actor->xspr.txID == chan)
-			Printf("rigexit ch %d p %d type %d at %.1f %.1f %.1f sect %d rx %d cmd %d\n", chan, actor->GetIndex(), actor->GetType(), actor->spr.pos.X, actor->spr.pos.Y, actor->spr.pos.Z,
-				actor->sector() ? sectindex(actor->sector()) : -1, actor->xspr.rxID, actor->xspr.command);
-	};
-	list(4, 0);
-	list(5, 0);
+	RigListTx(4, 0);
+	RigListTx(5, 0);
 }
 
 // Trigger an object as the player would (s / w / p and its index; the
