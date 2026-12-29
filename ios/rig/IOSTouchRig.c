@@ -486,7 +486,9 @@ static void RigRun(double t)
     }
     else if (!strcmp(cmd, "key")) {
       // return / backspace from the iOS keyboard (a press and its release)
-      const SDL_Keycode k = !strcmp(a, "return") ? SDLK_RETURN : !strcmp(a, "backspace") ? SDLK_BACKSPACE : SDLK_ESCAPE;
+      // (and the arrows, a pad's or a keyboard's: up, down, left, right)
+      const SDL_Keycode k = !strcmp(a, "return") ? SDLK_RETURN : !strcmp(a, "backspace") ? SDLK_BACKSPACE : !strcmp(a, "up") ? SDLK_UP
+                          : !strcmp(a, "down") ? SDLK_DOWN : !strcmp(a, "left") ? SDLK_LEFT : !strcmp(a, "right") ? SDLK_RIGHT : SDLK_ESCAPE;
       SDL_Event ev;
       memset(&ev, 0, sizeof(ev));
       ev.type = SDL_KEYDOWN; ev.key.state = SDL_PRESSED; ev.key.keysym.sym = k; ev.key.keysym.scancode = SDL_GetScancodeFromKey(k);
@@ -534,7 +536,9 @@ int IOSTouch_Update(void *pSDLWindow, int iMode, const IOSTouchHud *pHud, unsign
     IOSTouch_ResetTouches(iMode == IOSTOUCH_GAMEPLAY);
   }
   const double now = IOSTouchRig_Now();
-  if (iMode == IOSTOUCH_GAMEPLAY && _rigT0 < 0) _rigT0 = now;
+  // (the script's clock starts at the first frame of play, or with
+  // TOUCHRIG_NOW set at the first frame of all: the title screen and menus)
+  if ((iMode == IOSTOUCH_GAMEPLAY || (getenv("TOUCHRIG_NOW") && *getenv("TOUCHRIG_NOW"))) && _rigT0 < 0) _rigT0 = now;
   if (_rigInit && IOSTouch_LayoutKey() != _iLaidOutKey) RigLayout(); // (the HUD, CAMERA or CHEAT changed: as the view's setNeedsLayout)
   if (iMode != IOSTOUCH_HIDDEN) {
     IOSTouch_TickHolds(now);

@@ -15,6 +15,7 @@ along with this program; if not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 */
 //-------------------------------------------------------------------------
+#include "ioscamera.h"
 #include "ns.h"
 #include "engine.h"
 #include "gamefuncs.h"
@@ -190,6 +191,13 @@ void DrawView(double interpfrac, bool sceneonly)
 
         if (!nFreeze && !sceneonly)
             DrawWeapons(pPlayer, interpfrac);
+#ifdef RAZE_IOSCAMERA
+        // Added (iOS CAMERA): the game draws its view with no viewer; the
+        // CAMERA takes only the player's own view for its freezes and
+        // cinematic bursts, so it is told whose this is (not the snake cam's,
+        // nor while Ramses talks)
+        if (nSnakeCam < 0 && !nFreeze && !sceneonly) iosCam_SetViewer(pPlayerActor);
+#endif
         render_drawrooms(nullptr, nCamerapos, pSector, nCameraangles, interpfrac);
 
         if (HavePLURemap())

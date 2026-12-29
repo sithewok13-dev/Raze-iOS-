@@ -82,6 +82,11 @@ struct IOSGamePart
 	// can have without the cheat, nor Duke's third-person view, which has
 	// its own key)
 	unsigned int uCheatSwitchesSaved;
+	// Optional: the game shows a scene of its own inside a level and waits
+	// for any key (PowerSlave's Ramses: his head talks, the level ends on a
+	// key or when he is done): the touch controls are hidden meanwhile, so a
+	// tap reaches the game as SDL's click, its "any key"
+	bool (*InCutscene)();
 };
 
 // The view's pitch (degrees, + down: the games' way round) and the stick's

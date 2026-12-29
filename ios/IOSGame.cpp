@@ -96,6 +96,10 @@ static int TouchMode()
 	if (ConsoleState == c_down || ConsoleState == c_falling) return IOSTOUCH_CONSOLE;
 	if (M_Active()) return IOSTOUCH_HIDDEN;
 	if (chatmodeon) return IOSTOUCH_HIDDEN;
+	{
+		auto part = Part();
+		if (part && part->InCutscene && part->InCutscene()) return IOSTOUCH_HIDDEN;
+	}
 	if (pausedWithKey) return IOSTOUCH_PAUSED;
 	return IOSTOUCH_GAMEPLAY;
 }

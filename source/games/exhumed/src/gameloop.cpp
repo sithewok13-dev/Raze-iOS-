@@ -38,6 +38,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "raze_sound.h"
 #include "gamestate.h"
 #include "screenjob_.h"
+#ifdef RAZE_TOUCH
+#include "../../../../ios/IOSGame.h" // Added: the iOS touch controls
+#endif
 #include "c_console.h"
 #include "cheathandler.h"
 #include "statistics.h"
@@ -84,7 +87,13 @@ void GameInterface::Render()
         auto offsets = pPlayer->getCrosshairOffsets(interpfrac);
         DrawCrosshair(pPlayer->nHealth >> 3, offsets.first.X, offsets.first.Y, 1, offsets.second);
 
-        if (paused && !M_Active())
+        bool bShowPaused = paused && !M_Active();
+#ifdef RAZE_TOUCH
+        // Added: not while the touch controls hold the game still (the weapon
+        // wheel, the cheat menu, LEVEL...): no "Paused" there, as in the others
+        if (IOSGame_HoldsGame()) bShowPaused = false;
+#endif
+        if (bShowPaused)
         {
             auto tex = GStrings.GetString("TXTB_PAUSED");
             auto font = PickSmallFont(tex);

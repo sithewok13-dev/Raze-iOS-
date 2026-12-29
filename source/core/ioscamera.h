@@ -28,6 +28,10 @@ struct sectortype;
 // (render_drawrooms) The game's view: kept, and replaced by the photo
 // camera's while it is on (then 1, and the player's body is shown)
 bool iosCam_View(DCoreActor *viewer, DVector3 &pos, sectortype *&sect, DRotator &angles, float &fov);
+// The viewer for the next view, for a game that draws its view with none
+// (Exhumed: render_drawrooms(nullptr, ...)): the player's actor while the
+// view is the player's own; used once, by the next iosCam_View
+void iosCam_SetViewer(DCoreActor *viewer);
 // Whether the player's own body is drawn in this view (the games' hooks)
 bool iosCam_ShowsPlayer();
 // (updatePauseStatus) whether the game is held still
