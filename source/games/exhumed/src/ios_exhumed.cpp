@@ -287,6 +287,8 @@ CCMD(ios_rigstate_exhumed)
 	for (int w = 0; w < 7; w++) s.AppendFormat(" %d", pPlayer->nAmmo[w]);
 	s.AppendFormat(" items");
 	for (int i = 0; i < 6; i++) s.AppendFormat(" %d", pPlayer->items[i]);
+	// in its sector or not (noclip can walk out of the map, the sector kept)
+	s.AppendFormat(" inside %d", pActor->sector() ? inside(pActor->spr.pos.X, pActor->spr.pos.Y, pActor->sector()) : -1);
 	s.AppendFormat(" inv %d double %d invis %d torch %d mask %d air %d water %d mummy %d snakecam %d kills %d/%d secrets %d/%d rss %ld kB\n",
 	               pPlayer->invincibility, pPlayer->nDouble, pPlayer->nInvisible, pPlayer->nTorch, pPlayer->nMaskAmount, pPlayer->nAir,
 	               pPlayer->bUnderwater, pPlayer->bIsMummified, nSnakeCam, Level.kills.got, Level.kills.max, Level.secrets.got, Level.secrets.max,
