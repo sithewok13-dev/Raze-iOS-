@@ -363,6 +363,64 @@ CCMD(ios_riggo_exhumed)
 	Printf("riggo %d #%d: none\n", st, want);
 }
 
+// ...a fight by script: "ios_rigfoe_exhumed" counts the live monsters
+// (statuses 98-125 with health, blocking) and turns the player to the
+// nearest one he can see (the game's own aim does the rest), printing its
+// status, health and distance; "ios_rigfoe_exhumed list" lists them all
+CCMD(ios_rigfoe_exhumed)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	if (!pPlayer || !pPlayer->GetActor() || gamestate != GS_LEVEL) return;
+	auto pActor = pPlayer->GetActor();
+	const bool list = argv.argc() > 1 && !stricmp(argv[1], "list");
+	DVector3 eye = pActor->spr.pos.plusZ(pActor->viewzoffset);
+	DExhumedActor* best = nullptr;
+	double bestd = 1e30;
+	int alive = 0, seen = 0;
+	for (int st = 98; st <= 125; st++)
+	{
+		ExhumedStatIterator it(st);
+		while (auto act = it.Next())
+		{
+			if (act->nHealth <= 0 || !(act->spr.cstat & CSTAT_SPRITE_BLOCK_ALL) || !act->sector()) continue;
+			alive++;
+			const double d = (act->spr.pos.XY() - pActor->spr.pos.XY()).Length();
+			const bool vis = cansee(eye, pActor->sector(), act->spr.pos.plusZ(-GetActorHeight(act) / 2), act->sector());
+			if (vis) seen++;
+			if (list) Printf("rigfoe stat %d health %d dist %.0f %s\n", st, act->nHealth, d, vis ? "seen" : "hidden");
+			if (vis && d < bestd) { bestd = d; best = act; }
+		}
+	}
+	if (best)
+	{
+		pActor->spr.Angles.Yaw = (best->spr.pos.XY() - pActor->spr.pos.XY()).Angle();
+		pActor->backupang();
+		Printf("rigfoe alive %d seen %d: facing stat %d health %d dist %.0f; you %d\n", alive, seen, best->spr.statnum, best->nHealth, bestd, pPlayer->nHealth);
+	}
+	else Printf("rigfoe alive %d seen 0; you %d\n", alive, pPlayer->nHealth);
+}
+
+// ...the player hurt by script: "ios_righurt_exhumed <damage>" (as a hit
+// from nobody); "ios_righurt_exhumed seq" prints the frame counts of the
+// player's sequences in his current sequence file (an empty one crashes
+// doPlayerActionSequence)
+CCMD(ios_righurt_exhumed)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	if (argv.argc() < 2 || !pPlayer || !pPlayer->GetActor() || gamestate != GS_LEVEL) return;
+	auto pActor = pPlayer->GetActor();
+	if (!stricmp(argv[1], "seq"))
+	{
+		static const int ids[] = { 18, 0, 9, 27, 63, 72, 54, 45, 54, 81, 90, 99, 108, 8, 0, 139, 117, 119, 120, 121, 122 };
+		FString str;
+		for (int a = 0; a < 21; a++) str.AppendFormat(" %d:%u", a, getSequence(pActor->nSeqFile, ids[a])->frames.Size());
+		Printf("righurt seqfile %s action %d frame %d mummy %d:%s\n", pActor->nSeqFile.GetChars(), pActor->nAction, pActor->nFrame, pPlayer->bIsMummified, str.GetChars());
+		return;
+	}
+	runlist_DamageEnemy(pActor, nullptr, atoi(argv[1]));
+	Printf("righurt %d: health %d action %d seqfile %s\n", atoi(argv[1]), pPlayer->nHealth, pActor->nAction, pActor->nSeqFile.GetChars());
+}
+
 // ...the level's exits: the sectors whose floor calls Ramses' head (flag
 // 0x8000: stepping on it ends the level after his speech) and the golden
 // sarcophagus (pickup status 960); "ios_rigexit_exhumed go [n]" puts the
@@ -453,6 +511,9 @@ CCMD(ios_rigmummy_exhumed)
 {
 	auto pPlayer = getPlayer(myconnectindex);
 	if (!pPlayer || !pPlayer->GetActor() || gamestate != GS_LEVEL) return;
+	// as the mummy's spell does (bullet.cpp): mummified at once, the
+	// weapon change (and the mummy's sequences) following
+	pPlayer->bIsMummified = true;
 	SetNewWeapon(pPlayer, kWeaponMummified);
 	Printf("rigmummy %d weapon %d\n", pPlayer->bIsMummified, pPlayer->nCurrentWeapon);
 }
