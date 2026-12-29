@@ -191,6 +191,33 @@ static int SDLCALL IOS_LowMemoryWatch(void*, SDL_Event* ev)
 	return 0;
 }
 
+// After a drop in a level: the next 5 s of frames (the textures made again
+// as they're drawn): the longest frame, the frames over 50 ms and their time
+static uint64_t iosRefillEnd, iosRefillPrev, iosRefillMax, iosRefillSlowMs;
+static int iosRefillSlow, iosDrops;
+static uint64_t iosLastDrop;
+
+static void IOS_RefillStart(uint64_t now)
+{
+	iosRefillEnd = now + 5000;
+	iosRefillPrev = now;
+	iosRefillMax = iosRefillSlowMs = 0;
+	iosRefillSlow = 0;
+}
+
+static void IOS_RefillFrame(uint64_t now)
+{
+	if (!iosRefillEnd) return;
+	const uint64_t dt = now - iosRefillPrev;
+	iosRefillPrev = now;
+	if (dt > iosRefillMax) iosRefillMax = dt;
+	if (dt > 50) { iosRefillSlow++; iosRefillSlowMs += dt; }
+	if (now < iosRefillEnd) return;
+	iosRefillEnd = 0;
+	Printf(PRINT_NONOTIFY, "iOS: after the drop: longest frame %d ms, %d frames over 50 ms (%d ms), textures %.1f MB\n",
+		(int)iosRefillMax, iosRefillSlow, (int)iosRefillSlowMs, IOS_TextureBytes() / MB);
+}
+
 void IOS_MemFrame()
 {
 	static bool bWatching = false;
@@ -202,6 +229,7 @@ void IOS_MemFrame()
 	static uint64_t tLast = 0;
 	const uint64_t now = I_msTime();
 	char line[400];
+	IOS_RefillFrame(now);
 	// In a level, every half second: textures past ios_texmax, or the phone
 	// low (as at the precache), all dropped, at most once in 10 s
 	static uint64_t tCheck = 0;
@@ -221,9 +249,12 @@ void IOS_MemFrame()
 			tLast = now;
 			const int before = IHardwareTexture::iosLiveCount;
 			IOS_FlushTextures();
-			Printf(PRINT_NONOTIFY, "iOS: textures %s in the level (%.1f MB, max %d MB, %.0f MB left): all dropped, %d -> %d hardware textures\n",
+			iosDrops++;
+			Printf(PRINT_NONOTIFY, "iOS: textures %s in the level (%.1f MB, max %d MB, %.0f MB left): all dropped, %d -> %d hardware textures (drop %d, %.0f s after the last)\n",
 				bMax ? "over the max" : "dropped, memory low", bytes / MB, (int)ios_texmax, avail >= 0 ? avail / MB : -1.0,
-				before, IHardwareTexture::iosLiveCount);
+				before, IHardwareTexture::iosLiveCount, iosDrops, iosLastDrop ? (now - iosLastDrop) / 1000.0 : -1.0);
+			iosLastDrop = now;
+			IOS_RefillStart(I_msTime());
 		}
 	}
 	if (!iosLowMemory.exchange(0)) return;
@@ -242,6 +273,7 @@ void IOS_MemFrame()
 #endif
 	IOS_MemLine(line, sizeof(line));
 	Printf(PRINT_NONOTIFY, "iOS: memory warning: textures dropped, garbage collected: %s\n", line);
+	IOS_RefillStart(I_msTime());
 }
 
 // ios_memwarning: as iOS's memory warning (acted on at the next frame)
@@ -256,5 +288,29 @@ void IOS_GLESTextureList(int n);	// (gles_hwtexture.cpp)
 CCMD(ios_memlist)
 {
 	IOS_GLESTextureList(argv.argc() > 1 ? atoi(argv[1]) : 30);
+}
+#endif
+
+#ifdef RAZE_GLES_RIG
+// ios_rigtour <n>: (rig only) the player to the middle of sector n * 37 (mod
+// the sectors), 40 units over its floor: to see a level's every part in turn
+// and test the texture max while moving
+#include "coreplayer.h"
+#include "gamestate.h"
+#include "build.h"
+CCMD(ios_rigtour)
+{
+	if (gamestate != GS_LEVEL || sector.Size() == 0 || argv.argc() < 2) return;
+	auto pl = PlayerArray[myconnectindex];
+	auto act = pl ? pl->GetActor() : nullptr;
+	if (!act) return;
+	auto sect = &sector[(unsigned)(atoi(argv[1]) * 37) % sector.Size()];
+	DVector2 c(0, 0);
+	for (auto& wal : sect->walls) c += wal.pos;
+	if (sect->walls.Size()) c /= sect->walls.Size();
+	act->spr.pos = DVector3(c.X, c.Y, sect->floorz - 40);
+	ChangeActorSect(act, sect);
+	act->backuploc();
+	Printf("rigtour %d: sector %d\n", atoi(argv[1]), sectindex(sect));
 }
 #endif
