@@ -204,16 +204,41 @@ Re-run on the rig after the port, checksums the same unless said:
 - Redneck co-op, Blood (deaths each way, pickups, level change), SW
   (WangBang deaths each way, co-op pickups, level change, separate
   starts): as before the port.
-- **Open (reproduced, cause not found): Redneck deathmatch can go out of
-  step when a respawning player lands on the other player.** DM picks a
-  random start without checking it is free. When the guest respawned on
-  the spot where the host stood, the machines split: 4 of 31 Redneck
-  runs, every one of them that landing, and none of the others. Duke: 0
-  of 10 (none of those landed on the host). Every-tic checksums: at the
-  respawn tic positions, the random seed, sectors and walls agree, but
-  an actor's state already differs. A tic later the respawned player's
-  height differs (-99 on one machine, -112 on the other), and later one
-  machine has the host telefragged and the other doesn't. Not caused by
-  the port's drawing changes (they touch only what is drawn). This was
-  hardly reachable before 22115fb98: until then a guest couldn't respawn
-  at all.
+- **Fixed (d543c572f): Redneck deathmatch went out of step after a
+  respawn.** A respawned player was given Duke's size (player.cpp,
+  resetplayer). Redneck's drawing code (animatesprites_r.cpp) sets the
+  real sprite back to Redneck's size each time it draws that player, so
+  only a machine that saw him had him right. The stomp check (actors.cpp,
+  knee_incs: a tall player close to a short one) then killed someone on
+  one machine only. Found with every actor dumped on both machines in a
+  failing run: the first difference was the host player's size
+  (0.375 x 0.266 on one, 0.656 x 0.563 on the other), 70 tics before the
+  checksums split. Before: 4 of 31 runs out of step, every one of them a
+  respawn on the other player. After: 0 of 31, 14 of them with that
+  landing; 10 more with the players' sizes compared each tic: the same
+  on both. Redneck co-op re-run: in step, level change fine. Duke shares
+  the code but already uses Duke's size: 6 of 6 runs with every respawn
+  forced onto the other player (rig: `ios_rigspot_duke 1`) stayed in
+  step.
+- Upstream note, not changed: Redneck's drawing code still writes the
+  player's size into the game (the same value now, so harmless). Any
+  other game state set while drawing would split LAN games the same way.
+
+### Joining opens the host's game (6960efd, read, not run)
+
+Read against today's picker; UIKit, so only the phone can run it.
+- The match: the host sends `GameStartupInfo.Name`, which is the game's
+  name in the game list (the GRP's `FileInfo.name`); the guest compares
+  it, case ignored, with its own list's names, built from the same field.
+  So the same game matches. A different edition of a game (another GRP)
+  gets "isn't on this phone", which is right: they can't play together.
+  A mod with its own startup title (GAMEINFO `STARTUPTITLE`) would also
+  say that, though the base game is there. Rare; not changed.
+- Game missing: the alert, the `-join` taken back off, and the search
+  again. Back from the search: the picker. A typed address: the list of
+  this phone's network games, Back = the search again. "LAN multiplayer"
+  from Switch game goes straight to these questions once, then the
+  normal picker.
+- Small: each join tried and gone back on leaves one more
+  `+set net_checksums 1` on the command line (DropJoin takes only
+  `-join` off). Harmless: the checksums log only in a network game.
