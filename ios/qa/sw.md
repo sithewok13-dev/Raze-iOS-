@@ -16,8 +16,64 @@ reproduced; NC = not checked.
 |---|---|---|---|
 | 1 $bullet Seppuku Station | loaded by `-map` and as the first of a chain; keys 2 (silver master key picked up by warp, the other via the cheat); all 6 secrets triggered (6/6); exit switch (yin-yang, sprite 403) by USE through the touch USE button -> summary -> next level; quick save + quick load mid-level; cheat on (tray CHEAT: god, give all); cheat menu rows (Fly, Noclip, Full map, Bunny rockets) on, kept/dropped by a load as designed, all off at a new level; item buttons (medkit heals 40 -> 100 and dims at full health; smoke bomb runs; night vision on/off with the green enemies; gas bomb and caltrops counts drop and the row closes up); weapon wheel: all 11 slices pick their weapon (fists, sword, shurikens, riot gun, uzi, missiles, grenades, sticky bombs, rail gun, guardian head, ripper heart), the bottom gap cancels; FIRE with each; the 6 HUD looks (SPLIT, STRIP, CLASSIC SPLIT, CLASSIC STRIP, CLASSIC, NONE) screenshotted, numbers match the CLASSIC bar (100/100, 200 uzi ammo, keys); CAMERA photo, selfie, Action Freeze: level hash identical after | OK | walking the level start to end; doors/lifts by hand; enemy AI watched only in passing (coolies, ninjas attack and die); flash bomb; sounds; LEVEL list; dying and restarting |
 | 2 $dozer Zilla Construction | reached by $bullet's real exit (carrying the cheat's inventory); 7/7 secrets; sector exit (sector 649, hitag 3) -> summary -> $shrine; quick save/load | OK | walking; doors; AI; sounds |
+| 2 $dozer: vehicle and turret | the vehicle (object 1, sector 600): USE gets in, the stick drives it (x -5614 -> -5178), FIRE fires, the wheel can't be opened while driving (`canselect 0`), CLASSIC SPLIT drawn over the vehicle's view, USE gets out (`canselect 1` again); the turret (object 8, sector 145): USE gets in, the look turns it (yaw 90 -> 141), FIRE fires, USE out; xshots of each look right | OK | the boats ($boat), the mgun turret ($yamato); a vehicle on the phone's touch stick |
 | 3 $shrine Master Leep's Temple | reached by $dozer's exit; 8/8 secrets; exit sector 393 -> $woods; quick save/load (also 45 in a row for memory) | OK; the exit switch sprite 527 (hitag 4) is at z 4 over a floor at 3532: no floor in reach found by the rig, not used | walking; the switch exit; AI; sounds |
 | 4 $woods Dark Woods of the Serpent | loaded; 5/5 secrets; the Serpent (health 3800) killed with the sticky bombs (cheat): its ending cutscene, then the summary (the episode's end) | OK | the exit switch sprite 1354 (hitag 1): USE did nothing on the rig (behind the boss?); walking; AI; sounds |
+
+## Episode 2: Code of Honor (rig chains, cheat on: all keys picked up or held, every secret triggered, quick save + key warp + quick load, the exit used)
+
+| Level | Checked | Result | Not checked |
+|---|---|---|---|
+| 5 $whirl Rising Son | loaded by `-map` (start of the chain); 7/7 secrets; the keys; quick save/load; exit switch 441 by USE -> summary -> $tank | OK; switch 1055 (hitag 6) not reachable on the rig; **bug found and fixed** (a62e429): after a fall off the map (rig warp into no sector) Lo Wang had 0 health in god mode and took it into $tank | walking the level; AI and sounds; doors by hand |
+| 6 $tank Killing Fields | reached by $whirl's exit; 5/5 secrets; a fortune cookie (+50, its line shown); exit switch 512 -> $boat | OK | walking the level; AI and sounds; doors by hand |
+| 7 $boat Hara-Kiri Harbor | reached by the exit; 5/5 secrets; exit -> $garden | OK | walking the level; AI and sounds; doors by hand |
+| 8 $garden Zilla's Villa | reached by the exit; 6/6 secrets; exit -> $outpost | OK | walking the level; AI and sounds; doors by hand |
+| 9 $outpost Monastery | reached by the exit; 5/5 secrets; exit -> $hidtemp | OK | walking the level; AI and sounds; doors by hand |
+| 10 $hidtemp Raider of the Lost Wang | reached by the exit; 6/6 secrets; exit -> $plax1 | OK | walking the level; AI and sounds; doors by hand |
+| 11 $plax1 Sumo Sky Palace | reached by the exit; 5/5 secrets; the Sumo (health 6000) killed with the sticky bombs, about 70 s -> the summary -> $bath | OK; its exit switch (sprite 6) is the boss's, not used; a Serpent (id 1300) is also in the level, not fought | walking the level; AI and sounds; doors by hand |
+| 12 $bath Bath House | loaded by `-map`; 5/5 secrets; exit switch 354 -> $airport | OK | walking the level; AI and sounds; doors by hand |
+| 13 $airport Unfriendly Skies | reached by the exit; 7/7 secrets; the secret exit (sector 221) -> $auto | OK; the main exit switch 1067 (-> $refiner) is boxed in by walls on the rig: not used | walking the level; AI and sounds; doors by hand |
+| 22 $auto Auto Maul (secret) | reached by $airport's secret exit; 6/6 secrets; exit switch 325 -> $refiner | OK | walking the level; AI and sounds; doors by hand |
+| 14 $refiner Crude Oil | reached by $auto's exit; 3/3 secrets; exit sector -> $newmine | OK | walking the level; AI and sounds; doors by hand |
+| 15 $newmine Coolie Mines | reached by the exit; 5/5 secrets; exit sector -> $subbase | OK | walking the level; AI and sounds; doors by hand |
+| 16 $subbase Subpen 7 | reached by the exit; 5/5 secrets; exit sector -> $rock | OK | walking the level; AI and sounds; doors by hand |
+| 17 $rock The Great Escape | reached by the exit; 6/6 secrets; exit switch 428 (on an upper floor: the rig's search fixed for rooms over rooms) -> $yamato | OK | walking the level; AI and sounds; doors by hand |
+
+| 18 $yamato Floating Fortress | reached by $rock's exit; 6/6 secrets; exit -> $seabase | OK | walking the level; AI and sounds; doors by hand |
+| 19 $seabase Water Torture | reached by $yamato's exit; 6/6 secrets | OK; exit switch 916 not reachable on the rig (it seems to sit on a moving part) | the exit; walking; AI; sounds |
+| 20 $volcano Stone Rain | loaded by `-map`; 5/5 secrets; the Serpent (3800) and then the Sumo (6000) killed (sticky bombs, about 4 min) | OK | its exit after the bosses (not found by the rig); walking; AI; sounds |
+| 21 $shore Shanghai Shipwreck (secret) | loaded by `-map`; 5/5 secrets; exit switch 143 -> $plax1 | OK | walking; AI; sounds |
+
+## Wanton Destruction (WT.GRP, `-rigpick wanton`, the same chain)
+
+| Level | Checked | Result | Not checked |
+|---|---|---|---|
+| 1 $whirl Chinatown | loaded; 7/7 secrets; exit -> 2 | OK | walking; AI; sounds |
+| 2 $tank | reached by the exit; 8/10 secrets (the chain warps to 8 only); exit -> 3 | OK | 2 secrets; walking; AI |
+| 3 $boat | reached by the exit; 5/5; exit -> 4 | OK | walking; AI |
+| 4 $garden | reached by the exit; 7/7; exit -> 5 | OK | walking; AI |
+| 5 $outpost | reached by the exit; 8/8; exit -> 6 | OK | walking; AI |
+| 6 $hidtemp | reached by the exit; 3/3; exit -> 7 | OK | walking; AI |
+| 7 $plax1 | reached by the exit; 6/6 | stopped here: its exit is a boss's | the boss; levels 8-12 ($bath, $airport, $volcano, $shore, $auto) |
+
+## Twin Dragon (GOG's loose files in "dragon"; found only after 0e9fdb2)
+
+| Level | Checked | Result | Not checked |
+|---|---|---|---|
+| 1 $WHIRL Home Sweet Home | `-rigpick twin -map $WHIRL`; 3/3 secrets; exit -> 2; its own art seen | OK | walking; AI |
+| 2 $tank City of Dispair | reached by the exit; 5/5; exit -> 3 | OK | walking; AI |
+| 3 $BOAT Emergency Room | reached by the exit | OK | the rest of the level and levels 4-13 |
+
+## Features (rig)
+
+| Feature | Checked | Result |
+|---|---|---|
+| Diving by the view | $seabase water sector 152: look up + stick forward rose 148, look down sank 319 (`PF_DIVING`) | OK |
+| Fly (cheat menu) | the row on, `PF_FLYING`; look up + stick rose 182, look down sank to the floor | OK |
+| Flash bomb | item button: count 2 -> 1 -> 0, the screen washed white, the row closed up | OK |
+| Dying | health 1 near a coolie: dead, "Press 'Use' to continue", USE: the level again, health 100 | OK |
+| LEVEL | the tray's LEVEL, levels 9 and 21 loaded; the list has 27: the 22 and five DM-only maps (marked "(DM only)") | OK |
+| Missile, head, riot gun modes | the wheel picks the missiles; a second pick of the weapon in hand does nothing (by design in IOSTouch.m) | **gap**: the heat seekers, the nuke, the head's napalm and ring of fire, the riot gun's grenade shells and the uzi's single / double are only reached by pressing the weapon's key again: not on touch |
 
 ## Memory (rig, desktop RSS and malloc heap)
 

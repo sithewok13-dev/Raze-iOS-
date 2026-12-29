@@ -379,6 +379,17 @@ static void RigCollect(const char* kind, TArray<RigSpot>& out)
 				out.Push({ DVector3(c, sect.floorz), nullAngle, false, FStringf("sector %d", sectindex(&sect)), true, &sect });
 			}
 	}
+	else if (!stricmp(kind, "water"))
+	{
+		// under water (diving: Soar's look up rises, down sinks)
+		for (auto& sect : sector)
+			if (SectorIsUnderwaterArea(&sect))
+			{
+				auto c = RigSectCenter(&sect);
+				if (!inside(c.X, c.Y, &sect)) continue;
+				out.Push({ DVector3(c, (sect.floorz + sect.ceilingz) / 2), nullAngle, false, FStringf("water sector %d", sectindex(&sect)), true, &sect });
+			}
+	}
 	else if (!stricmp(kind, "keys") || !stricmp(kind, "items"))
 	{
 		bool keys = !stricmp(kind, "keys");
@@ -452,12 +463,12 @@ CCMD(ios_rigstat_sw)
 	{ SWStatIterator it(STAT_ITEM); while (it.Next()) items++; }
 	{ SWSpriteIterator it; while (it.Next()) actors++; }
 	Printf("rigstat drive %d ", pp->sop_control ? int(pp->sop_control - SectorObject) : -1);
-	Printf("rigstat map %s (%s) lvl %d pos %.1f %.1f %.1f yaw %.0f sect %d health %d armor %d weapon %d kills %d/%d secrets %d/%d keys %d%d%d%d%d%d%d%d enemies %d items %d actors %d flags %x heap %ld rss %ld\n",
+	Printf("rigstat map %s (%s) lvl %d pos %.1f %.1f %.1f yaw %.0f pitch %.0f sect %d health %d armor %d weapon %d kills %d/%d secrets %d/%d keys %d%d%d%d%d%d%d%d enemies %d items %d actors %d flags %x heap %ld rss %ld rocket %d heat %d nuke %d\n",
 		currentLevel->labelName.GetChars(), currentLevel->DisplayName(), currentLevel->levelNumber,
-		act->spr.pos.X, act->spr.pos.Y, act->spr.pos.Z, act->spr.Angles.Yaw.Degrees(), pp->insector() ? sectindex(pp->cursector) : -1,
+		act->spr.pos.X, act->spr.pos.Y, act->spr.pos.Z, act->spr.Angles.Yaw.Degrees(), act->spr.Angles.Pitch.Degrees(), pp->insector() ? sectindex(pp->cursector) : -1,
 		act->user.Health, pp->Armor, act->user.WeaponNum, Level.kills.got, Level.kills.max, Level.secrets.got, Level.secrets.max,
 		pp->HasKey[0], pp->HasKey[1], pp->HasKey[2], pp->HasKey[3], pp->HasKey[4], pp->HasKey[5], pp->HasKey[6], pp->HasKey[7],
-		enemies, items, actors, pp->Flags, RigHeapKB(), RigRssKB());
+		enemies, items, actors, pp->Flags, RigHeapKB(), RigRssKB(), pp->WpnRocketType, pp->WpnRocketHeat, pp->WpnRocketNuke);
 }
 
 CCMD(ios_riglist_sw)
