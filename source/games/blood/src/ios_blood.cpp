@@ -687,6 +687,54 @@ CCMD(ios_rigexit_blood)
 	Printf("rigexit go ch %d: none\n", chan);
 }
 
+// Set the player's health (ios_rigset_blood health <n>) or kill them
+// (ios_rigset_blood die: real damage, so the death and the restart are the game's)
+CCMD(ios_rigset_blood)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	auto act = pPlayer ? pPlayer->GetActor() : nullptr;
+	if (!act || argv.argc() < 2) return;
+	if (!stricmp(argv[1], "health") && argv.argc() > 2) act->xspr.health = atoi(argv[2]) << 4;
+	else if (!stricmp(argv[1], "die"))
+	{
+		pPlayer->godMode = 0;
+		actDamageSprite(act, act, kDamageExplode, 5000 << 4);
+	}
+	Printf("rigset %s: health %d\n", argv[1], act->xspr.health >> 4);
+}
+
+// The underwater sectors (to try swimming by the view): their count, and the
+// player put in the n-th (ios_rigwater_blood <n> [pitch]), at its middle; then the
+// posture and z, every call
+CCMD(ios_rigwater_blood)
+{
+	auto pPlayer = getPlayer(myconnectindex);
+	auto act = pPlayer ? pPlayer->GetActor() : nullptr;
+	if (!act) return;
+	TArray<int> list;
+	for (auto& sect : sector) if (sect.hasX() && sect.xs().Underwater) list.Push(sectindex(&sect));
+	if (argv.argc() > 1)
+	{
+		const int n = atoi(argv[1]);
+		if (n >= 0 && n < (int)list.Size())
+		{
+			auto& sect = sector[list[n]];
+			DVector2 c(0, 0);
+			for (auto& w : sect.walls) c += w.pos;
+			c /= sect.walls.Size();
+			RigPlaceIn(act, DVector3(c, (sect.floorz + sect.ceilingz) * 0.5), &sect);
+			// (as playerStart does for a start under water: the water's link,
+			// which a dive goes through, is skipped)
+			pPlayer->posture = kPostureSwim;
+			act->xspr.medium = kMediumWater;
+		}
+	}
+	if (argv.argc() > 2) { act->spr.Angles.Pitch = DAngle::fromDeg(atof(argv[2])); act->backuploc(); }
+	DCoreActor* up = act->sector() ? act->sector()->lowerLink.Get() : nullptr; // (the water surface: a low-water marker at its ceiling)
+	Printf("rigwater sectors %d: surface link %d ceil %.1f: player sect %d underwater %d posture %d z %.1f pitch %.1f vel z %.2f soar %.2f\n", list.Size(), up ? (int)up->spr.type : -1, act->sector() ? act->sector()->ceilingz : 0., act->sector() ? sectindex(act->sector()) : -1,
+		act->sector() && act->sector()->hasX() ? act->sector()->xs().Underwater : 0, pPlayer->posture, act->spr.pos.Z, act->spr.Angles.Pitch.Degrees(), act->vel.Z, Soar(1.f));
+}
+
 // The Linux test rig's: the player's items, for its log (ITEM)
 CCMD(ios_riginv_blood)
 {
